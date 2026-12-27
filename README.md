@@ -1,29 +1,131 @@
-# ContraDuo
-Python 3.12+. Run: `pip install -r requirements.txt`, `cp .env.example .env`, fill keys and model IDs, `streamlit run app.py`.
-The first run downloads all-MiniLM-L6-v2. Local data is in `data/`.
-Contract text is sent to Gemini/Groq, so do not upload confidential contracts without permission.
-Not legal advice. Verify every playbook entry (`source_url: null` = no verified link). The final report is a PDF. Redlining is visual, not Track Changes.
+# ContraDuo ⚖️
+### AI-Powered Contract Intelligence & Review Platform
 
-## Accounts, saved contracts and limits
-- Sign-in is required. Each user sees only their own contracts, reviews and chats. Reviews made before this version have no owner and are not shown.
-- A contract is read and indexed once. Re-open it from "Or use a saved contract"; the same role and stance opens the saved review.
-- Limits: 300 pages, 600,000 characters, top 15 clauses (`MAX_CLAUSES`). Scanned pages and page photos (up to 40) are read by Gemini. Check names, dates and amounts against the original.
-- Set `*_RPM` and `*_TPM` in `.env` to your plan. Pacing is per app process.
-- Set `ALLOW_SIGNUP=0` once your users have accounts. Serve over HTTPS. Data in `data/` is not encrypted.
+ContraDuo is an AI-powered platform for analysing contracts, identifying risky clauses, generating negotiation suggestions, and screening contractual provisions for potential compliance issues.
 
-## Safe share
-On by default (`SAFE_SHARE=0` turns it off). Personal details are masked in text sent to the models. It is pattern based,
-so it can miss things, and scanned pages are sent unmasked.
+Built with **Streamlit, LangGraph, RAG, Gemini and Groq**, it combines specialised AI agents with human-in-the-loop review.
 
-## Deploying
-- Run: `streamlit run app.py --server.headless true --server.maxUploadSize 20`. Health check: `/_stcore/health`.
-- Put it behind HTTPS. Keep `data/` on a persistent disk and back it up. Set keys as environment variables on the host.
-- Set `ALLOW_SIGNUP=0` after creating accounts. `MAX_ACTIVE_REVIEWS` (default 3) limits reviews running at once.
-- Run one app process: rate limits and the review limit are held in memory, and data is in SQLite.
-## Legal Compliance Agent
-On the Compliance page, below the keyword checklist. It runs only when asked and uses the existing models, hybrid search and
-`playbook_data.json`. It screens the first `MAX_COMPLIANCE_SECTIONS` (default 60) sections. Results last for the browser session.
-It is not a legal compliance determination.
+## Features
 
-## Tests
-`python -m unittest discover -s tests` (temporary data folder, fake model replies, no API calls).
+- **Contract Analysis:** Upload PDF and image-based contracts with text extraction and OCR.
+- **Hybrid RAG:** Combines semantic search and SQLite FTS5 keyword retrieval.
+- **Negotiation Agent:** Generates alternative clause wording based on contractual roles and negotiation stance.
+- **Independent Critic:** Evaluates proposed clauses and provides feedback for revisions.
+- **Legal Compliance Agent:** Screens clauses against configured requirements and identifies potential concerns and missing provisions.
+- **Human Review:** Approve, reject or edit AI-generated recommendations.
+- **Contract Q&A:** Ask questions about uploaded contracts using retrieved document context.
+- **Analysis Tools:** Money Map, Clause Constellation, compliance checklist and personal-data masking.
+- **Reports:** Generate PDF review reports and JSON audit records.
+
+## Architecture
+
+```text
+Contract Upload
+      |
+Text Extraction & OCR
+      |
+Clause Extraction
+      |
+Hybrid RAG Retrieval
+      |
+Negotiation Agent
+      |
+Independent Critic
+      |
+Human Review
+      |
+PDF + JSON Export
+
+Legal Compliance Agent
+      |
+Configured Rules + Evidence
+      |
+Compliance Findings
+```
+
+The compliance workflow operates separately from the main negotiation pipeline.
+
+## Tech Stack
+
+| Component | Technology |
+|---|---|
+| Interface | Streamlit |
+| Agent orchestration | LangGraph |
+| LLMs | Google Gemini, Groq |
+| Embeddings | Sentence Transformers |
+| Retrieval | SQLite FTS5 + Semantic Search |
+| Database | SQLite |
+| PDF processing | pypdf, fpdf2 |
+| Validation | Pydantic |
+
+## Project Structure
+
+```text
+ContraDuo/
+├── agents/          # AI agents and LangGraph workflow
+├── rag/             # Retrieval and contract Q&A
+├── analysis/        # Compliance and analysis tools
+├── views/           # Application pages
+├── ui/              # Shared UI components
+├── tests/           # Automated tests
+├── app.py           # Application entry point
+├── retriever.py     # Document ingestion and retrieval
+├── llm_config.py    # LLM configuration
+├── performance.py   # Performance monitoring
+├── playbook_data.json
+└── requirements.txt
+```
+
+## Getting Started
+
+**1. Clone the repository**
+
+```bash
+git clone https://github.com/abhaumik107/ContraDuo.git
+cd ContraDuo
+```
+
+**2. Create a virtual environment**
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+**3. Install dependencies**
+
+```bash
+pip install -r requirements.txt
+```
+
+**4. Configure API keys**
+
+Create a `.env` file:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+GROQ_API_KEY=your_groq_api_key
+```
+
+**5. Run the application**
+
+```bash
+streamlit run app.py
+```
+
+## Testing
+
+```bash
+python -m unittest discover -s tests
+```
+
+## Important Notes
+
+- AI-generated findings and suggested clauses require independent verification.
+- Compliance screening does not constitute legal advice or certification.
+- API keys must never be committed to GitHub.
+- Persistent storage must be configured appropriately for deployment.
+
+---
+
+**ContraDuo — Smarter contract analysis through AI and human review.**
