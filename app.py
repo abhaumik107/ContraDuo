@@ -26,6 +26,9 @@ overview, new, review, sky_tab, money_tab, compliance_tab, ask_tab, safe_tab, pe
 tid = st.query_params.get("review")
 if tid and not store.owns(user, tid):
     tid = None
+# drawn first, so Overview shows up without waiting for the other tabs
+with overview:
+    dashboard.render(saved_reviews)
 with new:
     tid = new_contract.render(graph, user, tid)
 with ask_tab:
@@ -36,8 +39,6 @@ with compliance_tab:
     tools.compliance(user)
 with safe_tab:
     tools.safe_share(user)
-with overview:
-    dashboard.render(saved_reviews)
 
 config = {"configurable": {"thread_id": tid}}
 snap = graph.get_state(config) if tid else None

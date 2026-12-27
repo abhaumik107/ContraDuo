@@ -38,9 +38,36 @@ def nav(tab, key, label=None):
     st.button(label or tab, key=key, icon=f":material/{NAV_ICONS[tab]}:", on_click=go, args=(tab,), width="stretch",
               type="primary" if st.session_state.get("nav", TABS[0]) == tab else "secondary")
 
+@st.cache_resource
+def _states():
+    """Saved review states kept in memory: user -> {thread id: (version, values)}."""
+    return {}
+
+def _versions(graph, tids):
+    """One cheap query telling which reviews changed. Empty if the checkpointer is not SQLite."""
+    saver = getattr(graph, "checkpointer", None)
+    if not tids or not hasattr(saver, "cursor"):
+        return {}
+    marks = ",".join("?" * len(tids))
+    with saver.cursor(transaction=False) as cur:
+        cur.execute(f"select thread_id, max(checkpoint_id) from checkpoints where checkpoint_ns='' and thread_id in ({marks}) group by thread_id", tids)
+        latest = dict(cur.fetchall())
+        cur.execute(f"select thread_id, count(*) from writes where checkpoint_ns='' and thread_id in ({marks}) group by thread_id", tids)
+        writes = dict(cur.fetchall())
+    return {t: (c, writes.get(t, 0)) for t, c in latest.items()}
+
 def reviews(graph, user):
     created = dict(store._run("select tid, created from reviews where owner=?", (user,)))
-    return [(i, graph.get_state({"configurable": {"thread_id": i}}).values, created[i]) for i in store.reviews(user)]
+    tids = store.reviews(user)
+    cache, kept, versions, out = _states().get(user, {}), {}, _versions(graph, tids), []
+    for i in tids:
+        version, saved = versions.get(i), cache.get(i)
+        if version is None or saved is None or saved[0] != version:  # new or changed: load it again
+            saved = (version, graph.get_state({"configurable": {"thread_id": i}}).values)
+        kept[i] = saved
+        out.append((i, saved[1], created[i]))
+    _states()[user] = kept  # deleted reviews are dropped from memory here
+    return out
 
 def open_review(tid):
     st.query_params["review"] = tid

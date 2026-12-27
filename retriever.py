@@ -86,10 +86,17 @@ create table if not exists cache(owner text, key text, reply text, primary key(o
 create table if not exists logins(hash text primary key, owner text, expires real);
 """
 
+_ready = set()  # database files whose tables are already set up in this process
+
 def _run(sql, args=(), many=False):
-    DATA.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(DATA / "app.db", timeout=30)) as db:
-        db.executescript(SCHEMA)
+    path = DATA / "app.db"
+    fresh = path not in _ready or not path.exists()
+    if fresh:
+        DATA.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path, timeout=30)) as db:
+        if fresh:  # schema setup is needed once, not before every query
+            db.executescript(SCHEMA)
+            _ready.add(path)
         with db:
             cur = db.executemany(sql, args) if many else db.execute(sql, args)
             return cur.fetchall()
@@ -238,6 +245,10 @@ def search_chunks(sections):
 
 MAX_SCANNED = 40  # pages sent for OCR per document
 
+def page_order(name):
+    """Sort key that reads numbers as numbers, so page2 comes before page10."""
+    return [int(part) if part.isdigit() else part.lower() for part in re.split(r"(\d+)", name)]
+
 def from_uploads(files):
     """(name, pdf bytes, identity) from one PDF, or from photos that together make one contract."""
     if len(files) == 1 and files[0].name.lower().endswith(".pdf"):
@@ -245,7 +256,7 @@ def from_uploads(files):
     if any(f.name.lower().endswith(".pdf") for f in files):
         raise ValueError("Upload either one PDF, or photos of one contract, not both.")
     from PIL import Image, ImageOps
-    files = sorted(files, key=lambda f: f.name)  # page order follows file names
+    files = sorted(files, key=lambda f: page_order(f.name))  # page order follows file names
     images = [ImageOps.exif_transpose(Image.open(f)).convert("RGB") for f in files]
     for image in images:
         image.thumbnail((2200, 2200))

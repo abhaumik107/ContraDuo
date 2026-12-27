@@ -1,4 +1,5 @@
 """Read-only system status checks."""
+from importlib.util import find_spec
 from llm_config import check_providers
 from retriever import ROOT
 from ui.common import html
@@ -14,8 +15,10 @@ def embedding_status():
     """Looks only at memory and the local cache. Never downloads or loads the model."""
     if store.model.cache_info().currsize:
         return "Loaded", OK
+    # find_spec checks that the package is installed without importing it (the import loads PyTorch and is slow)
+    if find_spec("sentence_transformers") is None:
+        return "Not installed", BAD
     try:
-        import sentence_transformers  # noqa: F401
         from huggingface_hub import try_to_load_from_cache
         found = isinstance(try_to_load_from_cache(EMBED_MODEL, "model.safetensors"), str)
     except ImportError:
