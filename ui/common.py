@@ -1,0 +1,54 @@
+"""Small shared presentation helpers. Dynamic text is HTML-escaped."""
+from datetime import datetime
+from html import escape
+from ui.styles import COLORS
+import retriever as store
+import streamlit as st
+
+STAGES = {"ingest": "PDF ingestion", "extract": "Clause extraction", "research": "Hybrid RAG",
+          "negotiate": "Negotiation", "critic": "Critic", "human": "Human review", "finalise": "Export"}
+
+def html(s):
+    st.markdown(s, unsafe_allow_html=True)
+
+ICONS = {"ingest": "📄", "extract": "✂️", "research": "🔎", "negotiate": "🤝", "critic": "🧐", "human": "🧑‍⚖️", "finalise": "📦"}
+
+def cards(items):
+    palette = ["#ffe27a", "#f7f4ec", "#f7f4ec", "#2dffb3"]
+    for i, (col, (label, value)) in enumerate(zip(st.columns(len(items)), items)):
+        color = COLORS.get(label.split()[0], palette[i % 4])  # risk cards keep their risk colour
+        shown = f"<b>{escape(str(value))}</b>"
+        if str(value).endswith("/10"):  # a risk score is drawn as a dial
+            shown = f'<div class="gauge" style="--v:{int(str(value)[:-3]) * 10}">{shown}</div>'
+        col.markdown(f'<div class="card" style="--c:{color}"><span class="mute">{escape(label)}</span>{shown}</div>', unsafe_allow_html=True)
+
+def badge(text, color="#f7f4ec"):
+    return f'<span class="badge" style="color:{color}">{escape(str(text))}</span>'
+
+# ---- Dashboard shell and overview: display only ----
+TABS = ["Overview", "New contract", "Clause review", "Constellation", "Money map",
+        "Compliance", "Ask your contract", "Safe share", "Performance", "Export"]
+
+NAV_ICONS = dict(zip(TABS, ["home", "description", "fact_check", "hub", "payments", "rule", "chat", "shield", "monitoring", "download"]))
+
+def go(tab):
+    st.session_state["nav"] = tab
+
+def nav(tab, key, label=None):
+    st.button(label or tab, key=key, icon=f":material/{NAV_ICONS[tab]}:", on_click=go, args=(tab,), width="stretch",
+              type="primary" if st.session_state.get("nav", TABS[0]) == tab else "secondary")
+
+def reviews(graph, user):
+    created = dict(store._run("select tid, created from reviews where owner=?", (user,)))
+    return [(i, graph.get_state({"configurable": {"thread_id": i}}).values, created[i]) for i in store.reviews(user)]
+
+def open_review(tid):
+    st.query_params["review"] = tid
+    go("Clause review")
+
+def empty(icon, title, text):
+    return f'<div class="empty fill"><span>{icon}</span><b>{title}</b><br>{text}</div>'
+
+def ago(t):
+    m = max(0, int((datetime.now().timestamp() - t) // 60))
+    return f"{m}m ago" if m < 60 else f"{m // 60}h ago" if m < 1440 else f"{m // 1440}d ago"

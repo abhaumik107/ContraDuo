@@ -1,0 +1,167 @@
+[
+ {
+  "source_id": "S27",
+  "authority_tier": "STATUTORY_PROVISION",
+  "category": "non_compete",
+  "source_title": "Contract Act 1872, s.27",
+  "source_url": "https://indiacode.nic.in/bitstream/123456789/2187/2/A187209.pdf",
+  "standard_position": "Agreements restraining a lawful profession, trade or business are void to that extent, subject to exceptions.",
+  "red_flag_rules": "Post-term non-compete",
+  "scope_and_limitations": "Sale of goodwill exception; restraints during the term are treated differently.",
+  "jurisdiction": "India"
+ },
+ {
+  "source_id": "S73",
+  "authority_tier": "STATUTORY_PROVISION",
+  "category": "liability",
+  "source_title": "Contract Act 1872, s.73",
+  "source_url": "https://indiacode.nic.in/bitstream/123456789/2187/2/A187209.pdf",
+  "standard_position": "Compensation covers loss naturally arising or known as likely; not remote or indirect loss.",
+  "red_flag_rules": "Unlimited or indirect damages",
+  "scope_and_limitations": "Parties can allocate risk by contract.",
+  "jurisdiction": "India"
+ },
+ {
+  "source_id": "S74",
+  "authority_tier": "STATUTORY_PROVISION",
+  "category": "damages",
+  "source_title": "Contract Act 1872, s.74",
+  "source_url": "https://indiacode.nic.in/bitstream/123456789/2187/2/A187209.pdf",
+  "standard_position": "Where a sum or penalty is stipulated, reasonable compensation not exceeding it may be awarded.",
+  "red_flag_rules": "Penalty; forfeiture",
+  "scope_and_limitations": "Depends on facts.",
+  "jurisdiction": "India"
+ },
+ {
+  "source_id": "DPDP",
+  "authority_tier": "STATUTORY_PROVISION",
+  "category": "data_protection",
+  "source_title": "Digital Personal Data Protection Act 2023",
+  "source_url": "https://www.indiacode.nic.in/bitstream/123456789/22037/2/a2023-22.pdf",
+  "standard_position": "Data fiduciaries have duties on consent, security and processors; commencement is phased, with main duties due around 13 May 2027.",
+  "red_flag_rules": "No security or breach duties",
+  "scope_and_limitations": "Commencement is phased; check the DPDP Rules 2025 and later orders, which are not in this Act link.",
+  "jurisdiction": "India"
+ },
+ {
+  "source_id": "ARB",
+  "authority_tier": "STATUTORY_PROVISION",
+  "category": "dispute_resolution",
+  "source_title": "Arbitration and Conciliation Act 1996, ss.12(5), 20",
+  "source_url": "https://www.indiacode.nic.in/bitstream/123456789/1978/1/A199626.pdf",
+  "standard_position": "s.20 lets parties agree the place; s.12(5) with Seventh Schedule bars certain related persons as arbitrators.",
+  "red_flag_rules": "Interested arbitrator; unclear seat",
+  "scope_and_limitations": "Waiver needs express written agreement after disputes arise.",
+  "jurisdiction": "India"
+ },
+ {
+  "source_id": "BGS",
+  "authority_tier": "JUDICIAL_PRECEDENT",
+  "category": "dispute_resolution",
+  "source_title": "BGS SGS Soma JV v. NHPC (SC, 2019)",
+  "source_url": "https://digiscr.sci.gov.in/admin/judgement_file/judgement_pdf/2019/volume%2017/Part%20I/2019_28_742-827_1702095346.pdf",
+  "standard_position": "A designated venue is generally the seat absent contrary indications.",
+  "red_flag_rules": "Venue and courts conflict",
+  "scope_and_limitations": "Read with later decisions.",
+  "jurisdiction": "India"
+ },
+ {
+  "source_id": "PERKINS",
+  "authority_tier": "JUDICIAL_PRECEDENT",
+  "category": "dispute_resolution",
+  "source_title": "Perkins Eastman v. HSCC (SC, 2019)",
+  "source_url": "https://digiscr.sci.gov.in/admin/judgement_file/judgement_pdf/2019/volume%2017/Part%20I/2019_28_275-304_1702031501.pdf",
+  "standard_position": "A person interested in the outcome should not unilaterally appoint a sole arbitrator.",
+  "red_flag_rules": "One party appoints sole arbitrator",
+  "scope_and_limitations": "Arbitrator appointment only.",
+  "jurisdiction": "India"
+ },
+ {
+  "source_id": "GOLIKARI",
+  "authority_tier": "JUDICIAL_PRECEDENT",
+  "category": "non_compete",
+  "source_title": "Niranjan Shankar Golikari v. Century Spinning (SC, 1967)",
+  "source_url": "https://supremetoday.ai/doc/judgement/00100012999",
+  "standard_position": "A reasonable negative covenant during employment may be enforced.",
+  "red_flag_rules": "Restraint during service",
+  "scope_and_limitations": "Does not validate post-employment restraints. Link is a third-party copy, not an official report.",
+  "jurisdiction": "India"
+ },
+ {
+  "source_id": "C_CAP",
+  "authority_tier": "COMPANY_POSITION",
+  "category": "liability",
+  "source_title": "Internal: indemnity and liability cap",
+  "source_url": null,
+  "standard_position": "Cap at 12 months' fees; exclude indirect loss. Indemnities should be mutual, fault-based and notified promptly.",
+  "red_flag_rules": "Unlimited liability; One-sided or uncapped indemnity",
+  "scope_and_limitations": "Preference, not law.",
+  "jurisdiction": "Contract-specific"
+ },
+ {
+  "source_id": "C_IP",
+  "authority_tier": "COMPANY_POSITION",
+  "category": "ip",
+  "source_title": "Internal: background IP",
+  "source_url": null,
+  "standard_position": "Pre-existing IP stays with owner; deliverables transfer on full payment.",
+  "red_flag_rules": "Assigns all IP",
+  "scope_and_limitations": "Preference, not law.",
+  "jurisdiction": "Contract-specific"
+ },
+ {
+  "source_id": "C_PAY",
+  "authority_tier": "COMPANY_POSITION",
+  "category": "payment",
+  "source_title": "Internal: payment terms",
+  "source_url": null,
+  "standard_position": "Net-30; undisputed sums paid on time.",
+  "red_flag_rules": "Over 60 days; pay-when-paid",
+  "scope_and_limitations": "Preference; statutory MSME rules may separately apply and need checking.",
+  "jurisdiction": "Contract-specific"
+ },
+ {
+  "source_id": "C_TERM",
+  "authority_tier": "COMPANY_POSITION",
+  "category": "termination",
+  "source_title": "Internal: termination and confidentiality",
+  "source_url": null,
+  "standard_position": "Mutual termination with 30 days' notice, pay for work done; mutual time-limited confidentiality.",
+  "red_flag_rules": "Unilateral instant termination; perpetual one-way secrecy",
+  "scope_and_limitations": "Preference, not law.",
+  "jurisdiction": "Contract-specific"
+ },
+ {
+  "source_id": "F_CAP",
+  "authority_tier": "COMMERCIAL_FALLBACK",
+  "category": "liability",
+  "source_title": "Fallback: cap options",
+  "source_url": null,
+  "standard_position": "Accept a 2x fees cap or a higher super-cap for data and confidentiality breaches.",
+  "red_flag_rules": "Cap refused",
+  "scope_and_limitations": "Negotiation option only.",
+  "jurisdiction": "Contract-specific"
+ },
+ {
+  "source_id": "F_PAY",
+  "authority_tier": "COMMERCIAL_FALLBACK",
+  "category": "payment",
+  "source_title": "Fallback: Net-45",
+  "source_url": null,
+  "standard_position": "Accept Net-45 with late interest, or 15 days' notice each way for termination.",
+  "red_flag_rules": "Net-30 or notice refused",
+  "scope_and_limitations": "Negotiation option only.",
+  "jurisdiction": "Contract-specific"
+ },
+ {
+  "source_id": "F_IP",
+  "authority_tier": "COMMERCIAL_FALLBACK",
+  "category": "ip",
+  "source_title": "Fallback: licence",
+  "source_url": null,
+  "standard_position": "Grant a perpetual non-exclusive licence to background IP embedded in deliverables.",
+  "red_flag_rules": "Full assignment demanded",
+  "scope_and_limitations": "Negotiation option only.",
+  "jurisdiction": "Contract-specific"
+ }
+]

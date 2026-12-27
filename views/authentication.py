@@ -1,0 +1,47 @@
+"""Sign-in screen and the cookie that keeps a user signed in."""
+import os
+import streamlit as st
+import retriever as store
+from ui import styles
+
+COOKIE = "contraduo_session"
+
+def require_user():
+    """Return the signed-in user, or draw the sign-in screen and stop."""
+    user = st.session_state.get("user")
+    if not user and (token := st.context.cookies.get(COOKIE)) and (user := store.session_user(token)):
+        st.session_state["user"], st.session_state["token"] = user, token  # still signed in after a refresh
+    if not user:
+        styles.apply()
+        signup = os.environ.get("ALLOW_SIGNUP", "1") == "1"
+        screen = st.empty()
+        with screen.container(key="signin"):
+            art, panel = st.columns([1, 1], gap="large", vertical_alignment="center")
+            with art:
+                styles.signin_art()
+            with panel:
+                with st.form("auth"):
+                    st.markdown('<h3>Welcome</h3><p class="mute">Sign in or create your account.</p>', unsafe_allow_html=True)
+                    name = st.text_input("Username")
+                    password = st.text_input("Password", type="password")
+                    sign_in = st.form_submit_button("Sign in", width="stretch")
+                    create = st.form_submit_button("Create account", disabled=not signup, width="stretch")
+                if create:
+                    if error := store.register(name, password):
+                        st.error(error)
+                    else:
+                        st.success("Account created. Sign in.")
+                if sign_in:
+                    if found := store.login(name, password):
+                        st.session_state["user"] = found
+                        st.session_state["token"] = store.start_session(found)
+                        screen.empty()  # take the form off the page before the dashboard loads
+                        st.rerun()
+                    st.error("Wrong username or password, or the account is locked for a few minutes.")
+        st.stop()
+    return user
+
+def keep_signed_in():
+    if (token := st.session_state.get("token")) and st.context.cookies.get(COOKIE) != token:
+        st.html(f'<script>document.cookie="{COOKIE}={token}; Max-Age={store.SESSION_DAYS * 86400}; Path=/; SameSite=Strict"'
+                '+(location.protocol==="https:"?"; Secure":"")</script>', unsafe_allow_javascript=True)

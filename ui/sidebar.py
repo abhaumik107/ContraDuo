@@ -1,0 +1,25 @@
+"""Sidebar navigation."""
+from llm_config import check_providers
+from ui.common import TABS
+from ui.common import go
+from ui.common import html
+from ui.common import nav
+import streamlit as st
+
+def sidebar():
+    with st.sidebar:
+        html('<div class="logo">🔗 Contra<span>Duo</span></div>')
+        for t in TABS[:3]:
+            nav(t, f"s{t}")
+        with st.expander("Intelligence", expanded=True):
+            for t in ("Constellation", "Money map", "Compliance", "Performance"):
+                nav(t, f"s{t}")
+        with st.expander("Agents", expanded=True):
+            for n, (label, t) in enumerate([("Negotiation Agent", "Clause review"), ("Independent Critic", "Clause review"), ("Hybrid RAG", "Ask your contract")]):
+                st.button(label, key=f"ag{n}", icon=f":material/{('handshake','balance','layers')[n]}:", on_click=go, args=(t,), width="stretch")
+        with st.expander("Tools", expanded=True):
+            for t in ("Ask your contract", "Safe share", "Export"):
+                nav(t, f"t{t}")
+        ready = all(v == "configured" for v in check_providers().values())
+        html(f'<div class="status"><b style="color:{"#2ef2d0" if ready else "#ffb14a"}">●</b> <b>System Status</b><br>'
+             f'{"Models configured" if ready else "Check model keys"}<div>RAG + Agents + HITL →</div></div>')

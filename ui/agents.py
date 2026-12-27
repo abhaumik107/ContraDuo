@@ -1,0 +1,184 @@
+"""Agent timeline, globe and working animation."""
+from contextlib import contextmanager
+from datetime import datetime
+from html import escape
+from math import atan2
+from math import cos
+from math import hypot
+from math import sin
+from random import Random
+from time import perf_counter
+from ui.common import ICONS
+from ui.common import STAGES
+from ui.common import cards
+import base64
+import streamlit as st
+
+STATE_LOOK = {"Waiting": ("#6f86a8", "…"), "Active": ("#ffffff", "●"), "Completed": ("#2dffb3", "✓"), "Failed": ("#ff5c74", "✕")}
+
+AGENTS = (("research", "Hybrid RAG", "Hybrid RAG", "Searching the legal playbook"),
+          ("negotiate", "Negotiation", "Negotiation Agent", "Drafting counter-clauses"),
+          ("critic", "Critic", "Independent Critic", "Checking the proposals"),
+          ("human", "Human review", "Human Review", "Applying your decisions"))
+
+def orchestrate(status, times):
+    """Redraw from real changes in the workflow status. Nothing here is timed or invented."""
+    live = st.session_state.get("orch")
+    if not live:
+        return
+    index = {a[0]: i for i, a in enumerate(AGENTS)}
+    first = live["seen"] is None
+    old = live["seen"] or {}
+    for node, state in status.items():
+        if old.get(node) == state or (first and state == "Completed"):
+            continue
+        name = STAGES.get(node, node)
+        if state == "Running":
+            live["flow"] = (index.get(live["last"]), index.get(node))
+            text = f"{name} started"
+        elif state == "Completed":
+            live["last"] = node
+            took = times.get(node, 0) - live["times"].get(node, 0)
+            text = f"{name} finished" + (f" in {took:.1f}s" if took > 0 else "")
+        elif state == "Failed":
+            text = f"{name} failed"
+        else:
+            live["last"] = node
+            text = f"{name} paused, waiting for your decision"
+        live["log"].append(f"{datetime.now():%H:%M:%S}  {text}")
+    live["seen"], live["times"] = dict(status), dict(times)
+    states, cards = {}, ""
+    for node, short, title, doing in AGENTS:
+        raw = status.get(node)
+        state = {"Running": "Active", "Completed": "Completed", "Failed": "Failed"}.get(raw, "Waiting")
+        note = {"Active": doing, "Completed": "Finished", "Failed": "Stopped with an error"}.get(
+            state, "Waiting for your decision" if node == "human" and raw == "Pending" else "Not started")
+        states[short] = state
+        cards += (f'<div style="--s:{STATE_LOOK[state][0]}"><b>{title}</b><em>{STATE_LOOK[state][1]} {state}</em><small>{note}</small></div>')
+    flow = live["flow"] if status.get(AGENTS[live["flow"][1]][0] if live["flow"][1] is not None else "") == "Running" else None
+    log = "".join(f"<li>{escape(line)}</li>" for line in reversed(live["log"][-6:]))
+    live["failed"] = "Failed" in status.values()
+    live["slot"].markdown(globe(states, flow, perf_counter() - live["start"])
+                          + f'<div class="orch">{cards}</div><ul class="orchlog" aria-live="polite">{log}</ul>', unsafe_allow_html=True)
+
+def timeline(status, times, slot=None):
+    orchestrate(status, times)
+    cells = "".join(
+        f'<div class="step {status.get(k, "Pending")}"><em>{ICONS[k]}</em>{label}<br>{status.get(k, "Pending")}'
+        f'{f", {times[k]:.1f}s" if k in times else ""}</div>' for k, label in STAGES.items())
+    (slot or st).markdown(f'<div class="steps">{cells}</div>', unsafe_allow_html=True)
+
+def _data(svg):
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+def _loop(attribute, values, seconds):
+    return f"<animate attributeName='{attribute}' values='{';'.join(values)}' dur='{seconds}s' repeatCount='indefinite'/>"
+
+def globe(states=None, flow=None, elapsed=0):
+    """A turning globe whose four linked nodes are the agents."""
+    frames, tilt = 48, .42
+    def project(lat, lon, k):
+        a = lon + 6.2832 * k / frames
+        x, y, z = cos(lat) * sin(a), sin(lat), cos(lat) * cos(a)
+        return 380 + 160 * x, 190 - 160 * (y * cos(tilt) - z * sin(tilt)), y * sin(tilt) + z * cos(tilt)
+    def dot(lat, lon, r, color):
+        path = [project(lat, lon, k) for k in range(frames + 1)]
+        return (f"<circle r='{r}' fill='{color}'>{_loop('cx', [f'{p[0]:.0f}' for p in path], 30)}"
+                f"{_loop('cy', [f'{p[1]:.0f}' for p in path], 30)}{_loop('opacity', ['1' if p[2] > 0 else '.15' for p in path], 30)}</circle>")
+    rnd = Random(3)
+    body = "<circle cx='380' cy='190' r='178' fill='url(#halo)'/><circle cx='380' cy='190' r='160' fill='url(#sea)' stroke='#35e6ff' stroke-width='1.5'/>"
+    for row in range(-5, 6):  # dotted grid
+        lat = row * .27
+        for col in range(int(26 * cos(lat))):
+            body += dot(lat, col * 6.2832 / int(26 * cos(lat)), 1.8, "#5cc4f5")
+    for _ in range(13):  # clusters that read as land
+        lat, lon = rnd.uniform(-.8, .9), rnd.random() * 6.2832
+        for _ in range(18):
+            body += dot(lat + rnd.gauss(0, .11), lon + rnd.gauss(0, .15), 2.8, "#8ffcff")
+    agents = (("Hybrid RAG", .55, 0, "#2ee6f0"), ("Negotiation", -.15, 1.6, "#b98cff"), ("Critic", .25, 3.2, "#ffd45c"), ("Human review", -.5, 4.7, "#2dffb3"))
+    states, arcs = states or {}, []
+    for i, (_, lat, lon, color) in enumerate(agents):  # arcs from each agent to the next
+        _, lat2, lon2, _ = agents[(i + 1) % 4]
+        ends = [(cos(u) * sin(v), sin(u), cos(u) * cos(v)) for u, v in ((lat, lon), (lat2, lon2))]
+        paths = []
+        for k in range(frames + 1):
+            pts = []
+            for j in range(9):
+                t = j / 8
+                v = [a * (1 - t) + b * t for a, b in zip(*ends)]  # shortest way over the surface
+                x, y, _ = project(atan2(v[1], hypot(v[0], v[2])), atan2(v[0], v[2]), k)
+                lift = 1 + .22 * sin(3.1416 * t)
+                pts.append(f"{380 + (x - 380) * lift:.0f} {190 + (y - 190) * lift:.0f}")
+            paths.append("M" + "L".join(pts))
+        # an arc only moves while a real handoff along it is in progress
+        step = 1 if flow == (i, (i + 1) % 4) else -1 if flow == ((i + 1) % 4, i) else 0
+        body += (f"<path fill='none' stroke='{color}' stroke-width='1.8' stroke-opacity='{.9 if step else .3}' stroke-dasharray='7 6' d='{paths[0]}'>"
+                 f"{_loop('d', paths, 30)}</path>")
+        if step:  # round dashes read as particles, and follow the arc as the globe turns
+            body += (f"<path fill='none' stroke='#fff' stroke-width='7' stroke-linecap='round' stroke-dasharray='.1 26' d='{paths[0]}'>{_loop('d', paths, 30)}"
+                     f"<animate attributeName='stroke-dashoffset' from='{26 if step > 0 else 0}' to='{0 if step > 0 else 26}' dur='.7s' repeatCount='indefinite'/></path>")
+    for name, lat, lon, color in agents:
+        path = [project(lat, lon, k) for k in range(frames + 1)]
+        seen = _loop('opacity', ['1' if p[2] > -.1 else '.2' for p in path], 30)
+        state = states.get(name)
+        if state:
+            ring, mark = STATE_LOOK[state]
+            pulse = "<animate attributeName='r' values='13;22;13' dur='1.4s' repeatCount='indefinite'/>" if state == "Active" else ""
+            body += (f"<circle r='14' fill='none' stroke='{ring}' stroke-width='3'>{pulse}{_loop('cx', [f'{p[0]:.0f}' for p in path], 30)}"
+                     f"{_loop('cy', [f'{p[1]:.0f}' for p in path], 30)}</circle>")
+            seen = _loop('opacity', ['1' if p[2] > -.1 else '.55' for p in path], 30)
+        body += dot(lat, lon, 8, color)
+        body += (f"<text font-family='sans-serif' font-size='15' font-weight='700' fill='#fff' stroke='#04101f' stroke-width='4' paint-order='stroke' text-anchor='middle'>"
+                 f"{name}{' ' + STATE_LOOK[state][1] if state else ''}{_loop('x', [f'{p[0]:.0f}' for p in path], 30)}{_loop('y', [f'{p[1] - 14:.0f}' for p in path], 30)}{seen}</text>")
+    # keep the rotation where it was when the picture is redrawn for a new event
+    body = body.replace("dur='30s'", f"dur='30s' begin='-{elapsed % 30:.2f}s'")
+    art = _data("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 380'><defs>"
+                "<radialGradient id='halo'><stop offset='.8' stop-color='#35e6ff' stop-opacity='.35'/><stop offset='1' stop-color='#a97bff' stop-opacity='0'/></radialGradient>"
+                "<radialGradient id='sea' cx='.35' cy='.3'><stop stop-color='#123f78'/><stop offset='1' stop-color='#030a18'/></radialGradient>"
+                f"</defs>{body}</svg>")
+    return f'<div class="globebox"><h4>{"Live AI Orchestration" if states else "AI Agent Network"}</h4><img class="globe" alt="Rotating globe linking the four agents" src="{art}"></div>'
+
+def materialize():
+    """Particles fly together into a holographic contract on a light table. Drawn in code, no scripts."""
+    rnd = Random(11)
+    targets = [(x, y) for y in range(78, 268, 16) for x in range(236, 366 - (y % 48), 9)]
+    targets += [(x, y) for x in (215, 385) for y in range(40, 292, 9)] + [(x, y) for y in (40, 292) for x in range(215, 386, 9)]
+    bits = "".join(
+        f"<circle class='p' cx='{x}' cy='{y}' r='{rnd.choice((1.4, 1.9, 2.5))}' fill='{rnd.choice(('#7ff6ff', '#35c8ff', '#ff6fe0'))}' "
+        f"style='--x:{rnd.randint(-260, 260)}px;--y:{rnd.randint(20, 320 - y if y < 290 else 40)}px;animation-delay:{rnd.random() * .9:.2f}s'/>"
+        for x, y in targets)
+    sparks = "".join(f"<circle class='s' cx='{rnd.randint(120, 480)}' cy='{rnd.randint(290, 335)}' r='1.8' fill='#7ff6ff' "
+                     f"style='animation-delay:-{rnd.random() * 3:.2f}s'/>" for _ in range(40))
+    rows = "".join(f"<rect x='236' y='{y}' width='{128 - (y % 48)}' height='4' rx='2'/>" for y in range(78, 268, 16))
+    svg = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 360'><style>"
+           ".p{animation:in 1.6s cubic-bezier(.2,.8,.2,1) both}@keyframes in{from{translate:var(--x) var(--y);opacity:0}}"
+           ".d{animation:show 1s 1.5s both}@keyframes show{from{opacity:0}}"
+           ".s{animation:up 3s linear infinite}@keyframes up{from{opacity:.9}to{translate:0 -120px;opacity:0}}"
+           ".scan{animation:scan 2.4s 2s ease-in-out infinite alternate both}@keyframes scan{to{translate:0 236px}}"
+           "@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>"
+           "<defs><linearGradient id='h' x2='1' y2='1'><stop stop-color='#2ee6f0' stop-opacity='.28'/><stop offset='.55' stop-color='#1d6fd0' stop-opacity='.16'/>"
+           "<stop offset='1' stop-color='#ff4fd8' stop-opacity='.24'/></linearGradient>"
+           "<linearGradient id='b' x1='0' y1='1' x2='0' y2='0'><stop stop-color='#35e6ff' stop-opacity='.35'/><stop offset='1' stop-color='#35e6ff' stop-opacity='0'/></linearGradient></defs>"
+           "<polygon points='150,292 450,292 385,150 215,150' fill='url(#b)'/>"
+           "<g fill='#0b6fa8' fill-opacity='.2' stroke='#4ff0ff'><polygon points='105,292 495,292 570,342 30,342' stroke-width='3'/>"
+           "<polygon points='160,302 440,302 480,330 120,330' stroke-width='1.2'/></g>"
+           "<g class='d'><rect x='215' y='40' width='170' height='252' rx='6' fill='url(#h)' stroke='#7ff6ff' stroke-width='2'/>"
+           f"<text x='236' y='66' font-family='Arial' font-size='17' font-weight='700' fill='#fff'>CONTRACT</text><g fill='#bff8ff' opacity='.8'>{rows}</g></g>"
+           f"{bits}{sparks}<rect class='scan' x='205' y='44' width='190' height='3' fill='#fff' opacity='.85'/></svg>")
+    return base64.b64encode(svg.encode()).decode()
+
+@contextmanager
+def working(label):
+    """Show the agent artwork while AI work runs, then clear it."""
+    slot = st.empty()
+    live = st.session_state["orch"] = {"slot": st.empty(), "seen": None, "times": {}, "last": None, "flow": (None, None),
+                                        "log": [], "failed": False, "start": perf_counter()}
+    slot.markdown(f'<div class="holo" role="status"><div style="background-image:url(data:image/svg+xml;base64,{materialize()})"></div>'
+                  f'<b>{escape(label)}</b></div>', unsafe_allow_html=True)
+    try:
+        yield
+    finally:
+        st.session_state.pop("orch", None)
+        if not live["failed"]:  # shown only while processing; a failure stays visible
+            live["slot"].empty()
+        slot.empty()

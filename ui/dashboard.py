@@ -1,0 +1,83 @@
+"""Overview cards."""
+from datetime import date
+from datetime import datetime
+from datetime import timedelta
+from html import escape
+from ui.charts import line_chart
+from ui.charts import risk_radar
+from ui.common import ago
+from ui.common import empty
+from ui.common import html
+from ui.common import open_review
+from ui.status import system_mini
+import streamlit as st
+
+GUIDE = [("Unlimited liability", "There is no ceiling on what you could owe. Ask for a cap, such as the fees paid."),
+         ("One-sided termination", "Only one side can walk away. Ask for equal notice and payment for work done."),
+         ("IP assignment", "You may be giving away tools you already owned. Carve out pre-existing work."),
+         ("Payment terms", "Long or conditional payment hurts cash flow. Ask for a fixed number of days.")]
+
+# ---- Daily Insight: fixed local list, picked by date ----
+INSIGHTS = (
+    ("The danger of what isn't written.", 'Some of the biggest contractual risks arise not from what an agreement says, but from what it leaves undefined.', 'CONTRACT INTELLIGENCE'),
+    ('Definitions do heavy lifting.', 'One broad definition can quietly widen every clause that uses it. Read definitions before obligations.', 'CONTRACT INTELLIGENCE'),
+    ('"Reasonable efforts" needs a yardstick.', 'Vague effort standards invite disagreement. Say what must be done, by when and how it is measured.', 'CONTRACT INTELLIGENCE'),
+    ('Check the way out first.', 'Termination terms show how hard it is to leave. Look at notice, fees and what survives.', 'CONTRACT INTELLIGENCE'),
+    ('Auto-renewal keeps its own calendar.', 'A missed notice window can extend a deal for another term. Note the date when you sign.', 'CONTRACT INTELLIGENCE'),
+    ('Mutual is not always equal.', 'A clause can bind both sides yet hurt only one. Ask who is likely to trigger it.', 'NEGOTIATION'),
+    ('A cap has exceptions.', 'A liability limit means less if wide carve-outs sit beside it. Read both together.', 'CONTRACT INTELLIGENCE'),
+    ('Indemnity is a promise to carry loss.', 'Check what triggers it, whether it is capped and who controls the defence.', 'CONTRACT INTELLIGENCE'),
+    ('Payment starts with a trigger.', '"Within 30 days" is unclear until you know from when: invoice, delivery or acceptance.', 'CONTRACT INTELLIGENCE'),
+    ('Silence should not mean yes.', 'Deemed acceptance can approve work nobody reviewed. Give a clear window and a way to reject.', 'NEGOTIATION'),
+    ('Who owns the work?', 'Paying for work does not always transfer its rights. State ownership and licences clearly.', 'CONTRACT INTELLIGENCE'),
+    ('Order of precedence matters.', 'When a schedule and the main body disagree, a precedence clause says which one wins.', 'CONTRACT INTELLIGENCE'),
+    ('Ask for the reason.', 'Knowing why the other side wants a clause often reveals a safer way to meet the same need.', 'NEGOTIATION'),
+    ("Trade, don't just refuse.", 'Offer a concession with each request. It keeps talks moving and protects what matters most.', 'NEGOTIATION'),
+    ('Know your walk-away point.', 'Decide your limits before talks begin, so pressure does not decide them for you.', 'NEGOTIATION'),
+    ('Survival clauses outlive the deal.', 'Confidentiality and liability may continue after termination. Check how long each lasts.', 'CONTRACT INTELLIGENCE'),
+    ('Notice must actually arrive.', 'Confirm the address, method and timing. A correct message sent the wrong way may not count.', 'CONTRACT INTELLIGENCE'),
+    ('AI can sound sure and be wrong.', 'Check any quoted law, figure or clause against the original before relying on it.', 'AI INSIGHT'),
+    ('Retrieval narrows the guesswork.', 'Grounding answers in source text helps, but the sources still need a human check.', 'AI INSIGHT'),
+    ('A second reviewer helps.', 'A separate critic step can catch gaps the first draft missed. It does not replace judgement.', 'AI INSIGHT'),
+    ('Mind what you upload.', 'Contracts may hold personal and business secrets. Share only what you are permitted to share.', 'AI INSIGHT'),
+    ('Humans make the final call.', 'AI can flag and draft, but accepting a risk is a decision for people.', 'AI INSIGHT'),
+)
+
+def daily_insight(day=None):
+    """The same insight all day, the next one tomorrow. No network or model calls."""
+    heading, text, category = INSIGHTS[(day or date.today()).toordinal() % len(INSIGHTS)]
+    return (f'<div class="insight"><div class="tag"><i>✦</i> DAILY INSIGHT</div><b>{escape(heading)}</b>'
+            f'<p>{escape(text)}</p><small>{category}</small></div>')
+
+def overview(past, totals):
+    clauses = [c for _, v, _ in past for c in v.get("clauses", []) if "level" in c]
+    levels = [c["level"] for c in clauses]
+    kpis = [("Contracts Submitted", len(past), "#2bc8e8", "▤"), ("Completed Reviews", sum(bool(v.get("docx")) for _, v, _ in past), "#2ef2d0", "✓"),
+            ("High-Risk Clauses", levels.count("High"), "#e8bd63", "⚠"),
+            ("Avg. Processing Time", f"{sum(totals) / len(totals):.1f}s" if totals else "No data", "#2bc8e8", "◷")]
+    first, second, third, fourth = st.columns([1.05, 1.35, 1.35, 1.35])
+    first.markdown('<div class="kpis">' + "".join(f'<div class="kpi" style="--c:{c}"><em>{i}</em><div>{n}<b>{v}</b></div></div>' for n, v, c, i in kpis) + "</div>", unsafe_allow_html=True)
+    second.markdown(risk_radar(levels, len(past)), unsafe_allow_html=True)
+    with third.container(key="activity"):
+        html("<h4>Review Activity</h4>")
+        span = st.selectbox("Activity range", [7, 30], format_func=lambda d: f"Last {d} days", label_visibility="collapsed")
+        days = [date.today() - timedelta(n) for n in range(span - 1, -1, -1)]
+        made = [datetime.fromtimestamp(t).date() for _, _, t in past]
+        counts = [made.count(d) for d in days]
+        html(line_chart(days, counts) if any(counts) else empty("📈", "No review activity yet", "Run a review to see it here."))
+    with third:
+        html(daily_insight())
+    with fourth.container(key="recent"):
+        html("<h4>Recent Reviews</h4>")
+        if not past:
+            html(empty("📄", "No reviews yet", "Your reviewed contracts and their risk level will show here."))
+        show_all = len(past) > 3 and st.toggle("View all")
+        for i, v, t in past if show_all else past[:3]:
+            found = [c.get("level") for c in v.get("clauses", [])]
+            worst = next((x for x in ("High", "Medium", "Low") if x in found), None)
+            risk = f"{worst} risk · {found.count(worst)} clauses" if worst else "In progress"
+            st.button(f"**{v.get('name', 'Unnamed')}**  \n{risk} · {ago(t)}", key=f"open{i}", icon=":material/description:",
+                      on_click=open_review, args=(i,), width="stretch")
+    with fourth:
+        system_mini(past)
+    st.caption("Figures cover the 50 most recent saved reviews.")

@@ -1,0 +1,48 @@
+"""ContraDuo entry point: page setup, sign-in, navigation and the tabs."""
+import streamlit as st
+import performance
+import retriever as store
+import ui
+from agents.graph import build_graph
+from views import authentication, dashboard, new_contract, review as review_view, tools
+
+st.set_page_config("ContraDuo", "⚖️", layout="wide", initial_sidebar_state="expanded")
+graph = st.cache_resource(build_graph)()
+user = authentication.require_user()
+
+if "goto" in st.session_state:
+    st.session_state["nav"] = st.session_state.pop("goto")
+if "notice" in st.session_state:
+    st.toast(st.session_state.pop("notice"))
+
+authentication.keep_signed_in()
+# Streamlit keeps the old sign-in form on screen, faded, until the new page finishes loading. Hide it.
+st.markdown("<style>.st-key-signin{display:none!important}</style>", unsafe_allow_html=True)
+saved_reviews = ui.shell(graph, user)
+overview, new, review, sky_tab, money_tab, compliance_tab, ask_tab, safe_tab, perf_tab, export_tab = st.tabs(
+    ui.TABS, key="nav", on_change="rerun")
+
+# review id in the URL lets a refresh reopen it, but only for its owner
+tid = st.query_params.get("review")
+if tid and not store.owns(user, tid):
+    tid = None
+with new:
+    tid = new_contract.render(graph, user, tid)
+with ask_tab:
+    tools.ask(user)
+with money_tab:
+    tools.money(user)
+with compliance_tab:
+    tools.compliance(user)
+with safe_tab:
+    tools.safe_share(user)
+with overview:
+    dashboard.render(saved_reviews)
+
+config = {"configurable": {"thread_id": tid}}
+snap = graph.get_state(config) if tid else None
+s = snap.values if snap else {}
+m = performance.summary(s.get("perf", []))
+with perf_tab:
+    tools.performance_page(m)
+review_view.render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab)
