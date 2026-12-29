@@ -637,4 +637,36 @@ COMPACT = """<style>
 .stApp.stApp.stApp .stMain .st-key-activity{grid-template-columns:1fr}
 .stApp .stMain :is(.st-key-activity,.st-key-recent){font-size:.75rem;min-width:0}
 }
+@media(max-width:600px){
+/* phones: two agent cards across, icon above text, words never split */
+html body .stApp.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:has([class*="st-key-agent"])>[data-testid="stColumn"]{flex:1 1 calc(50% - 1.4vw)!important}
+html body .stApp .stMain [data-testid="stHorizontalBlock"]:has([class*="st-key-agent"])::after{display:none}
+html body .stApp.stApp.stApp .stMain [class*="st-key-agent"][class*="st-key-agent"][class*="st-key-agent"] button{min-height:8.5rem!important;height:100%!important}
+html body .stApp.stApp.stApp .stMain [class*="st-key-agent"][class*="st-key-agent"][class*="st-key-agent"] button div,html body .stApp.stApp.stApp .stMain [class*="st-key-agent"][class*="st-key-agent"][class*="st-key-agent"] button>span{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;width:100%!important;margin:0!important;gap:.25rem}
+html body .stApp.stApp.stApp .stMain [class*="st-key-agent"][class*="st-key-agent"][class*="st-key-agent"] button p{display:block!important;width:100%;font-size:.8rem!important;line-height:1.35!important;overflow-wrap:normal!important;word-break:normal!important;letter-spacing:0!important}
+html body .stApp.stApp.stApp .stMain [class*="st-key-agent"][class*="st-key-agent"][class*="st-key-agent"] button p strong{font-size:.95rem!important}
+html body .stApp.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:has([class*="st-key-risk"])>[data-testid="stColumn"]{flex:1 1 calc(50% - 1.4vw)!important}
+html body .stApp .stMain [data-testid="stHorizontalBlock"]:has([class*="st-key-risk"])::after{display:none}
+html body .stApp.stApp.stApp .stMain [class*="st-key-risk"] summary p{font-size:.8rem!important;overflow-wrap:normal!important}
+/* activity and recent reviews one below the other */
+html body .stApp.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:has(.st-key-activity){grid-template-columns:minmax(0,1fr)!important}
+/* system rows: one full-width line each */
+html body .stApp.stApp.stApp .stMain .sysbox{display:flex!important;flex-direction:column!important}
+html body .stApp.stApp.stApp .stMain .sysbox .sysrow{display:flex!important;flex-direction:row!important;align-items:center;width:100%!important;min-height:3rem!important;gap:.6rem}
+html body .stApp.stApp.stApp .stMain .sysbox .sysrow>div{flex:1;min-width:0;overflow-wrap:normal!important}
+html body .stApp.stApp.stApp .stMain .sysbox .sysrow em{flex:none}
+.stApp.stApp.stApp .st-key-topbar [data-testid="stColumn"]:first-child{padding-left:60px}
+.stApp .mbrand{font-size:1.35rem}
+html body .stApp.stApp.stApp .stMain [class*="st-key-agent"][class*="st-key-agent"][class*="st-key-agent"] [data-testid="stIconMaterial"]{position:static!important;transform:none!important;translate:none!important;margin:0!important;font-size:1.6rem!important;align-self:flex-start!important}
+html body .stApp.stApp.stApp.stApp .stMain .kpis{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:auto!important}
+html body .stApp.stApp.stApp.stApp .stMain .kpis .kpi{width:auto!important;margin:0!important}
+html body .stApp.stApp.stApp.stApp .stMain .kpis .kpi b{font-size:1.5rem!important}
+html body .stApp.stApp.stApp.stApp .stMain .kpis .kpi.spark{grid-column:1/-1}
+}
+@media(max-width:1180px),(max-width:1366px) and (pointer:coarse){
+/* stop blocks sliding over each other */
+html body .stApp.stApp .stMain [data-testid="stMarkdownContainer"]{margin-bottom:0!important}
+html body .stApp.stApp .stMain :is(.ticker,.section,.mcrumb){margin-top:0!important;margin-bottom:0!important}
+}
 </style>"""
+
