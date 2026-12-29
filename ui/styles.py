@@ -45,6 +45,7 @@ html body [data-testid="stForm"] [data-testid="stTextInputRootElement"]:focus-wi
 .tag{color:#f7f4ec;font-size:1.15rem;margin:6px 0 22px}
 [data-testid="stForm"] [data-testid="stElementContainer"]:last-child button{background:transparent!important;border:1px solid #ffffff40!important;box-shadow:none}
 .signin-art{display:block;width:100%;max-width:560px}
+@media(max-width:640px){html body [data-testid="stForm"]{padding:26px 18px}.brand{font-size:2.6rem}.signin-art{max-width:260px;margin:0 auto}.tag{margin-bottom:8px}}
 </style>"""
 
 # Additions only: smooth transitions, health ring and decision progress
@@ -292,7 +293,7 @@ header[data-testid="stHeader"]{height:2rem;pointer-events:none}header[data-testi
 [class*="st-key-agent"] button p{text-align:left;white-space:normal!important;overflow:visible!important;line-height:1.35;font-size:.85rem}
 [class*="st-key-agent"] button p strong{font-size:1.1rem}
 [data-testid="stHorizontalBlock"]:has(.st-key-activity){flex-wrap:nowrap;gap:.8rem}
-[data-testid="stHorizontalBlock"]:has(.st-key-activity)>[data-testid="stColumn"]{min-width:0!important}
+@media(min-width:901px){[data-testid="stHorizontalBlock"]:has(.st-key-activity)>[data-testid="stColumn"]{min-width:0!important}}
 .panel,.st-key-activity,.st-key-recent{position:relative;overflow:hidden;height:21vw;min-height:21vw!important;padding:.9rem!important}
 .st-key-recent{overflow-y:auto}
 .panel::after,.st-key-activity::after,.st-key-recent::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5rem;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20400%20100%27%3E%3Cpath%20d%3D%27M0%2040C80%200%20160%2090%20240%2035S360%2020%20400%2045%27%20fill%3D%27none%27%20stroke%3D%27%2322d3ee%27%20stroke-opacity%3D%270.5%27/%3E%3Cpath%20d%3D%27M0%2047C80%209%20160%2088%20240%2040S360%2028%20400%2048%27%20fill%3D%27none%27%20stroke%3D%27%2322d3ee%27%20stroke-opacity%3D%270.45%27/%3E%3Cpath%20d%3D%27M0%2054C80%2018%20160%2086%20240%2045S360%2036%20400%2051%27%20fill%3D%27none%27%20stroke%3D%27%2322d3ee%27%20stroke-opacity%3D%270.4%27/%3E%3Cpath%20d%3D%27M0%2061C80%2027%20160%2084%20240%2050S360%2044%20400%2054%27%20fill%3D%27none%27%20stroke%3D%27%2322d3ee%27%20stroke-opacity%3D%270.35%27/%3E%3Cpath%20d%3D%27M0%2068C80%2036%20160%2082%20240%2055S360%2052%20400%2057%27%20fill%3D%27none%27%20stroke%3D%27%2322d3ee%27%20stroke-opacity%3D%270.3%27/%3E%3Cpath%20d%3D%27M0%2075C80%2045%20160%2080%20240%2060S360%2060%20400%2060%27%20fill%3D%27none%27%20stroke%3D%27%2322d3ee%27%20stroke-opacity%3D%270.25%27/%3E%3Cpath%20d%3D%27M0%2082C80%2054%20160%2078%20240%2065S360%2068%20400%2063%27%20fill%3D%27none%27%20stroke%3D%27%2322d3ee%27%20stroke-opacity%3D%270.19999999999999996%27/%3E%3Cpath%20d%3D%27M0%2089C80%2063%20160%2076%20240%2070S360%2076%20400%2066%27%20fill%3D%27none%27%20stroke%3D%27%2322d3ee%27%20stroke-opacity%3D%270.14999999999999997%27/%3E%3C/svg%3E") center/200% 100%;animation:tide 9s linear infinite}
