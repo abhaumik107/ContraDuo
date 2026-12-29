@@ -1,6 +1,7 @@
 """Agent timeline, globe and working animation."""
 from contextlib import contextmanager
 from datetime import datetime
+from functools import lru_cache
 from html import escape
 from math import atan2
 from math import cos
@@ -45,7 +46,7 @@ def orchestrate(status, times):
         else:
             live["last"] = node
             text = f"{name} paused, waiting for your decision"
-        live["log"].append(f"{datetime.now():%H:%M:%S}  {text}")
+        live["log"].append(f"{datetime.now():%H:%M:%S} IST  {text}")
     live["seen"], live["times"] = dict(status), dict(times)
     states, cards = {}, ""
     for node, short, title, doing in AGENTS:
@@ -58,8 +59,8 @@ def orchestrate(status, times):
     flow = live["flow"] if status.get(AGENTS[live["flow"][1]][0] if live["flow"][1] is not None else "") == "Running" else None
     log = "".join(f"<li>{escape(line)}</li>" for line in reversed(live["log"][-6:]))
     live["failed"] = "Failed" in status.values()
-    live["slot"].markdown(globe(states, flow, perf_counter() - live["start"])
-                          + f'<div class="orch">{cards}</div><ul class="orchlog" aria-live="polite">{log}</ul>', unsafe_allow_html=True)
+    live["globe"].markdown(globe(states, flow, perf_counter() - live["start"]), unsafe_allow_html=True)
+    live["slot"].markdown(f'<div class="orch">{cards}</div><ul class="orchlog" aria-live="polite">{log}</ul>', unsafe_allow_html=True)
 
 def timeline(status, times, slot=None):
     orchestrate(status, times)
@@ -138,6 +139,7 @@ def globe(states=None, flow=None, elapsed=0):
                 f"</defs>{body}</svg>")
     return f'<div class="globebox"><h4>{"Live AI Orchestration" if states else "AI Agent Network"}</h4><img class="globe" alt="Rotating globe linking the four agents" src="{art}"></div>'
 
+@lru_cache(maxsize=1)
 def materialize():
     """Particles fly together into a holographic contract on a light table. Drawn in code, no scripts."""
     rnd = Random(11)
@@ -170,15 +172,25 @@ def materialize():
 @contextmanager
 def working(label):
     """Show the agent artwork while AI work runs, then clear it."""
-    slot = st.empty()
-    live = st.session_state["orch"] = {"slot": st.empty(), "seen": None, "times": {}, "last": None, "flow": (None, None),
-                                        "log": [], "failed": False, "start": perf_counter()}
+    art = st.empty()
+    with art.container():
+        left, right = st.columns(2)
+        slot, ball = left.empty(), right.empty()
+    live = st.session_state["orch"] = {"globe": ball, "slot": st.empty(), "seen": None, "times": {}, "last": None,
+                                       "flow": (None, None), "log": [], "failed": False, "start": perf_counter()}
     slot.markdown(f'<div class="holo" role="status"><div style="background-image:url(data:image/svg+xml;base64,{materialize()})"></div>'
                   f'<b>{escape(label)}</b></div>', unsafe_allow_html=True)
+    ball.markdown(globe(), unsafe_allow_html=True)
+    # bring the two visuals into view; the number makes each run execute the script again
+    st.html(f"<script>/*{live['start']}*/setTimeout(()=>document.querySelector('.holo')?.scrollIntoView("
+            "{behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'}),150)</script>",
+            unsafe_allow_javascript=True)
     try:
         yield
     finally:
         st.session_state.pop("orch", None)
-        if not live["failed"]:  # shown only while processing; a failure stays visible
+        if live["failed"]:  # a failure stays visible
+            slot.empty()
+        else:
             live["slot"].empty()
-        slot.empty()
+            art.empty()
