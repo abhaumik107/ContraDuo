@@ -151,8 +151,8 @@ def hero_banner(past):
                "<stop offset='.5' stop-color='#fff' stop-opacity='.95'/><stop offset='1' stop-color='#fff' stop-opacity='0'/>"
                "<animateTransform attributeName='gradientTransform' type='translate' values='-130 0;-130 0;780 0;780 0' keyTimes='0;.25;.65;1' dur='11s' repeatCount='indefinite'/></linearGradient></defs>")
     # title: solid gold and coral, with one soft light passing over it now and then
-    out.append("<g class='fx'><defs><linearGradient id='tri' x2='0' y2='1'><stop offset='.2' stop-color='#ffc58a'/><stop offset='.42' stop-color='#ffaa55'/>"
-               "<stop offset='.5' stop-color='#fff'/><stop offset='.62' stop-color='#fff'/><stop offset='.7' stop-color='#8fe6ab'/><stop offset='.92' stop-color='#55c985'/></linearGradient></defs>"
+    out.append("<g class='fx'><defs><linearGradient id='tri' x2='1' y2='0'><stop offset='.08' stop-color='#ff9f40'/><stop offset='.32' stop-color='#ffbe7d'/>"
+               "<stop offset='.5' stop-color='#fff'/><stop offset='.54' stop-color='#fff'/><stop offset='.68' stop-color='#9be8b4'/><stop offset='.92' stop-color='#4cc77e'/></linearGradient></defs>"
                f"<text {font} style='filter:drop-shadow(0 4px 0 #0b3a63)'><tspan fill='url(#tri)'>ContraDuo</tspan></text>"
                f"<text {font} fill='url(#shine)' opacity='.7'>ContraDuo</text></g>")
     out.append(_text(63, 246, "From complex contracts to clear decisions.", 19, "#f0f5ff", 500, "textLength='390'"))
