@@ -8,7 +8,7 @@ import streamlit as st
 
 def sidebar():
     with st.sidebar:
-        html('<div class="logo">🔗 Contra<span>Duo</span></div>')
+        html('<div class="logo">🔗 <b class="tri">ContraDuo</b></div>')
         for t in TABS[:3]:
             nav(t, f"s{t}")
         with st.expander("Intelligence", expanded=True):
