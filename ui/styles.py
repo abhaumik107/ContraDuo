@@ -3,6 +3,9 @@ import streamlit as st
 
 COLORS = {"High": "#ff4d6d", "Medium": "#ff8a1f", "Low": "#2dffb3"}
 CSS = """<style>
+html body .stApp .tri.tri,html body .stApp .tri.tri span{background:linear-gradient(180deg,#ffb04d 18%,#ff8f1f 38%,#fff 54%,#2fd45a 70%,#138808 92%)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important;text-shadow:none!important;font-style:italic;font-weight:900}
+html body .stApp .tri.tri{display:inline-block;padding-right:.12em;filter:drop-shadow(0 2px 0 #0b2a55) drop-shadow(0 0 8px #ff993355)}
+html body .stApp .tri.tri span{background:inherit!important}
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4&display=swap');
 :root{--card:#1e1d1a;--line:#2c2a26;--blue:#ffc531;--cyan:#ffe27a;--violet:#f7f4ec;--mute:#a8a092}
 html,body,.stApp,button,input,textarea{font-family:'IBM Plex Sans',sans-serif}
@@ -168,7 +171,7 @@ ART = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20
 def signin_art():
     """Sign-in panel. The photo stays in the background only, a little brighter here."""
     st.markdown('<style>.stApp{background:linear-gradient(#141311bf,#141311d9),url("' + PHOTO + '") center/cover fixed!important}</style>'
-                '<div class="brand">ContraDuo</div><div class="tag"><b>Intelligent legal analysis</b><br>Review. Detect. Negotiate.</div>'
+                '<div class="brand"><b class="tri">ContraDuo</b></div><div class="tag"><b>Intelligent legal analysis</b><br>Review. Detect. Negotiate.</div>'
                 '<img class="signin-art" src="' + ART + '" alt="">', unsafe_allow_html=True)
 # Holographic finish for the signed-in dashboard, loaded after its base rules
 HOLO = """<style>
