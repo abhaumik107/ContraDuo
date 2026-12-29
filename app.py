@@ -19,8 +19,8 @@ if hasattr(time, "tzset"):
 st.set_page_config("ContraDuo", "⚖️", layout="wide", initial_sidebar_state="auto")
 graph = st.cache_resource(build_graph)()
 # lighter tiranga bands for the ContraDuo name, on the sign-in page too
-st.markdown("<style>html body .stApp .tri.tri.tri,html body .stApp .tri.tri.tri span{background:linear-gradient(180deg,"
-            "#ffc58a 16%,#ffaa55 40%,#fff 48%,#fff 59%,#8fe6ab 67%,#55c985 92%)!important;"
+st.markdown("<style>html body .stApp .tri.tri.tri,html body .stApp .tri.tri.tri span{background:linear-gradient(90deg,"
+            "#ff9f40 8%,#ffbe7d 32%,#fff 50%,#9be8b4 68%,#4cc77e 92%)!important;"
             "-webkit-background-clip:text!important;background-clip:text!important}</style>", unsafe_allow_html=True)
 user = authentication.require_user()
 
