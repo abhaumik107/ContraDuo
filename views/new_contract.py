@@ -60,12 +60,17 @@ def render(graph, user, tid):
             st.caption("Add or choose a contract to start.")
     if start:  # progress shows here, full width under both panels
         stage = st.empty()
-        ui.timeline({"ingest": "Running"}, {}, stage)
         try:
             if files and sum(f.size for f in files) > 20 * 1024 * 1024:
                 raise ValueError("Upload is over 20 MB. Compress or split it.")
-            with ui.working("Reading and indexing your contract…"), st.spinner("Reading and indexing the contract. The first run also loads the search model, which can take a few minutes…"):
-                doc = store.ingest(user, *store.from_uploads(files)) if files else picked
+            with ui.working("Reading and indexing your contract…"):
+                progress = st.empty()  # the pipeline sits below the two visuals
+                ui.timeline({"ingest": "Running"}, {}, progress)
+                try:
+                    with st.spinner("Reading and indexing the contract. The first run also loads the search model, which can take a few minutes…"):
+                        doc = store.ingest(user, *store.from_uploads(files)) if files else picked
+                finally:
+                    progress.empty()
         except Exception as e:
             ui.timeline({"ingest": "Failed"}, {}, stage)
             st.error(str(e))
