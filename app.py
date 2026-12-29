@@ -6,7 +6,7 @@ import ui
 from agents.graph import build_graph
 from views import authentication, dashboard, new_contract, review as review_view, tools
 
-st.set_page_config("ContraDuo", "⚖️", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config("ContraDuo", "⚖️", layout="wide", initial_sidebar_state="auto")
 graph = st.cache_resource(build_graph)()
 user = authentication.require_user()
 
