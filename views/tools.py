@@ -32,6 +32,7 @@ def ask(user):
                 st.error(str(e))
 
 def money(user):
+    ui.html('<i class="fx-money" aria-hidden="true"></i>')
     mine = {d: n for d, n, _ in store.docs(user)}
     if not mine:
         st.info("Upload a contract to see its money map.")
@@ -102,6 +103,7 @@ def safe_share(user):
         right.text(safe[:2500])
 
 def performance_page(m):
+    ui.html('<i class="fx-perf" aria-hidden="true"></i>')
     if not m["total"]:
         st.info("Timings appear after a review runs.")
     else:
