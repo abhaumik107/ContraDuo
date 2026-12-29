@@ -24,6 +24,7 @@ h3{margin:0 0 6px}p{margin:6px 0;line-height:1.5;color:#f7f4ec;font-size:.92rem}
 .core{filter:drop-shadow(0 0 9px currentColor)}.node .core{filter:drop-shadow(0 0 10px #ffd57a)}.edge.depends{stroke:#2ef2d0;filter:drop-shadow(0 0 6px #2ef2d0)}.edge.conflicts{filter:drop-shadow(0 0 6px #ff7a6b)}
 svg,aside{box-shadow:0 0 22px #2ef2d033}.link:hover{box-shadow:0 0 16px #2ef2d066}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:690px){svg{flex-basis:100%;width:100%;height:270px;touch-action:pan-y}aside{flex-basis:100%;height:230px}.node text{font-size:22px}}
 </style><div class="wrap"><svg viewBox="0 0 800 540" role="img" aria-label="Map of linked clauses"></svg><aside></aside></div>
 <div class="key">Red dashes: conflict. Teal dots: dependency. Faint line: same topic. Bigger star: higher risk. Click or drag a star.</div>
 <script>
@@ -52,7 +53,7 @@ function select(n) {
 let drag = null;
 N.forEach(n => { n.g = el("g", {class:"node", tabindex:0}, svg);
   el("circle", {r:n.r*2.1, fill:n.color, opacity:.13}, n.g); el("circle", {class:"core", r:n.r, fill:n.color}, n.g);
-  el("text", {y:n.r + 17}, n.g).textContent = n.title.length > 24 ? n.title.slice(0,23) + "\u2026" : n.title;
+  el("text", {y:n.r + 17}, n.g).textContent = n.title.length > (innerWidth < 690 ? 14 : 24) ? n.title.slice(0, innerWidth < 690 ? 13 : 23) + "\u2026" : n.title;
   n.g.addEventListener("pointerdown", ev => { drag = n; svg.setPointerCapture(ev.pointerId); select(n); });
   n.g.addEventListener("keydown", ev => { if (ev.key == "Enter" || ev.key == " ") { ev.preventDefault(); select(n); } }); });
 svg.addEventListener("pointermove", ev => { if (!drag) return; const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse());
