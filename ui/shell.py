@@ -14,6 +14,7 @@ from ui.help_panel import help_panel
 from ui.hero import hero_banner
 from ui.sidebar import sidebar
 from ui.theme import BG_FX
+from ui.theme import COMPACT
 from ui.theme import CYBER_CSS
 from ui.theme import DASH_CSS
 from ui.theme import DEPTH_CSS
@@ -47,7 +48,8 @@ def shell(graph, user):
     past = reviews(graph, user)
     sidebar()
     with st.container(key="topbar"):
-        _, bell, me, helper = st.columns([9, .8, .8, .8], vertical_alignment="center")
+        brand, bell, me, helper = st.columns([9, .8, .8, .8], vertical_alignment="center")
+    brand.markdown('<div class="mbrand"><b class="tri">ContraDuo</b></div>', unsafe_allow_html=True)
     open_items = [(i, v) for i, v, _ in past if not v.get("docx")]
     with bell.popover("🔔"):
         st.write("Unfinished reviews" if open_items else "Nothing waiting for you.")
@@ -84,6 +86,7 @@ def shell(graph, user):
     top_area = st.container()
     if st.session_state.get("nav", TABS[0]) == "Overview":
         with top_area:
+            html('<div class="mcrumb">⌂&nbsp; Overview</div>')
             with st.container(key="banner"):
                 html(hero_banner(past))
                 st.button("Review Contract  →", key="cta0", icon=":material/upload:", on_click=go, args=("New contract",), width="stretch")
@@ -112,5 +115,6 @@ def shell(graph, user):
                  '.stApp .st-key-topbar [data-testid="stColumn"]{width:50px!important;min-width:0!important;flex:none!important}'
                  '.stApp .st-key-topbar [data-testid="stColumn"]:first-child{display:none!important}}</style>')
             html(portal())
-    html(MOBILE)  # last, so it wins over the desktop-first layers
+    html(MOBILE)  # after the desktop-first layers, so it wins
+    html(COMPACT)  # phone and iPad layout
     return past
