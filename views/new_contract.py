@@ -43,20 +43,26 @@ def render(graph, user, tid):
         st.caption("Photos are read in file name order. Scanned pages are sent to Gemini.")
         picked = st.selectbox("Or use a saved contract", list(saved), index=None,
                               format_func=lambda d: saved[d][0], disabled=bool(files))
-        with st.expander("No contract handy? Try a sample"):
-            choice = st.selectbox("Sample contract", list(SAMPLES) + list(LONG_SAMPLES))
+        choice = st.selectbox("No contract handy? Pick a sample", list(SAMPLES) + list(LONG_SAMPLES), index=None,
+                              disabled=bool(files or picked))
+        sample = None
+        if choice and not (files or picked):
             if c := LONG_SAMPLES.get(choice):
                 data, filename = long_pdf(c, LEADS[c["file"]]), f'{c["file"]}_{c["role"].lower()}.pdf'
+                source = repr(c)
             else:
                 data, filename = sample_pdf(SAMPLES[choice]), "sample_" + choice.split(" (")[0].lower().replace(" ", "_") + ".pdf"
-            st.download_button("Download sample PDF", data, filename, "application/pdf")
-            st.caption("Download it, then drop it into the upload box above.")
+                source = SAMPLES[choice]
+            # identity is the sample text, so the same sample is not saved twice
+            sample = (filename, data, (filename + source).encode())
+            st.download_button("Download a copy (optional)", data, filename, "application/pdf")
     with setup_col, st.container(border=True, key="nc_setup"):
         st.markdown("#### 2. Set up the review")
         role = st.selectbox("Your role", ["Vendor / Freelancer", "Client / Company", "Employee"])
         stance = st.radio("Stance", ["Balanced", "Strict / Protective"], horizontal=True)
-        start = st.button("Run Contract Review", key="nc_run", disabled=not (files or picked), type="primary", width="stretch")
-        if not (files or picked):
+        again = st.radio("If you reviewed this contract before", ["Open the saved review", "Start from scratch"])
+        start = st.button("Run Contract Review", key="nc_run", disabled=not (files or picked or sample), type="primary", width="stretch")
+        if not (files or picked or sample):
             st.caption("Add or choose a contract to start.")
     if start:  # progress shows here, full width under both panels
         stage = st.empty()
@@ -68,7 +74,7 @@ def render(graph, user, tid):
                 ui.timeline({"ingest": "Running"}, {}, progress)
                 try:
                     with st.spinner("Reading and indexing the contract. The first run also loads the search model, which can take a few minutes…"):
-                        doc = store.ingest(user, *store.from_uploads(files)) if files else picked
+                        doc = store.ingest(user, *store.from_uploads(files)) if files else store.ingest(user, *sample) if sample else picked
                 finally:
                     progress.empty()
         except Exception as e:
@@ -76,7 +82,9 @@ def render(graph, user, tid):
             st.error(str(e))
             st.stop()
         stage.empty()
-        found = store.find_review(user, doc, role, stance)
+        found = store.find_review(user, doc, role, stance) if again == "Open the saved review" else None
+        if again == "Start from scratch":  # drop saved AI replies so the agents really run again; page scans are kept
+            store._run("delete from cache where owner=? and key not like 'ocr%'", (user,))
         if found:
             st.query_params["review"] = tid = found
             redirect("Clause review", "Opened your saved review.")
