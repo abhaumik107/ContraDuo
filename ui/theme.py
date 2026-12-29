@@ -549,3 +549,92 @@ MOBILE = """<style>
 .stApp.stApp .st-key-banner .bnr-fx .morph{display:none}
 }
 </style>"""
+
+# Phone and iPad (including iPad Pro landscape, a wide touch screen)
+COMPACT = """<style>
+.mhero,.mbrand,.mcrumb,.kpi.spark{display:none!important}
+@media(max-width:1180px),(max-width:1366px) and (pointer:coarse){
+.stApp.stApp.stApp .stMain .block-container{padding:.6rem .7rem 1.5rem!important;max-width:100%!important}
+.stApp .mcrumb{display:block!important;border-top:1px solid #2ee6f055;padding-top:.4rem;font-weight:600}
+[data-testid="stExpandSidebarButton"] *{font-size:0!important}
+[data-testid="stExpandSidebarButton"]::after{content:"☰";font-size:26px;color:#fff}
+.stApp.stApp.stApp .stMain .st-key-topbar{position:static!important;width:100%!important}
+.stApp.stApp.stApp .st-key-topbar [data-testid="stHorizontalBlock"]{flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;gap:.5rem}
+.stApp.stApp.stApp .st-key-topbar [data-testid="stColumn"]:first-child{display:block!important;flex:1 1 auto!important;width:auto!important;padding-left:48px}
+.stApp.stApp.stApp .st-key-topbar [data-testid="stColumn"]:not(:first-child){flex:0 0 46px!important;width:46px!important;min-width:0!important}
+.stApp .mbrand{display:block!important;font-size:clamp(1.5rem,5vw,2.4rem)}
+
+/* hero card */
+.stApp.stApp.stApp .stMain .st-key-banner{width:100%!important;display:grid!important;grid-template-columns:1fr 1.15fr;gap:.5rem!important;padding:.9rem 18% .9rem .9rem;border:1.5px solid #1fb6ee;border-radius:16px;background:linear-gradient(110deg,#06182c,#030d1a 55%,#082440);box-shadow:0 0 18px #2ee6f044;position:relative;filter:none!important;transform:none!important}
+.stApp .st-key-banner>:first-child{grid-column:1/-1}
+.stApp .st-key-banner .banner{display:none!important}
+.stApp .mhero{display:block!important}
+.stApp .mhero .tri{font-size:clamp(2.2rem,9.5vw,4.5rem);line-height:1.15}
+.stApp .mhero p{margin:0;font-size:clamp(.72rem,2.5vw,1.15rem);max-width:80%}
+.stApp .mhero img{position:absolute;right:2px;top:6px;width:36%;max-height:75%;pointer-events:none}
+.stApp.stApp.stApp .st-key-banner [class*="st-key-cta"]{position:static!important;width:100%!important;height:2.6rem!important;margin:0!important;z-index:2}
+.stApp.stApp.stApp .st-key-banner [class*="st-key-cta"] button{padding:0 .3rem!important}
+.stApp.stApp.stApp .st-key-banner [class*="st-key-cta"] button p{font-size:clamp(.66rem,2.3vw,1rem)!important}
+
+/* four agents and four risks across */
+.stApp.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:is(:has([class*="st-key-agent"]),:has([class*="st-key-risk"])){flex-direction:row!important;flex-wrap:wrap!important;gap:1.4vw!important;position:relative;padding-bottom:18px}
+.stApp.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:is(:has([class*="st-key-agent"]),:has([class*="st-key-risk"]))>[data-testid="stColumn"]{flex:1 1 0!important;width:auto!important;min-width:0!important}
+.stApp.stApp.stApp .stMain [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]:has([class*="st-key-risk"] details[open]){flex-basis:100%!important}
+.stApp .stMain [data-testid="stHorizontalBlock"]:is(:has([class*="st-key-agent"]),:has([class*="st-key-risk"]))::after{content:"• • • •";position:absolute;bottom:-4px;left:0;right:0;text-align:center;color:#8fa8c8;letter-spacing:.3em}
+.stApp.stApp.stApp .stMain [class*="st-key-agent"] button{flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;text-align:left;padding:.55rem .45rem!important;height:100%!important;min-height:clamp(120px,22vw,180px)!important}
+.stApp.stApp.stApp .stMain [class*="st-key-agent"] button>div{flex-direction:column!important;align-items:flex-start!important;margin:0!important}
+.stApp.stApp.stApp .stMain [class*="st-key-agent"] button p{font-size:clamp(9px,2.2vw,15px)!important;line-height:1.3;text-align:left}
+.stApp.stApp.stApp .stMain [class*="st-key-agent"] button strong{font-size:clamp(11px,2.7vw,19px)}
+.stApp.stApp.stApp .stMain [class*="st-key-agent"] button::after{font-size:1.2rem;margin:auto 0 0 auto}
+.stApp.stApp.stApp .stMain [class*="st-key-risk"] summary{padding:.5rem .3rem!important}
+.stApp.stApp.stApp .stMain [class*="st-key-risk"] summary p{font-size:clamp(9px,2.2vw,15px)!important;line-height:1.2}
+
+/* dashboard: one column, KPI tiles two by two */
+.stApp.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:has(.st-key-activity){flex-direction:column!important;flex-wrap:nowrap!important;gap:.6rem!important}
+.stApp.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:has(.st-key-activity)>[data-testid="stColumn"],.stApp.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:has(.st-key-activity)>[data-testid="stColumn"]>[data-testid="stVerticalBlock"]{display:contents!important}
+.stApp .stMain [data-testid="stElementContainer"]:has(.insight){order:1}
+.stApp.stApp.stApp .stMain .kpis{display:grid!important;grid-template-columns:1fr 1fr;gap:.6rem;height:auto!important}
+.stApp.stApp.stApp .stMain .kpi{min-height:5rem!important;min-width:0}
+.stApp.stApp.stApp .stMain .kpi.spark{display:flex!important}
+.stApp .kpi.spark small{display:block}
+.stApp .kpi.spark svg{width:34%;margin-left:auto;align-self:flex-end}
+
+.stApp.stApp.stApp .stMain .panel{display:grid!important;grid-template-columns:1fr 1fr;column-gap:.5rem;align-content:start}
+.stApp .panel>:is(h4,.mute){grid-column:1}
+.stApp.stApp.stApp .panel .radarbox{grid-column:1;margin:0 auto;max-width:260px}
+.stApp.stApp.stApp .panel .zones{grid-column:2;grid-row:1/span 3;flex-direction:column;justify-content:center;gap:0}
+.stApp.stApp.stApp .panel .zones div{display:flex;align-items:center;gap:.35rem;text-align:left;border-radius:0;padding:.55rem .4rem}
+.stApp.stApp.stApp .panel .zones div::before{content:"●";color:var(--c)}
+.stApp.stApp.stApp .panel .zones span{flex:1;font-size:clamp(.7rem,2.3vw,1rem)}
+.stApp.stApp.stApp .panel .zones small{order:1;font-size:.72rem}
+.stApp.stApp.stApp .panel .zones b{order:2;font-size:.72rem!important;color:#fff!important}
+
+.stApp.stApp.stApp .stMain .st-key-activity{display:grid!important;grid-template-columns:1fr 10rem;align-items:center}
+.stApp .st-key-activity>:nth-child(n+3){grid-column:1/-1}
+.stApp.stApp.stApp .stMain .sysbox{display:grid!important;grid-template-columns:1fr 1fr;gap:.6rem}
+.stApp .sysbox h4{grid-column:1/-1}
+.stApp .sysbox .sysrow{min-width:0}
+
+/* compact: less height, nothing hidden */
+.stApp.stApp.stApp .stMain [data-testid="stVerticalBlock"]{gap:.45rem!important}
+.stApp.stApp.stApp .stMain :is(h1,h2,h3,h4){padding:.15rem 0!important;margin:0!important}
+.stApp.stApp.stApp .stMain .section{margin:0!important;padding:0!important}
+.stApp.stApp.stApp .portal{height:110px!important}
+.stApp.stApp.stApp .stMain [data-testid="stFileUploaderDropzone"]{padding:.6rem!important;min-height:0!important}
+.stApp.stApp.stApp .stMain [class*="st-key-agent"] button{min-height:clamp(105px,19vw,150px)!important}
+
+.stApp.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:has(.st-key-activity){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+.stApp [data-testid="stHorizontalBlock"]:has(.st-key-activity) [data-testid="stElementContainer"]:has(.kpis,.panel,.sysbox,.insight){grid-column:1/-1}
+.stApp.stApp.stApp .stMain .kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+.stApp.stApp.stApp .stMain .kpi{min-height:4rem!important;padding:.4rem!important;gap:.35rem}
+.stApp.stApp.stApp .stMain :is(.st-key-activity,.st-key-recent,.panel,.sysbox,.insight){padding:.6rem!important}
+.stApp.stApp.stApp .stMain .sysbox{gap:.4rem}
+.stApp.stApp.stApp .stMain .empty{min-height:0!important;padding:.3rem!important}
+}
+@media(max-width:600px){
+.stApp.stApp.stApp .stMain .kpi em{display:none}
+.stApp.stApp.stApp .stMain .kpi{font-size:.72rem}
+.stApp.stApp.stApp .stMain .st-key-activity{grid-template-columns:1fr}
+.stApp .stMain :is(.st-key-activity,.st-key-recent){font-size:.75rem;min-width:0}
+}
+</style>"""
