@@ -1,5 +1,8 @@
 """ContraDuo entry point: page setup, sign-in, navigation and the tabs."""
 import importlib
+import os
+import time
+from pathlib import Path
 import streamlit as st
 import performance
 import retriever as store
@@ -8,8 +11,17 @@ import ui.theme
 from agents.graph import build_graph
 from views import authentication, dashboard, new_contract, review as review_view, tools
 
+# show every date and time in IST (the server runs on UTC; Windows keeps its own clock)
+if hasattr(time, "tzset"):
+    os.environ["TZ"] = "IST-05:30"
+    time.tzset()
+
 st.set_page_config("ContraDuo", "⚖️", layout="wide", initial_sidebar_state="auto")
 graph = st.cache_resource(build_graph)()
+# lighter tiranga bands for the ContraDuo name, on the sign-in page too
+st.markdown("<style>html body .stApp .tri.tri.tri,html body .stApp .tri.tri.tri span{background:linear-gradient(180deg,"
+            "#ffc58a 16%,#ffaa55 40%,#fff 48%,#fff 59%,#8fe6ab 67%,#55c985 92%)!important;"
+            "-webkit-background-clip:text!important;background-clip:text!important}</style>", unsafe_allow_html=True)
 user = authentication.require_user()
 
 if "goto" in st.session_state:
@@ -22,7 +34,12 @@ authentication.keep_signed_in()
 st.markdown("<style>.st-key-signin{display:none!important}</style>", unsafe_allow_html=True)
 saved_reviews = ui.shell(graph, user)
 # Re-read the phone styles from disk, so a redeploy can't keep serving an old cached copy
-st.markdown(importlib.reload(ui.theme).MOBILE, unsafe_allow_html=True)
+@st.cache_resource(max_entries=1)
+def phone_css(changed):
+    return importlib.reload(ui.theme).MOBILE
+
+
+st.markdown(phone_css(Path(ui.theme.__file__).stat().st_mtime), unsafe_allow_html=True)
 st.sidebar.caption("Build: mobile-2")  # shows which code the live app is running
 overview, new, review, sky_tab, money_tab, compliance_tab, ask_tab, safe_tab, perf_tab, export_tab = st.tabs(
     ui.TABS, key="nav", on_change="rerun")
