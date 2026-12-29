@@ -75,5 +75,5 @@ def system_mini(past):
     rows = "".join(
         f'<div class="sysrow" style="--s:{now[k][1]}"><i>{icon}</i><div><b>{name}</b><small>{role}</small></div><em>{now[k][0]}</em></div>'
         for name, role, icon, k in (("LLM", "Gemini / Groq", "✦", "llm"), ("Embeddings", "SBERT", "◈", "embed"),
-                                    ("RAG", "FTS5 search", "⌕", "rag"), ("Database", "SQLite", "▤", "db")))
+                                    ("RAG", "FTS5 + Embeddings", "⌕", "rag"), ("Database", "SQLite", "▤", "db")))
     html(f'<div class="sysbox"><h4>System Intelligence</h4>{rows}</div>')
