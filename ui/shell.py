@@ -24,6 +24,7 @@ from ui.theme import HEAD_CSS
 from ui.theme import HUD_CSS
 from ui.theme import LAYOUT
 from ui.theme import LUXE_CSS
+from ui.theme import MOBILE
 from ui.theme import ROWS_CSS
 from ui.theme import SHOW_CSS
 from ui.theme import TOPBAR_CSS
@@ -111,4 +112,5 @@ def shell(graph, user):
                  '.stApp .st-key-topbar [data-testid="stColumn"]{width:50px!important;min-width:0!important;flex:none!important}'
                  '.stApp .st-key-topbar [data-testid="stColumn"]:first-child{display:none!important}}</style>')
             html(portal())
+    html(MOBILE)  # last, so it wins over the desktop-first layers
     return past
