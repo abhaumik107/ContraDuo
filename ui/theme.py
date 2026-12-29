@@ -222,7 +222,7 @@ FINAL = """<style>
 .stApp .stMain :is(.panel,.st-key-activity,.st-key-recent,.sysbox,.insight){box-sizing:border-box;border:1px solid transparent!important;border-radius:12px!important;background:linear-gradient(165deg,#0d1c33f5,#061020f5) padding-box,linear-gradient(140deg,#2ee6f077,#8a63d255 45%,#1b3553 68%,#e8bd6377) border-box!important;box-shadow:0 6px 16px #0006!important}
 .stApp .stMain .kpi{box-shadow:0 6px 16px #0006!important}
 .stMain :is(.panel,.st-key-activity,.st-key-recent,.sysbox) h4{margin:0!important;padding:0!important;font-size:1.15rem!important;line-height:1.5}
-.stMain [data-testid="stColumn"]{min-width:0}
+@media(min-width:901px){.stMain [data-testid="stColumn"]{min-width:0}}
 .stApp .stMain .panel::after{display:none}
 .stMain .panel .dial{margin:auto 0;width:100%}
 .stMain .donut{width:min(17rem,80%)!important;height:auto!important;aspect-ratio:1;margin:0 auto!important}
@@ -491,4 +491,61 @@ SHOW_CSS = """<style>
 .orchlog{list-style:none;margin:0 0 .8rem!important;padding:8px 12px!important;max-height:9rem;overflow:auto;border:1px solid #2ee6f044;border-radius:12px;background:#040b18;font:12px/1.7 monospace;white-space:pre-wrap}.orchlog li{margin:0}
 .globebox h4{margin:0}.globebox .globe{max-width:760px}
 @media(prefers-reduced-motion:reduce){.shatter,.fx .chrome{display:none}}
+</style>"""
+
+# ---- Phones and tablets only. Every rule is inside a max-width query, so desktop is untouched ----
+MOBILE = """<style>
+@media(max-width:900px){
+.stApp.stApp .stMain .block-container{padding:3.4rem max(.75rem,env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) max(.75rem,env(safe-area-inset-left))!important}
+.stApp.stApp .stMain .block-container:has(.st-key-banner){padding-top:.6rem!important}
+.stApp.stApp input,.stApp.stApp textarea{font-size:16px!important}
+[data-testid="stExpandSidebarButton"]{width:40px!important;height:40px!important}
+
+/* drawer: wide enough for its labels, with finger-sized rows */
+.stApp.stApp [data-testid="stSidebar"]{min-width:min(280px,84vw)!important;max-width:min(280px,84vw)!important}
+.stApp.stApp [data-testid="stSidebar"] button{min-height:44px!important}
+.stApp.stApp [data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button{min-width:44px}
+
+/* bell, profile and help stay in one row */
+.stApp.stApp .st-key-topbar [data-testid="stHorizontalBlock"]{flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-end;gap:.6rem}
+.stApp.stApp .st-key-topbar [data-testid="stColumn"]{flex:0 0 46px!important;width:46px!important;min-width:0!important}
+.stApp.stApp .st-key-topbar [data-testid="stColumn"]:first-child{display:none!important}
+
+/* agents, risk areas and dashboard: two across */
+.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:is(:has([class*="st-key-agent"]),:has([class*="st-key-risk"]),:has(.st-key-activity)){flex-wrap:wrap!important;gap:.75rem!important}
+.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:is(:has([class*="st-key-agent"]),:has([class*="st-key-risk"]),:has(.st-key-activity))>[data-testid="stColumn"]{flex:1 1 calc(50% - .75rem)!important;width:calc(50% - .75rem)!important;min-width:0!important}
+.stApp.stApp .stMain :is(.panel,.st-key-activity,.st-key-recent,.sysbox,.insight){height:auto!important;min-height:0!important;overflow:visible!important;flex:none!important}
+.stApp.stApp .stMain .kpi{height:auto!important;min-height:var(--tile)!important}
+.stApp.stApp .stMain .sysrow{flex:none;min-height:2.9rem}
+.stApp.stApp .stMain .sysrow>div{overflow-wrap:anywhere}
+.stApp.stApp .stMain [class*="st-key-agent"][class*="st-key-agent"] button{height:100%!important}
+.stApp.stApp .stMain [class*="st-key-risk"][class*="st-key-risk"] summary{height:auto!important}
+
+/* headings wrap instead of being squeezed */
+.stApp.stApp .stMain .section{flex-wrap:wrap;gap:.5rem .8rem;min-height:0}
+.stApp.stApp .stMain .section h4{white-space:normal}
+.stApp.stApp .stMain .section span{flex:1 0 100%}
+
+/* result cards: wrap rather than shrink */
+.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:has(.card){flex-wrap:wrap!important}
+.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:has(.card)>[data-testid="stColumn"]{flex:1 1 140px!important;width:auto!important;min-width:0!important}
+.stApp.stApp .stMain :is(.card,.doc,.health>div,.journey,[data-testid="stExpander"] summary){min-width:0;overflow-wrap:anywhere}
+.stApp.stApp .stMain .journey .row{gap:.75rem}
+.stApp.stApp .stMain [data-testid="stTable"]{overflow-x:auto}
+.stApp.stApp .stMain [data-testid="stText"],.stApp.stApp .stMain [data-testid="stText"] *{white-space:pre-wrap;overflow-wrap:anywhere}
+}
+
+@media(max-width:600px){
+.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:is(:has([class*="st-key-agent"]),:has([class*="st-key-risk"]),:has(.st-key-activity))>[data-testid="stColumn"]{flex-basis:100%!important;width:100%!important}
+.stApp.stApp .stMain [data-testid="stHorizontalBlock"]:has(.card)>[data-testid="stColumn"]{flex-basis:calc(50% - .75rem)!important}
+
+/* banner: the same artwork cut in two and stacked, wordmark above, contract and agents below */
+.stApp.stApp .st-key-banner{filter:drop-shadow(0 10px 14px #000b)}
+.stApp.stApp .st-key-banner .banner{aspect-ratio:auto;height:0;padding:0 0 90.82%;border-radius:14px}
+.stApp.stApp .st-key-banner .banner,.stApp.stApp .st-key-banner .banner .live{background-size:243.55% auto;background-position:1.1% 0;background-repeat:no-repeat}
+.stApp.stApp .st-key-banner .banner::before,.stApp.stApp .st-key-banner .banner .live::before{content:"";position:absolute;left:0;right:0;bottom:0;aspect-ratio:920/378;background-image:inherit;background-size:201.2% 100%;background-position:85.9% 0;background-repeat:no-repeat}
+.stApp.stApp .st-key-banner .banner::after{border-radius:14px}
+.stApp.stApp .st-key-banner .bnr-fx{clip-path:inset(0 round 14px)}
+.stApp.stApp .st-key-banner .bnr-fx .morph{display:none}
+}
 </style>"""
