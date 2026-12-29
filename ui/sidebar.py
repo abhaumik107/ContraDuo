@@ -23,3 +23,9 @@ def sidebar():
         ready = all(v == "configured" for v in check_providers().values())
         html(f'<div class="status"><b style="color:{"#2ef2d0" if ready else "#ffb14a"}">●</b> <b>System Status</b><br>'
              f'{"Models configured" if ready else "Check model keys"}<div>RAG + Agents + HITL →</div></div>')
+        # on phones the drawer covers the page, so close it once a destination is picked
+        st.html("""<script>
+if(!window.contraduoDrawer){window.contraduoDrawer=true;document.addEventListener("click",e=>{
+if(window.innerWidth<=768&&e.target.closest('[data-testid="stSidebar"] .stButton button'))
+setTimeout(()=>document.querySelector('[data-testid="stSidebarCollapseButton"] button')?.click(),120);},true);}
+</script>""", unsafe_allow_javascript=True)
