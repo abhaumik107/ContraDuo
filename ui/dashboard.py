@@ -55,8 +55,12 @@ def overview(past, totals):
     kpis = [("Contracts Submitted", len(past), "#2bc8e8", "▤"), ("Completed Reviews", sum(bool(v.get("docx")) for _, v, _ in past), "#2ef2d0", "✓"),
             ("High-Risk Clauses", levels.count("High"), "#e8bd63", "⚠"),
             ("Avg. Processing Time", f"{sum(totals) / len(totals):.1f}s" if totals else "No data", "#2bc8e8", "◷")]
+    week = [sum(datetime.fromtimestamp(t).date() == date.today() - timedelta(n) for _, _, t in past) for n in range(6, -1, -1)]
+    line = " ".join(f"{i * 16},{26 - 22 * n / (max(week) or 1):.0f}" for i, n in enumerate(week))
+    spark = ('<div class="kpi spark" style="--c:#2bc8e8"><em>▥</em><div>Review Activity<small>Last 7 days</small></div>'
+             f'<svg viewBox="-3 0 102 30"><polyline points="{line}" fill="none" stroke="#2ee6f0" stroke-width="2.5"/></svg></div>')
     first, second, third, fourth = st.columns([1.05, 1.35, 1.35, 1.35])
-    first.markdown('<div class="kpis">' + "".join(f'<div class="kpi" style="--c:{c}"><em>{i}</em><div>{n}<b>{v}</b></div></div>' for n, v, c, i in kpis) + "</div>", unsafe_allow_html=True)
+    first.markdown('<div class="kpis">' + "".join(f'<div class="kpi" style="--c:{c}"><em>{i}</em><div>{n}<b>{v}</b></div></div>' for n, v, c, i in kpis) + spark + "</div>", unsafe_allow_html=True)
     second.markdown(risk_radar(levels, len(past)), unsafe_allow_html=True)
     with third.container(key="activity"):
         html("<h4>Review Activity</h4>")
