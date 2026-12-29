@@ -86,8 +86,12 @@ def globe(states=None, flow=None, elapsed=0):
         path = [project(lat, lon, k) for k in range(frames + 1)]
         return (f"<circle r='{r}' fill='{color}'>{_loop('cx', [f'{p[0]:.0f}' for p in path], 30)}"
                 f"{_loop('cy', [f'{p[1]:.0f}' for p in path], 30)}{_loop('opacity', ['1' if p[2] > 0 else '.15' for p in path], 30)}</circle>")
+    def anim(attribute, values, seconds):  # own timing, so it does not move in step with the 30s turn
+        return f"<animate attributeName='{attribute}' values='{values}' dur='{seconds}s' repeatCount='indefinite'/>"
     rnd = Random(3)
     body = "<circle cx='380' cy='190' r='178' fill='url(#halo)'/><circle cx='380' cy='190' r='160' fill='url(#sea)' stroke='#35e6ff' stroke-width='1.5'/>"
+    for x, y, r, color, sec in ((352, 165, 105, "#35e6ff", 4.3), (412, 222, 85, "#a97bff", 6.7)):  # pulsing depth
+        body += f"<circle cx='{x}' cy='{y}' r='{r}' fill='{color}' opacity='.14' filter='url(#soft)'>{anim('r', f'{r * .7:.0f};{r};{r * .7:.0f}', sec)}{anim('opacity', '.07;.22;.07', sec)}</circle>"
     for row in range(-5, 6):  # dotted grid
         lat = row * .27
         for col in range(int(26 * cos(lat))):
@@ -97,6 +101,11 @@ def globe(states=None, flow=None, elapsed=0):
         for _ in range(18):
             body += dot(lat + rnd.gauss(0, .11), lon + rnd.gauss(0, .15), 2.8, "#8ffcff")
     agents = (("Hybrid RAG", .55, 0, "#2ee6f0"), ("Negotiation", -.15, 1.6, "#b98cff"), ("Critic", .25, 3.2, "#ffd45c"), ("Human review", -.5, 4.7, "#2dffb3"))
+    for turn, ry, color, sec, way in ((-18, 46, "#35e6ff", 11, 1), (24, 58, "#a97bff", 17, -1), (72, 38, "#7ff6ff", 23, 1)):
+        orbit = f"M195 190a185 {ry} 0 1 0 370 0a185 {ry} 0 1 0 -370 0"
+        body += (f"<g transform='rotate({turn} 380 190)'><path d='{orbit}' fill='none' stroke='{color}' stroke-opacity='.4' stroke-dasharray='120 14 3 14'>"
+                 f"{anim('stroke-dashoffset', f'0;{-302 * way}', sec)}</path><circle r='3.5' fill='#fff' filter='url(#bloom)'><animateMotion dur='{sec * .6:.1f}s' "
+                 f"repeatCount='indefinite' keyPoints='{'0;1' if way > 0 else '1;0'}' keyTimes='0;1' calcMode='linear' path='{orbit}'/></circle></g>")
     states, arcs = states or {}, []
     for i, (_, lat, lon, color) in enumerate(agents):  # arcs from each agent to the next
         _, lat2, lon2, _ = agents[(i + 1) % 4]
@@ -115,6 +124,9 @@ def globe(states=None, flow=None, elapsed=0):
         step = 1 if flow == (i, (i + 1) % 4) else -1 if flow == ((i + 1) % 4, i) else 0
         body += (f"<path fill='none' stroke='{color}' stroke-width='1.8' stroke-opacity='{.9 if step else .3}' stroke-dasharray='7 6' d='{paths[0]}'>"
                  f"{_loop('d', paths, 30)}</path>")
+        if not step:  # a small, occasional spark; a real handoff keeps its dense stream below
+            body += (f"<path fill='none' stroke='{color}' stroke-width='5' stroke-linecap='round' stroke-dasharray='.1 400' d='{paths[0]}' filter='url(#bloom)'>"
+                     f"{_loop('d', paths, 30)}{anim('stroke-dashoffset', '400;0', (5.3, 6.9, 8.1, 9.7)[i])}</path>")
         if step:  # round dashes read as particles, and follow the arc as the globe turns
             body += (f"<path fill='none' stroke='#fff' stroke-width='7' stroke-linecap='round' stroke-dasharray='.1 26' d='{paths[0]}'>{_loop('d', paths, 30)}"
                      f"<animate attributeName='stroke-dashoffset' from='{26 if step > 0 else 0}' to='{0 if step > 0 else 26}' dur='.7s' repeatCount='indefinite'/></path>")
@@ -128,12 +140,16 @@ def globe(states=None, flow=None, elapsed=0):
             body += (f"<circle r='14' fill='none' stroke='{ring}' stroke-width='3'>{pulse}{_loop('cx', [f'{p[0]:.0f}' for p in path], 30)}"
                      f"{_loop('cy', [f'{p[1]:.0f}' for p in path], 30)}</circle>")
             seen = _loop('opacity', ['1' if p[2] > -.1 else '.55' for p in path], 30)
-        body += dot(lat, lon, 8, color)
+        body += (f"<circle r='17' fill='{color}' fill-opacity='.35' filter='url(#bloom)'>{_loop('cx', [f'{p[0]:.0f}' for p in path], 30)}"
+                 f"{_loop('cy', [f'{p[1]:.0f}' for p in path], 30)}{anim('r', '13;20;13', 2.6 + lat)}</circle>")
+        body += dot(lat, lon, 9.5, color)
         body += (f"<text font-family='sans-serif' font-size='15' font-weight='700' fill='#fff' stroke='#04101f' stroke-width='4' paint-order='stroke' text-anchor='middle'>"
                  f"{name}{' ' + STATE_LOOK[state][1] if state else ''}{_loop('x', [f'{p[0]:.0f}' for p in path], 30)}{_loop('y', [f'{p[1] - 14:.0f}' for p in path], 30)}{seen}</text>")
     # keep the rotation where it was when the picture is redrawn for a new event
     body = body.replace("dur='30s'", f"dur='30s' begin='-{elapsed % 30:.2f}s'")
-    art = _data("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 380'><defs>"
+    art = _data("<svg xmlns='http://www.w3.org/2000/svg' viewBox='80 0 600 380'><defs>"
+                "<filter id='bloom' x='-80%' y='-80%' width='260%' height='260%'><feGaussianBlur stdDeviation='3' result='b'/><feMerge><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter>"
+                "<filter id='soft' x='-60%' y='-60%' width='220%' height='220%'><feGaussianBlur stdDeviation='22'/></filter>"
                 "<radialGradient id='halo'><stop offset='.8' stop-color='#35e6ff' stop-opacity='.35'/><stop offset='1' stop-color='#a97bff' stop-opacity='0'/></radialGradient>"
                 "<radialGradient id='sea' cx='.35' cy='.3'><stop stop-color='#123f78'/><stop offset='1' stop-color='#030a18'/></radialGradient>"
                 f"</defs>{body}</svg>")
@@ -151,29 +167,60 @@ def materialize():
         for x, y in targets)
     sparks = "".join(f"<circle class='s' cx='{rnd.randint(120, 480)}' cy='{rnd.randint(290, 335)}' r='1.8' fill='#7ff6ff' "
                      f"style='animation-delay:-{rnd.random() * 3:.2f}s'/>" for _ in range(40))
-    rows = "".join(f"<rect x='236' y='{y}' width='{128 - (y % 48)}' height='4' rx='2'/>" for y in range(78, 268, 16))
+    rows, lit = "", ""
+    for y in range(78, 268, 16):
+        line = f"<rect x='236' y='{y}' width='{128 - (y % 48)}' height='4' rx='2'"
+        rows += line + "/>"
+        # the beam goes down then up in 4.8s, so each line flashes at the moment it is crossed
+        down = (y - 42) / 472
+        up = 1 - down
+        times = (0, down - .03, down, min(down + .1, .5), up - .03, up, up + .06, 1)
+        lit += (line + " opacity='0'><animate attributeName='opacity' values='0;0;1;.15;.15;1;0;0' begin='2s' dur='4.8s' "
+                f"keyTimes='{';'.join(f'{t:.3f}' for t in times)}' repeatCount='indefinite'/></rect>")
+    motes = "".join(f"<circle class='m' cx='{rnd.choice((rnd.randint(130, 190), rnd.randint(410, 470)))}' cy='{rnd.randint(50, 290)}' r='{rnd.choice((1.2, 1.8, 2.4))}' "
+                    f"fill='{rnd.choice(('#7ff6ff', '#a97bff'))}' style='animation-duration:{rnd.uniform(4, 8):.1f}s;animation-delay:-{rnd.random() * 8:.1f}s'/>" for _ in range(18))
+    rings = "".join(f"<ellipse class='r' cx='300' cy='318' rx='{rx}' ry='{rx * .12:.0f}' fill='none' stroke='{c}' stroke-width='1.6' style='animation-duration:{d}s'/>"
+                    for rx, c, d in ((105, "#7ff6ff", 2.7), (160, "#35c8ff", 3.9), (215, "#a97bff", 5.3)))
     svg = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 360'><style>"
            ".p{animation:in 1.6s cubic-bezier(.2,.8,.2,1) both}@keyframes in{from{translate:var(--x) var(--y);opacity:0}}"
            ".d{animation:show 1s 1.5s both}@keyframes show{from{opacity:0}}"
            ".s{animation:up 3s linear infinite}@keyframes up{from{opacity:.9}to{translate:0 -120px;opacity:0}}"
-           ".scan{animation:scan 2.4s 2s ease-in-out infinite alternate both}@keyframes scan{to{translate:0 236px}}"
-           "@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>"
+           ".scan{animation:scan 2.4s 2s linear infinite alternate both}@keyframes scan{to{translate:0 236px}}"
+           ".m{animation:mote ease-in-out infinite alternate}@keyframes mote{from{opacity:.1}to{opacity:.85;translate:0 -26px}}"
+           ".r{animation:ring ease-in-out infinite alternate}@keyframes ring{from{opacity:.15}to{opacity:.75}}.lit{fill:#fff;filter:drop-shadow(0 0 4px #35e6ff)}"
+           "@media(prefers-reduced-motion:reduce){*{animation:none!important}.lit{display:none}}</style>"
            "<defs><linearGradient id='h' x2='1' y2='1'><stop stop-color='#2ee6f0' stop-opacity='.28'/><stop offset='.55' stop-color='#1d6fd0' stop-opacity='.16'/>"
            "<stop offset='1' stop-color='#ff4fd8' stop-opacity='.24'/></linearGradient>"
-           "<linearGradient id='b' x1='0' y1='1' x2='0' y2='0'><stop stop-color='#35e6ff' stop-opacity='.35'/><stop offset='1' stop-color='#35e6ff' stop-opacity='0'/></linearGradient></defs>"
+           "<linearGradient id='b' x1='0' y1='1' x2='0' y2='0'><stop stop-color='#35e6ff' stop-opacity='.35'/><stop offset='1' stop-color='#35e6ff' stop-opacity='0'/></linearGradient>"
+           "<linearGradient id='t' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#35e6ff' stop-opacity='0'/><stop offset='.5' stop-color='#35e6ff' stop-opacity='.55'/><stop offset='1' stop-color='#35e6ff' stop-opacity='0'/></linearGradient></defs>"
+           "<g transform='translate(0 14)'><polygon points='185,292 415,292 365,120 235,120' fill='url(#b)'/>"
            "<polygon points='150,292 450,292 385,150 215,150' fill='url(#b)'/>"
            "<g fill='#0b6fa8' fill-opacity='.2' stroke='#4ff0ff'><polygon points='105,292 495,292 570,342 30,342' stroke-width='3'/>"
-           "<polygon points='160,302 440,302 480,330 120,330' stroke-width='1.2'/></g>"
+           "<polygon points='160,302 440,302 480,330 120,330' stroke-width='1.2'/></g></g>"
+           f"{rings}{motes}{sparks}<g transform='translate(300 163) scale(1.2) translate(-300 -166)'>"
            "<g class='d'><rect x='215' y='40' width='170' height='252' rx='6' fill='url(#h)' stroke='#7ff6ff' stroke-width='2'/>"
            f"<text x='236' y='66' font-family='Arial' font-size='17' font-weight='700' fill='#fff'>CONTRACT</text><g fill='#bff8ff' opacity='.8'>{rows}</g></g>"
-           f"{bits}{sparks}<rect class='scan' x='205' y='44' width='190' height='3' fill='#fff' opacity='.85'/></svg>")
+           f"<g class='lit'>{lit}</g>{bits}<g class='scan'><rect x='205' y='30' width='190' height='30' fill='url(#t)'/>"
+           "<rect x='198' y='44' width='204' height='3' rx='1.5' fill='#dffcff' style='filter:drop-shadow(0 0 6px #00f6ff)'/></g></g></svg>")
     return base64.b64encode(svg.encode()).decode()
+
+STAGE_CSS = """<style>
+.stApp.stApp [data-testid="stHorizontalBlock"]:has(.holo){gap:0!important;border-radius:18px;overflow:hidden;margin:.6rem 0;
+ background:radial-gradient(ellipse at 25% 55%,#2ee6f01c,transparent 55%),radial-gradient(ellipse at 75% 55%,#9d6bff20,transparent 55%),#040b18;box-shadow:inset 0 0 40px #0008,0 0 18px #2ee6f022}
+.stApp.stApp.stApp [data-testid="stHorizontalBlock"]:has(.holo) :is(.holo,.globebox){border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;margin:0}
+.stApp.stApp [data-testid="stHorizontalBlock"]:has(.holo) .holo{display:flex;flex-direction:column;justify-content:center;align-items:center}
+.stApp.stApp [data-testid="stHorizontalBlock"]:has(.holo) .holo div{filter:drop-shadow(0 0 10px #2ee6f044)}
+@media(min-width:641px){
+.stApp.stApp.stApp [data-testid="stHorizontalBlock"]:has(.holo) .holo::before{background-size:18px 1px,1px 18px,0 0,0 0,18px 1px,1px 18px,0 0,0 0,auto;-webkit-mask-image:linear-gradient(90deg,#000 75%,transparent);mask-image:linear-gradient(90deg,#000 75%,transparent)}
+.stApp.stApp.stApp [data-testid="stHorizontalBlock"]:has(.holo) .globebox::before{background-size:0 0,0 0,18px 1px,1px 18px,0 0,0 0,18px 1px,1px 18px,auto,auto;-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%);mask-image:linear-gradient(90deg,transparent,#000 25%)}}
+</style>"""
 
 @contextmanager
 def working(label):
     """Show the agent artwork while AI work runs, then clear it."""
     art = st.empty()
     with art.container():
+        st.markdown(STAGE_CSS, unsafe_allow_html=True)
         left, right = st.columns(2)
         slot, ball = left.empty(), right.empty()
     live = st.session_state["orch"] = {"globe": ball, "slot": st.empty(), "seen": None, "times": {}, "last": None,
