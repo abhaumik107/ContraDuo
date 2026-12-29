@@ -1,8 +1,10 @@
 """ContraDuo entry point: page setup, sign-in, navigation and the tabs."""
+import importlib
 import streamlit as st
 import performance
 import retriever as store
 import ui
+import ui.theme
 from agents.graph import build_graph
 from views import authentication, dashboard, new_contract, review as review_view, tools
 
@@ -19,6 +21,9 @@ authentication.keep_signed_in()
 # Streamlit keeps the old sign-in form on screen, faded, until the new page finishes loading. Hide it.
 st.markdown("<style>.st-key-signin{display:none!important}</style>", unsafe_allow_html=True)
 saved_reviews = ui.shell(graph, user)
+# Re-read the phone styles from disk, so a redeploy can't keep serving an old cached copy
+st.markdown(importlib.reload(ui.theme).MOBILE, unsafe_allow_html=True)
+st.sidebar.caption("Build: mobile-2")  # shows which code the live app is running
 overview, new, review, sky_tab, money_tab, compliance_tab, ask_tab, safe_tab, perf_tab, export_tab = st.tabs(
     ui.TABS, key="nav", on_change="rerun")
 
