@@ -151,9 +151,9 @@ def hero_banner(past):
                "<stop offset='.5' stop-color='#fff' stop-opacity='.95'/><stop offset='1' stop-color='#fff' stop-opacity='0'/>"
                "<animateTransform attributeName='gradientTransform' type='translate' values='-130 0;-130 0;780 0;780 0' keyTimes='0;.25;.65;1' dur='11s' repeatCount='indefinite'/></linearGradient></defs>")
     # title: solid gold and coral, with one soft light passing over it now and then
-    out.append("<g class='fx'><defs><linearGradient id='one' x2='0' y2='1'><stop stop-color='#FFE9A8'/><stop offset='.5' stop-color='#E6C066'/><stop offset='1' stop-color='#B8892F'/></linearGradient>"
-               "<linearGradient id='duo' x2='0' y2='1'><stop stop-color='#FFFDF6'/><stop offset='1' stop-color='#EBDDB8'/></linearGradient></defs>"
-               f"<text {font} style='filter:drop-shadow(0 4px 0 #0b3a63)'><tspan fill='url(#one)'>Contra</tspan><tspan fill='url(#duo)'>Duo</tspan></text>"
+    out.append("<g class='fx'><defs><linearGradient id='tri' x2='0' y2='1'><stop offset='.2' stop-color='#ffb04d'/><stop offset='.4' stop-color='#ff8f1f'/>"
+               "<stop offset='.55' stop-color='#fff'/><stop offset='.7' stop-color='#2fd45a'/><stop offset='.9' stop-color='#138808'/></linearGradient></defs>"
+               f"<text {font} style='filter:drop-shadow(0 4px 0 #0b3a63)'><tspan fill='url(#tri)'>ContraDuo</tspan></text>"
                f"<text {font} fill='url(#shine)' opacity='.7'>ContraDuo</text></g>")
     out.append(_text(63, 246, "From complex contracts to clear decisions.", 19, "#f0f5ff", 500, "textLength='390'"))
     out.append("</g>")
@@ -185,7 +185,13 @@ def hero_banner(past):
     live = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 39 1851 378' font-family=\"Inter,Roboto,'Segoe UI',Arial,sans-serif\">"
             + shine + hero_show() + glint + hero_fx().replace(" filter='url(#g)'", "") + "</svg>")
     still, moving = (base64.b64encode(x.encode()).decode() for x in (art, live))
-    return (f'<div class="banner" role="img" aria-label="ContraDuo: AI-powered contract intelligence" '
+    mini = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='540 135 430 290' font-family='Arial,sans-serif'>"
+            "<defs><linearGradient id='au' x2='0' y2='1'><stop stop-color='#ffe27a'/><stop offset='1' stop-color='#f2a71b'/></linearGradient>"
+            "<filter id='g' x='-40%' y='-40%' width='180%' height='180%'><feGaussianBlur stdDeviation='4' result='b'/><feMerge><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs>"
+            + contract_art() + "</svg>")
+    phone = (f'<div class="mhero"><img alt="" src="data:image/svg+xml;base64,{base64.b64encode(mini.encode()).decode()}">'
+             '<b class="tri">ContraDuo</b><p>From complex contracts to clear decisions.</p></div>')
+    return (phone + f'<div class="banner" role="img" aria-label="ContraDuo: AI-powered contract intelligence" '
             f'style="background-image:url(data:image/svg+xml;base64,{still})">'
             f'<div class="live" style="background-image:url(data:image/svg+xml;base64,{moving})"></div>'
             '<div class="bnr-fx" aria-hidden="true"><i class="morph"></i><i class="morph m2"></i><i class="sheen"></i></div></div>')
