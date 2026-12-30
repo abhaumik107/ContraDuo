@@ -16,7 +16,7 @@ from views import legal_compliance
 
 from html import escape
 
-BUILD = "scifi-5"  # shown in the sidebar, so you can tell which copy is live
+BUILD = "scifi-6"  # shown in the sidebar, so you can tell which copy is live
 DECK_CSS = """<style>
 .deck{display:grid;gap:.7rem;margin:.4rem 0 .8rem;min-width:0}
 .deck h3{margin:0;padding:0;font-size:clamp(1.5rem,4vw,2.1rem);width:fit-content;background:linear-gradient(90deg,#ff9933,#ffc078 30%,#fff 55%,#a8f0b8);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -507,7 +507,7 @@ def constellation_view(user, doc, clauses, links):
     chips = "".join(f'<div class="p" style="--c:{C[(4, 2, 3, 1, 0)[n % 5]]};flex:1;text-align:center"><b>{k}</b><br><small>{v} clause{"s" if v > 1 else ""}</small></div>'
                     for n, (k, v) in enumerate(sorted(sizes.items(), key=lambda kv: -kv[1])[:3]))
     name = next((n for d, n, _ in store.docs(user) if d == doc), "")
-    scene(title("🕸️", "Constellation", "Map hidden dependencies, clause clusters and conflict hotspots.", name and f"Contract: {name}")
+    scene(title("🕸️", "Constellation", "Map hidden dependencies, clause clusters and conflict hotspots." + (f" Contract: {name}" if name else ""))
           + f'<div class="g m nofit"><div><div class="bt"><button data-v="Graph">Graph</button><button data-v="Matrix">Matrix</button><button data-v="Table">Table</button><span></span><button data-z=".8">+</button><button data-z="1.25">−</button><button data-z="0">Reset</button></div>'
           + '<div class="bt lg">' + "".join(f'<button class="on" data-f="{k}" style="--t:{v}">● {k}</button>' for k, v in colour.items()) + '<small><b style="color:#2ee6f0">┅</b> depends or same topic <b style="color:#ff5c8a">┅</b> conflict. Drag to pan, Ctrl + scroll to zoom.</small></div>'
           + f'<div id=Graph class="v" style="overflow:auto"><div class="hero"><svg id=net style="--h:580px" viewBox="0 -20 900 510">{body}</svg></div></div><div id=Matrix class="v p sc" style="display:none;max-height:580px"></div><div id=Table class="v p sc" style="display:none;max-height:430px"></div></div>'
@@ -548,7 +548,17 @@ net.addEventListener('pointermove',e=>{if(!from)return;const s=box[2]/net.getBou
 $('[data-h]').forEach(c=>c.onclick=c.onkeydown=()=>pick(c.dataset.h));
 $('[data-f]').forEach(b=>b.onclick=()=>{b.classList.toggle('on');const show=new Set([...$('[data-f].on')].map(x=>x.dataset.f)),ok=i=>show.has(N.find(x=>x.id==i).level);
 $('.n').forEach(g=>g.classList.toggle('off',!ok(g.dataset.id)));$('.e').forEach(g=>g.classList.toggle('off',!ok(g.dataset.a)||!ok(g.dataset.b)))});
-$('.n').forEach(g=>g.onclick=()=>pick(g.dataset.id));if(N.length){const links=i=>L.filter(l=>l.a==i||l.b==i).length;pick([...N].sort((a,b)=>links(b.id)-links(a.id)||b.score-a.score)[0].id)}</script>""", 860, cosmic=True)
+$('.n').forEach(g=>g.onclick=()=>pick(g.dataset.id));if(N.length){const links=i=>L.filter(l=>l.a==i||l.b==i).length;pick([...N].sort((a,b)=>links(b.id)-links(a.id)||b.score-a.score)[0].id)}</script>"""
+          + """<script>function tuck(){try{const P=parent.document,f=frameElement,box=f.parentElement,net=document.getElementById('net'),b4=document.querySelector('.b4');
+if(parent.innerWidth<=900||!net.clientHeight)return;
+const btn=[...P.querySelectorAll('button')].find(b=>b.textContent.includes('Find hidden dependencies'));
+if(btn){const row=btn.closest('[data-testid="stElementContainer"]');row.style.position='relative';row.style.zIndex=5;
+const up=f.getBoundingClientRect().top-btn.getBoundingClientRect().top;if(up>4)box.style.marginTop=((parseFloat(box.style.marginTop)||0)-up)+'px'}
+const main=P.querySelector('[data-testid="stMain"]'),top=f.getBoundingClientRect().top+(main?main.scrollTop:0);
+const over=b4.getBoundingClientRect().bottom-(parent.innerHeight-top-8);
+net.style.maxHeight=Math.max(300,Math.min(580,net.getBoundingClientRect().height-over))+'px';
+document.getElementById('d').style.maxHeight=Math.max(150,net.getBoundingClientRect().height-130)+'px';fit()}catch(e){}}
+addEventListener('resize',tuck);[350,900,1800].forEach(ms=>setTimeout(tuck,ms))</script>""", 860)
 
 def money_scene(sections, rows, chart, days, cards):
     rs = lambda v: f"Rs. {v:,.0f}"
