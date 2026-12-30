@@ -16,7 +16,7 @@ from views import legal_compliance
 
 from html import escape
 
-BUILD = "scifi-4"  # shown in the sidebar, so you can tell which copy is live
+BUILD = "scifi-5"  # shown in the sidebar, so you can tell which copy is live
 DECK_CSS = """<style>
 .deck{display:grid;gap:.7rem;margin:.4rem 0 .8rem;min-width:0}
 .deck h3{margin:0;padding:0;font-size:clamp(1.5rem,4vw,2.1rem);width:fit-content;background:linear-gradient(90deg,#ff9933,#ffc078 30%,#fff 55%,#a8f0b8);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -508,10 +508,10 @@ def constellation_view(user, doc, clauses, links):
                     for n, (k, v) in enumerate(sorted(sizes.items(), key=lambda kv: -kv[1])[:3]))
     name = next((n for d, n, _ in store.docs(user) if d == doc), "")
     scene(title("🕸️", "Constellation", "Map hidden dependencies, clause clusters and conflict hotspots.", name and f"Contract: {name}")
-          + f'<div class="g m"><div><div class="bt"><button data-v="Graph">Graph</button><button data-v="Matrix">Matrix</button><button data-v="Table">Table</button><span></span><button data-z=".8">+</button><button data-z="1.25">−</button><button data-z="0">Reset</button></div>'
+          + f'<div class="g m nofit"><div><div class="bt"><button data-v="Graph">Graph</button><button data-v="Matrix">Matrix</button><button data-v="Table">Table</button><span></span><button data-z=".8">+</button><button data-z="1.25">−</button><button data-z="0">Reset</button></div>'
           + '<div class="bt lg">' + "".join(f'<button class="on" data-f="{k}" style="--t:{v}">● {k}</button>' for k, v in colour.items()) + '<small><b style="color:#2ee6f0">┅</b> depends or same topic <b style="color:#ff5c8a">┅</b> conflict. Drag to pan, Ctrl + scroll to zoom.</small></div>'
-          + f'<div id=Graph class="v" style="overflow:auto"><div class="hero"><svg id=net style="--h:350px" viewBox="0 0 900 480">{body}</svg></div></div><div id=Matrix class="v p sc" style="display:none;max-height:430px"></div><div id=Table class="v p sc" style="display:none;max-height:430px"></div></div>'
-          + '<div>' + box('<div id=d class=sc style="max-height:260px"></div>', "#4f8cff", "Clause details") + '<div style=height:8px></div>' + box('<div id=rel class=sc></div>', "#b26bff", "Related clauses") + '</div></div>'
+          + f'<div id=Graph class="v" style="overflow:auto"><div class="hero"><svg id=net style="--h:580px" viewBox="0 -20 900 510">{body}</svg></div></div><div id=Matrix class="v p sc" style="display:none;max-height:580px"></div><div id=Table class="v p sc" style="display:none;max-height:430px"></div></div>'
+          + '<div>' + box('<div id=d class=sc style="max-height:360px"></div>', "#4f8cff", "Clause details") + '<div style=height:8px></div>' + box('<div id=rel class=sc></div>', "#b26bff", "Related clauses") + '</div></div>'
           + '<div class="g b4">' + box(f'<div class="g t" style="margin:0;text-align:center">{stats}</div>', "#4f8cff", "Graph insights")
           + box(f'<div style="display:flex;gap:12px;align-items:center">{ring}<div style="flex:1">{legend}</div></div>', "#2ee6f0", "Risk distribution")
           + box(f'<div style="display:flex;gap:6px">{chips}</div>', "#b26bff", "Cluster view")
@@ -539,7 +539,7 @@ tb('Matrix',[['',...N.map((x,i)=>i+1)],...N.map((a,i)=>[(i+1)+'. '+a.title,...N.
 tb('Table',[['Clause','Risk','Cluster','Links'],...N.map(n=>[n.title,n.level,n.cluster,L.filter(l=>l.a==n.id||l.b==n.id).length])]);
 const view=v=>{$('.v').forEach(e=>e.style.display=e.id==v?'':'none');$('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v==v))};
 $('[data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));view('Graph');
-const net=document.getElementById('net'),home=[0,0,900,480];let box=[...home],from=null;
+const net=document.getElementById('net'),home=[0,-20,900,510];let box=[...home],from=null;
 const draw=()=>net.setAttribute('viewBox',box.join(' ')),zoom=k=>{const w=Math.max(360,Math.min(1200,box[2]*k)),h=w*480/900;box=[box[0]+(box[2]-w)/2,box[1]+(box[3]-h)/2,w,h];draw()};
 $('[data-z]').forEach(b=>b.onclick=()=>{view('Graph');+b.dataset.z?zoom(+b.dataset.z):(box=[...home],draw())});
 net.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoom(e.deltaY>0?1.1:.9)},{passive:false});
