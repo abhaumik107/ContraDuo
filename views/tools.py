@@ -16,7 +16,7 @@ from views import legal_compliance
 
 from html import escape
 
-BUILD = "scifi-7"  # shown in the sidebar, so you can tell which copy is live
+BUILD = "scifi-8"  # shown in the sidebar, so you can tell which copy is live
 DECK_CSS = """<style>
 .deck{display:grid;gap:.7rem;margin:.4rem 0 .8rem;min-width:0}
 .deck h3{margin:0;padding:0;font-size:clamp(1.5rem,4vw,2.1rem);width:fit-content;background:linear-gradient(90deg,#ff9933,#ffc078 30%,#fff 55%,#a8f0b8);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -279,7 +279,68 @@ h4{display:flex;align-items:center;gap:8px}h4::before{content:"";width:4px;heigh
 .ttl h2{background:linear-gradient(90deg,#fff 20%,#7fe9ff,#c79bff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .big{text-shadow:0 0 14px var(--c,#4f8cff)}.hero path.f{filter:drop-shadow(0 0 5px #7fd8ff)}.hero{background:radial-gradient(ellipse at 50% 55%,#3f63ff4d,#7a2fd022 40%,transparent 66%)}
 .ic svg,.ttl i svg{width:60%;height:60%;display:block}.ttl i{width:58px;height:58px;display:grid;place-items:center;border-radius:16px;border:1.5px solid #a97bff;background:#140d3d;box-shadow:0 0 18px #8b5cff,inset 0 0 14px #8b5cff66}
-@media(prefers-reduced-motion:reduce){.p::after{display:none}}</style>
+/* Smooth entrance choreography for every card */
+.p{
+  animation:sciEnter .55s cubic-bezier(.16,1,.3,1) backwards;
+  background-image:
+    radial-gradient(260px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--c,#4f8cff) 24%,transparent),transparent 65%),
+    linear-gradient(150deg,color-mix(in srgb,var(--c,#4f8cff) 14%,#080f30d9),#050a24d9);
+  transition:transform .28s cubic-bezier(.16,1,.3,1),box-shadow .28s ease,border-color .28s ease;
+}
+.p:hover{transform:translateY(-2px);box-shadow:0 0 22px color-mix(in srgb,var(--c,#4f8cff) 55%,transparent),inset 0 0 18px color-mix(in srgb,var(--c,#4f8cff) 18%,transparent)}
+@keyframes sciEnter{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+
+/* Radar sweep behind hero diagrams (Constellation, Money Map, Hybrid RAG) */
+.hero{position:relative;overflow:hidden}
+.hero::after{
+  content:"";position:absolute;inset:-18%;pointer-events:none;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 295deg,rgba(46,230,240,.14) 348deg,rgba(178,107,255,.32) 360deg);
+  -webkit-mask:radial-gradient(circle,#000 0 58%,transparent 62%);
+  mask:radial-gradient(circle,#000 0 58%,transparent 62%);
+  animation:radarSweep 7s linear infinite;z-index:0;
+}
+.hero>svg{position:relative;z-index:1}
+@keyframes radarSweep{to{transform:rotate(360deg)}}
+
+/* Shockwave ripple on click */
+.sci-rip{
+  position:fixed;width:16px;height:16px;border-radius:50%;pointer-events:none;z-index:9999;
+  border:2px solid #7fe9ff;box-shadow:0 0 12px #7fe9ff,inset 0 0 8px #b26bff;
+  transform:translate(-50%,-50%) scale(0);animation:sciRipple .55s cubic-bezier(.16,1,.3,1) forwards;
+}
+@keyframes sciRipple{to{transform:translate(-50%,-50%) scale(5.5);opacity:0}}
+
+@media(prefers-reduced-motion:reduce){.p,.p::after,.hero::after,.sci-rip{animation:none!important;transition:none!important}}</style>
+<script>(()=>{
+  const cards=[...document.querySelectorAll('.p')];
+  cards.forEach((c,i)=>{c.style.animationDelay=Math.min(i*45,360)+'ms'});
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  // Cursor-following spotlight glow on every card (desktop mouse)
+  cards.forEach(c=>c.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='mouse')return;
+    const r=c.getBoundingClientRect();
+    c.style.setProperty('--mx',(e.clientX-r.left)+'px');
+    c.style.setProperty('--my',(e.clientY-r.top)+'px');
+  }));
+  // Shockwave ripple on tap/click anywhere (phone + laptop)
+  document.addEventListener('pointerdown',e=>{
+    const s=document.createElement('span');s.className='sci-rip';
+    s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';
+    document.body.appendChild(s);setTimeout(()=>s.remove(),580);
+  },{passive:true});
+  // Brief sci-fi digit scramble on KPI numbers before locking onto the real value
+  const chars='0123456789ABCDEF';
+  document.querySelectorAll('.kp .big,.g.t .big').forEach(el=>{
+    const finalText=el.textContent.trim();
+    if(!/[0-9]/.test(finalText)||finalText.length>18)return;
+    let frame=0,total=14;
+    const id=setInterval(()=>{
+      frame++;
+      if(frame>=total){el.textContent=finalText;clearInterval(id);return;}
+      el.textContent=finalText.replace(/[0-9]/g,ch=>Math.random()<.55?chars[Math.floor(Math.random()*10)]:ch);
+    },32);
+  });
+})();</script>
 <script>(()=>{const I={doc:"M6 3h9l4 4v14H6zM15 3v4h4M9 11h7M9 15h7",money:"M5 6c0-4 14-4 14 0s-14 4-14 0v12c0 4 14 4 14 0V6M5 12c0 4 14 4 14 0",bank:"M3 9l9-5 9 5M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18",
 shield:"M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8 12l3 3 5-6",lock:"M6 11h12v10H6zM8 11V8a4 4 0 018 0v3M12 15v3",scale:"M12 4v16M7 20h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z",stop:"M12 3l10 18H2zM12 10v5M12 17.5v.5",
 clock:"M3 12a9 9 0 1018 0 9 9 0 10-18 0M12 7v5l4 3",card:"M3 6h18v12H3zM3 10h18M7 15h4",user:"M8 8a4 4 0 108 0 4 4 0 10-8 0M4 21c1-8 15-8 16 0",build:"M5 21V4h10v17M15 9h4v12M3 21h18M8 8h4M8 12h4M8 16h4",
@@ -496,7 +557,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background:li
 </style>"""
 # the frame grows to fit its content, so stacked phone layouts are not cut off
 # shrink on desktop so a whole page fits the window; phones stack and scroll
-FIT = """<script>const _top=()=>{try{parent.document.querySelector('[data-testid="stMain"]')?.scrollTo({top:0,behavior:'instant'});parent.window.scrollTo({top:0,behavior:'instant'})}catch(e){}};_top();const fit=()=>{try{const b=document.body;b.style.zoom=1;const h=b.offsetHeight;if(!h)return;
+FIT = """<script>const _toTop=()=>{try{const P=parent.document;for(const sel of ['[data-testid="stMain"]','[data-testid="stAppViewContainer"]','section.main','.main']){const el=P.querySelector(sel);if(el)el.scrollTop=0;}parent.window.scrollTo(0,0);}catch(e){}};const _resetOnce=()=>{_toTop();setTimeout(_toTop,120);setTimeout(_toTop,350);};_resetOnce();addEventListener('load',_resetOnce);const fit=()=>{try{const b=document.body;b.style.zoom=1;const h=b.offsetHeight;if(!h)return;
 const z=parent.innerWidth>700?b.querySelector('.nofit')?1:Math.max(.72,Math.min(1,(parent.innerHeight-frameElement.getBoundingClientRect().top-12)/(h+16))):1;b.style.zoom=z;frameElement.style.height=Math.ceil((h+16)*z)+'px'}catch(e){}};
 addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,300)</script>"""
 
@@ -1090,10 +1151,12 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
   .pipe-desk{display:none!important}.pipe-mob{display:block!important;order:2;overflow:visible!important}.pipe-mob>svg{width:100%!important;height:auto!important}
   .hl{order:3}
   .hi{order:4;width:100%!important}
+  .hi>svg{max-height:132px!important;width:auto!important;margin:0 auto!important}
   .cn{order:4;width:100%!important}
+  .cn>svg{max-height:142px!important;width:auto!important;margin:0 auto!important}
   .art,.rb{display:none}
-  .ch{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .ch>svg{width:620px}
+  .ch{overflow-x:hidden!important}
+  .ch>svg{width:100%!important;height:auto!important}
   .st{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .st>svg{width:560px}
   .tr{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -1146,7 +1209,7 @@ for(let j=i+1;j<pts.length;j++){const X=pts[j][0]*w,Y=pts[j][1]*h,d=Math.hypot(X
 // scores count up from zero
 document.querySelectorAll('.hl text,.st text,.tr text,.cn text').forEach(t=>{const v=t.textContent,n=+v;if(!/^[0-9]+$/.test(v)||+t.getAttribute('font-size')<21)return;const t0=performance.now();
 (function step(now){const k=Math.min(1,(now-t0)/1400);t.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)})(t0)})}
-try{parent.document.querySelector('[data-testid="stMain"]')?.scrollTo({top:0,behavior:'instant'});parent.window.scrollTo({top:0,behavior:'instant'})}catch(e){}const fit=()=>{const h=D.offsetHeight;if(h){const H=(h+10)+'px';frameElement.style.height=H;const w=frameElement.closest('[data-testid="stElementContainer"]');if(w){w.style.height='auto';w.style.flexBasis='auto';frameElement.parentElement.style.height=H}}};new ResizeObserver(fit).observe(document.querySelector('.d'));fit()</script>"""
+const _toTop=()=>{try{const P=parent.document;for(const sel of ['[data-testid="stMain"]','[data-testid="stAppViewContainer"]','section.main','.main']){const el=P.querySelector(sel);if(el)el.scrollTop=0;}parent.window.scrollTo(0,0);}catch(e){}};const _resetOnce=()=>{_toTop();setTimeout(_toTop,120);setTimeout(_toTop,350);};_resetOnce();addEventListener('load',_resetOnce);const fit=()=>{const h=D.offsetHeight;if(h){const H=(h+10)+'px';frameElement.style.height=H;const w=frameElement.closest('[data-testid="stElementContainer"]');if(w){w.style.height='auto';w.style.flexBasis='auto';frameElement.parentElement.style.height=H}}};new ResizeObserver(fit).observe(document.querySelector('.d'));fit()</script>"""
     ui.html(cosmos_css() + DASH_PAGE)
     if st.session_state.get("nav") == "Clause review":  # deeper violet backdrop, on this page only
         ui.html(DASH_BACKDROP)
