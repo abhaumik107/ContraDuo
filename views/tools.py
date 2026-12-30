@@ -16,7 +16,7 @@ from views import legal_compliance
 
 from html import escape
 
-BUILD = "scifi-6"  # shown in the sidebar, so you can tell which copy is live
+BUILD = "scifi-7"  # shown in the sidebar, so you can tell which copy is live
 DECK_CSS = """<style>
 .deck{display:grid;gap:.7rem;margin:.4rem 0 .8rem;min-width:0}
 .deck h3{margin:0;padding:0;font-size:clamp(1.5rem,4vw,2.1rem);width:fit-content;background:linear-gradient(90deg,#ff9933,#ffc078 30%,#fff 55%,#a8f0b8);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -265,6 +265,10 @@ def art_defs():
     orbs = "".join(f'<radialGradient id="o{c[1:]}" cx=".35" cy=".28" r=".8"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".18" stop-color="{c}"/>'
                    f'<stop offset=".62" stop-color="{c}" stop-opacity=".35"/><stop offset=".63" stop-color="#101a4a"/><stop offset="1" stop-color="#050920"/></radialGradient>' for c in SHADES)
     return ('<defs>' + orbs + '<linearGradient id="glass" x2="1" y2="1"><stop stop-color="#7fd8ff"/><stop offset=".45" stop-color="#2b50d8"/><stop offset="1" stop-color="#6d28c9"/></linearGradient>'
+            "".join(f'<linearGradient id="t{k}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="{v}"/><stop offset=".6" stop-color="#0b0d33"/><stop offset="1" stop-color="{v}"/></linearGradient>' for k, v in TINT_STOPS.items()) +
+            '<linearGradient id="holoText" gradientUnits="userSpaceOnUse" x1="290" x2="530" y1="0" y2="0" spreadMethod="reflect"><stop stop-color="#fff"/><stop offset=".5" stop-color="#7ff0ff"/><stop offset="1" stop-color="#e29bff"/>'
+            '<animate attributeName="x1" values="290;770" dur="4s" repeatCount="indefinite"/><animate attributeName="x2" values="530;1010" dur="4s" repeatCount="indefinite"/></linearGradient>'
+            '<linearGradient id="shine"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".75" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></linearGradient>'
             '<linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#3aa8ff" stop-opacity=".55"/><stop offset="1" stop-color="#3aa8ff" stop-opacity="0"/></linearGradient>'
             '<filter id="bloom" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>')
 
@@ -687,3 +691,373 @@ def rag_scene(chat, sections, ask_box):
           + box(f'<div style="height:150px;overflow:auto">{evidence or "<small>No cited sections yet.</small>"}</div>', "#4f8cff", "Evidence and citations") + "</div>"
           + box(f'<table style="width:100%;font-size:13px;text-align:left"><tr><th>#</th><th>Source</th><th>Question words found</th></tr>{rows}</table>', "#2ee6f0", "Closest sections by keyword")
           + "<small>Short contracts are read in full. Long ones use both search paths.</small>", 470)
+
+
+# ---- Clause review dashboard: drawn on the design's own 1391px grid, so it matches at any width ----
+LEVELS = {"High": "#ff4d79", "Medium": "#ffb22e", "Low": "#2ef2a0"}
+TOPIC_GROUPS = (("Termination", "terminat"), ("Payment", "pay|fee|rent|deposit"), ("Liability", "liabil|indemn"), ("Disputes", "disput|arbitrat|law"))
+DASH_PAGE = """<style>
+@media(min-width:901px){html body .stApp.stApp .stMain .block-container{padding-top:.4rem!important}}
+.st-key-cr_hidden{display:none!important}
+.stApp .st-key-cr_below [data-testid="stExpander"]{background:#0a0f2e!important;border:1px solid #5b4bd6!important;border-radius:14px!important;box-shadow:0 0 14px #6a4dff33!important}
+.stApp .st-key-cr_below textarea{background:#070b22!important}
+.hud{position:relative;overflow:hidden;padding:16px 18px;border-radius:18px;border:2px solid #b65cff;background:linear-gradient(120deg,#1b0f55,#0b1b52 45%,#3a0d4f);box-shadow:0 0 22px #b65cff77,inset 0 0 30px #22e6ff22}
+.hud .top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.hud small{display:block;color:#c9d6ff;font-size:.75rem}
+.hud .lv{width:62px;height:66px;flex:none;display:grid;place-content:center;text-align:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,#ffd93d,#ff5ca8 55%,#7a4dff)}.hud .lv b{font-size:1.5rem;line-height:1;color:#fff}.hud .lv small{color:#fff;font-size:.55rem;letter-spacing:1px}
+.hud .who{flex:1;min-width:160px}.hud .who em{font-style:normal;font-weight:800;font-size:1.5rem;background:linear-gradient(90deg,#7ff6ff,#ffb3f4,#ffe27a,#7ff6ff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:crFlow 5s linear infinite}
+.hud .xp b{font-size:1.8rem;color:#ffe27a;text-shadow:0 0 14px #ffb22e}.hud .xp{text-align:right}
+.hud .cells{display:flex;gap:5px;margin:12px 0 10px}.hud .cells i{flex:1;height:16px;transform:skewX(-20deg);border-radius:3px;border:1.5px solid var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}.hud .cells i.on{background:var(--c);box-shadow:0 0 14px var(--c);animation:pop .5s ease-out}@keyframes pop{from{transform:skewX(-20deg) scaleY(2)}}
+.hud .badges{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.hud .badges span{padding:4px 11px;border-radius:20px;font-size:.8rem;border:1px solid #6b72a8;color:#8f97c4;filter:grayscale(1)}.hud .badges span.won{filter:none;color:#fff;border-color:#ffd93d;background:linear-gradient(90deg,#7a3bd6,#c2367f);box-shadow:0 0 12px #ffd93d88;animation:pop2 .6s ease-out}@keyframes pop2{from{scale:1.4}}.hud .badges .count{margin-left:auto;filter:none;color:#fff;border-color:#4fe3ff;font-weight:800}
+.hud{clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}.hud .who small,.hud .xp small,.hud .badges{font-family:monospace;letter-spacing:.6px}
+.stApp .st-key-cr_below summary p{font-family:monospace;letter-spacing:.5px}
+.hud.done{border-color:#2ef2a0;box-shadow:0 0 30px #2ef2a0aa}
+.stApp [class*="st-key-cl_High"]{--k:#ff4d79}.stApp [class*="st-key-cl_Medium"]{--k:#ffb22e}.stApp [class*="st-key-cl_Low"]{--k:#2ef2a0}
+.stApp.stApp .st-key-cr_below [class*="st-key-cl_"] [data-testid="stExpander"]{border:1.5px solid var(--k)!important;background:linear-gradient(90deg,color-mix(in srgb,var(--k) 22%,#0a0f2e),#0a0f2e 55%)!important;box-shadow:0 0 14px color-mix(in srgb,var(--k) 45%,transparent)!important}
+.stApp.stApp .st-key-cr_below .st-key-all_Approve button{background:linear-gradient(100deg,#046b4a,#12c977,#0a7f8c,#046b4a)!important;background-size:300% 100%!important;border-color:#2ef2a0!important}
+.stApp.stApp .st-key-cr_below .st-key-all_Reject button{background:linear-gradient(100deg,#7a0f3a,#e8265c,#8b1f8f,#7a0f3a)!important;background-size:300% 100%!important;border-color:#ff4d79!important}
+@property --crA{syntax:'<angle>';initial-value:0deg;inherits:false}
+.stApp .st-key-cr_below [data-testid="stExpander"]{position:relative}
+.stApp .st-key-cr_below [data-testid="stExpander"]::before{content:"";position:absolute;inset:-2px;border-radius:15px;padding:2px;pointer-events:none;background:conic-gradient(from var(--crA),transparent 0 62%,#4fe3ff 76%,#fff 82%,#ff6be8 88%,transparent 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:crRing 5s linear infinite}
+@keyframes crRing{to{--crA:360deg}}
+.stApp .st-key-cr_below [data-testid="stExpander"]:hover{box-shadow:0 0 26px #7a5cffaa!important}
+.stApp .st-key-cr_below button{border:1px solid #7a5cff!important;background:linear-gradient(100deg,#1a1560,#3b1a78,#0f3a72,#1a1560)!important;background-size:300% 100%!important;box-shadow:0 0 12px #7a5cff66;animation:crFlow 6s linear infinite}
+@keyframes crFlow{to{background-position:300% 0}}
+@media(prefers-reduced-motion:reduce){.stApp .st-key-cr_below *,.stApp .st-key-cr_below *::before{animation:none!important}}
+</style>"""
+
+def _scenery():
+    """One animated SVG used as a background image, so it can never sit on top of the content."""
+    hexes = ('<pattern id="h" width="56" height="97" patternUnits="userSpaceOnUse"><path d="M28 0L56 16V48L28 65L0 48V16ZM28 65V97" fill="none" stroke="#6d8bff" stroke-opacity=".13"/></pattern>'
+             '<radialGradient id="p" cx=".35" cy=".3"><stop stop-color="#7fe9ff" stop-opacity=".75"/><stop offset=".45" stop-color="#5a3fd8" stop-opacity=".5"/><stop offset="1" stop-color="#14063a" stop-opacity=".1"/></radialGradient>'
+             '<linearGradient id="t"><stop stop-color="#7fe9ff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>')
+    planet = ('<g transform="translate(1500 150)"><circle r="86" fill="url(#p)"/>'
+              '<ellipse rx="150" ry="34" fill="none" stroke="#d45bff" stroke-opacity=".55" stroke-width="3" transform="rotate(-18)"/>'
+              '<ellipse rx="176" ry="42" fill="none" stroke="#2ee6f0" stroke-opacity=".3" transform="rotate(-18)"/>'
+              '<circle r="5" fill="#fff"><animateMotion dur="11s" repeatCount="indefinite" path="M-143 46a150 34 -18 1 0 286 -92a150 34 -18 1 0 -286 92"/></circle></g>')
+    radar = ('<g transform="translate(330 800)" fill="none" stroke="#2ee6f0">' + "".join(f'<circle r="{r}" stroke-opacity=".2"/>' for r in (60, 120, 180, 240)) +
+             '<path d="M-240 0H240M0 -240V240" stroke-opacity=".14"/><g><path d="M0 0L240 0A240 240 0 0 0 208 -120Z" fill="#2ee6f0" fill-opacity=".13" stroke="none"/>'
+             '<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="8s" repeatCount="indefinite"/></g></g>')
+    meteors = "".join(f'<g opacity="0"><path d="M{x} {y}l90 40" stroke="url(#t)" stroke-width="2.5" stroke-linecap="round"/>'
+                      f'<animateTransform attributeName="transform" type="translate" values="0 0;380 170" dur="{d}s" begin="{b}s" repeatCount="indefinite"/>'
+                      f'<animate attributeName="opacity" values="0;1;0;0" keyTimes="0;.12;.35;1" dur="{d}s" begin="{b}s" repeatCount="indefinite"/></g>'
+                      for x, y, d, b in ((120, 40, 6, 0), (640, 10, 8, 2.5), (1040, 320, 7, 4), (260, 420, 9, 1.2)))
+    art = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs>{hexes}</defs>'
+           f'<rect width="1600" height="900" fill="url(#h)"/>{planet}{radar}{meteors}</svg>')
+    return ("<style>html body .stApp.stApp.stApp.stApp [data-testid=\"stAppViewContainer\"]{background:url(\"data:image/svg+xml;base64,"
+            + base64.b64encode(art.encode()).decode() + "\") center/cover fixed!important}</style>")
+
+DASH_BACKDROP = """<style>
+html body .stApp.stApp.stApp.stApp{background:radial-gradient(60vw 22vw at 55% -4%,#6a2fe055,transparent 70%),radial-gradient(40vw 34vw at 100% 45%,#7a1fd04d,transparent 70%),radial-gradient(55vw 30vw at 35% 108%,#4b22c955,transparent 70%),linear-gradient(165deg,#050830,#080626 55%,#0c0428)!important;background-attachment:fixed!important}
+html body .stApp.stApp.stApp.stApp::before{content:""!important;display:block!important;position:fixed!important;inset:-20%!important;pointer-events:none;opacity:1!important;mask:none!important;-webkit-mask:none!important;
+background:radial-gradient(28% 22% at 30% 28%,#19c8ff40,transparent),radial-gradient(26% 26% at 74% 34%,#ff3fd03d,transparent),radial-gradient(30% 22% at 56% 74%,#7a4dff4d,transparent),radial-gradient(20% 18% at 84% 80%,#21f0b02e,transparent),radial-gradient(18% 16% at 20% 70%,#ff8a2b26,transparent),
+radial-gradient(1.5px 1.5px at 20px 30px,#fff,transparent 100%) 0 0/170px 190px,radial-gradient(1.5px 1.5px at 90px 120px,#7fe9ff,transparent 100%) 0 0/230px 210px,radial-gradient(2px 2px at 50px 80px,#e6a8ff,transparent 100%) 0 0/310px 270px!important;animation:crNebula 16s ease-in-out infinite alternate!important}
+@keyframes crNebula{from{transform:translate3d(-4%,-2%,0) scale(1);filter:hue-rotate(-18deg)}to{transform:translate3d(4%,3%,0) scale(1.08);filter:hue-rotate(32deg)}}
+html body .stApp.stApp.stApp.stApp::after{content:""!important;display:block!important;position:fixed!important;left:-50%!important;right:-50%!important;top:auto!important;bottom:0!important;height:42vh!important;width:auto!important;pointer-events:none;opacity:.55!important;
+background:linear-gradient(#7a5cff66 1.5px,transparent 1.5px) 0 0/100% 44px,linear-gradient(90deg,#22d3ff55 1.5px,transparent 1.5px) 0 0/70px 100%!important;transform-origin:bottom;transform:perspective(320px) rotateX(58deg);-webkit-mask:linear-gradient(transparent,#000 75%)!important;mask:linear-gradient(transparent,#000 75%)!important;animation:crGrid 2.4s linear infinite!important}
+@keyframes crGrid{to{background-position:0 44px,0 0}}
+@media(prefers-reduced-motion:reduce){html body .stApp.stApp.stApp.stApp::before,html body .stApp.stApp.stApp.stApp::after{animation:none!important}}
+html body .stApp [data-testid="stSidebar"]{background:linear-gradient(180deg,#060a2b,#070822 70%,#14063a)!important;border-right:1px solid #4b4bd6!important}
+</style>"""
+
+def _text(x, y, s, size=15, fill="#fff", weight=400, anchor="start", extra=""):
+    return f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" font-weight="{weight}" text-anchor="{anchor}" {extra}>{escape(str(s))}</text>'
+
+def _card(x, y, w, h, c="#4b5bd6", r=16, fill="url(#card)", tint=None):
+    box = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{f"url(#t{tint})" if tint else fill}" stroke="{c}" stroke-width="{2 if tint else 1.5}" filter="url(#edge)"/>'
+    if tint:  # targeting-reticle corners, like a game HUD
+        box += "".join(f'<path d="M{px} {py + dy * 20}V{py}H{px + dx * 20}" fill="none" stroke="{c}" stroke-width="3.5" filter="url(#glow)" class="corner"/>'
+                       for px, py, dx, dy in ((x - 5, y - 5, 1, 1), (x + w + 5, y - 5, -1, 1), (x - 5, y + h + 5, 1, -1), (x + w + 5, y + h + 5, -1, -1)))
+    return box
+
+def _hud_tag(x, y, w, text, c):
+    """A call-sign plate and tick marks sitting on a card's top border."""
+    width = len(text) * 7.4 + 22
+    left = x + w - width - 34
+    return (f'<path d="M{left} {y}l8 -9h{width - 16}l8 9l-8 7h-{width - 16}z" fill="#070a26" stroke="{c}" stroke-width="1.5" filter="url(#glow)"/>'
+            + _text(left + width / 2, y + 3.5, text, 9.5, c, 700, "middle", 'font-family="monospace" letter-spacing="1.6"')
+            + "".join(f'<path d="M{x + 22 + i * 7} {y + 4}v{7 if i % 4 == 0 else 4}" stroke="{c}" stroke-width="1.2" opacity=".65"/>' for i in range(9)))
+
+TINT_STOPS = {"amber": "#3a2150", "gold": "#35284a", "pink": "#3d1250", "cyan": "#0b2b5e", "teal": "#073b4c", "violet": "#2d1268", "blue": "#10245f"}
+
+def _icon(x, y, d, c="#fff", s=1, w=1.8):
+    return f'<path transform="translate({x} {y}) scale({s})" d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>'
+
+def _panel(cls, x, y, w, h, body, scroll=False):
+    """One block of the design. Desktop places it exactly; phones stack the blocks."""
+    pos = f"left:{(x - 195) / 13.91:.3f}%;top:{y / 9.66:.3f}%;width:{w / 13.91:.3f}%;height:{h / 9.66:.3f}%"
+    svg_ = f'<svg viewBox="{x} {y} {w} {h}" xmlns="http://www.w3.org/2000/svg">{body}</svg>'
+    return f'<div class="pn {cls}" style="{pos}">{svg_}</div>'
+
+def _topics(clauses):
+    return {next((n for n, p in TOPIC_GROUPS if re.search(p, c["title"], re.I)), "General") for c in clauses}
+
+def _score(clauses):
+    return round(100 - 10 * sum(c["score"] for c in clauses) / len(clauses))  # same formula as ui.health
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def draft_redline(name, rows):
+    """A redline of the proposals before approval, clearly marked as a draft."""
+    from docx_exporter import DISCLAIMER, Report
+    d = Report()
+    d.heading("DRAFT redline - proposals not yet approved", 18)
+    d.line_of(f"Contract: {name}\n{DISCLAIMER}", style="B")
+    for title_, level, score, old, new in rows:
+        d.heading(f"{title_} - {level} {score}/10", 12)
+        d.line_of(old, style="S", color=(200, 0, 0))
+        d.line_of(new, color=(0, 128, 0))
+    return bytes(d.output())
+
+RANKS = ((0, "Cadet"), (25, "Analyst"), (50, "Negotiator"), (75, "Commander"), (100, "Legal Legend"))
+
+def game_hud(clauses, decided):
+    """Mission panel. XP and badges only reflect which clauses have a decision; riskier ones are worth more."""
+    total = sum(c["score"] * 10 for c in clauses)
+    xp = sum(c["score"] * 10 for c in clauses if c["id"] in decided)
+    pct = round(100 * len(decided) / len(clauses))
+    level, rank = next((i + 1, name) for i, (need, name) in reversed(list(enumerate(RANKS))) if pct >= need)
+    high = [c for c in clauses if c["level"] == "High"]
+    badges = (("⚡", "First strike", bool(decided)), ("🛡️", "Halfway hero", pct >= 50),
+              ("🐉", "Boss slayer" if high else "No bosses", all(c["id"] in decided for c in high)), ("🏆", "Mission complete", pct == 100))
+    cells = "".join(f'<i class="{"on" if c["id"] in decided else ""}" style="--c:{LEVELS[c["level"]]}" title="{escape(c["title"])}"></i>'
+                    for c in sorted(clauses, key=lambda c: -c["score"]))
+    chips = "".join(f'<span class="{"won" if won else ""}">{icon} {name}</span>' for icon, name, won in badges)
+    message = "All decided. Ready for final approval." if pct == 100 else "Decide each clause to unlock final approval."
+    ui.html(f'<div class="hud{" done" if pct == 100 else ""}"><div class="top"><div class="lv"><b>{level}</b><small>LEVEL</small></div>'
+            f'<div class="who"><em>{rank}</em><small>{message}</small></div><div class="xp"><b>{xp}</b><small>/ {total} XP</small></div></div>'
+            f'<div class="cells">{cells}</div><div class="badges">{chips}<span class="count">{len(decided)}/{len(clauses)}</span></div></div><div style="height:14px"></div>')
+
+def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_, current, report=None):
+    """The top of Clause review. runs: earlier health scores; reviews_: [(id, name)] for the selector."""
+    n = len(clauses)
+    ordered = sorted(clauses, key=lambda c: -c["score"])
+    count = {k: sum(c["level"] == k for c in clauses) for k in LEVELS}
+    score, top = _score(clauses), ordered[0]["score"]
+    label, tone = (("Looks Healthy", "#2ef2a0") if score >= 67 else ("Needs Work", "#ffa928") if score >= 40 else ("Risky as Written", "#ff4d79"))
+    conflicts = sum(x["kind"] == "conflicts" for x in links) if ai_ran else "–"
+    done = bool(report)
+
+    # header
+    head_ = (_text(214, 24, "›  ›", 17, "#c9d4ff") + _text(248, 24, "Clause Review", 15) +
+             '<g filter="url(#glow)"><rect x="223" y="46" width="36" height="46" rx="6" fill="#2a1470" stroke="#c06bff" stroke-width="3"/>'
+             '<rect x="232" y="41" width="18" height="10" rx="3" fill="#8b4dff" stroke="#e3b0ff"/></g>' + _icon(229, 58, "M2 2h18M2 9h9M2 16h7", "#e9d5ff") +
+             '<circle cx="250" cy="80" r="9" fill="#2a1470" stroke="#fff" stroke-width="2.5"/><path d="M256 87l10 10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
+             _text(290, 68, "Clause Review", 34, weight=800) + _text(291, 92, "AI-powered clause analysis, risk scoring and review progress.", 15, "#dbe3ff"))
+    ribbons = "".join(f'<path d="M{520 + i * 9} -20C{700 + i * 6} {30 + i * 4} {760} {120 - i * 3} {900} {84 - i * 2}S{1080} {-10 + i * 5} {1240 - i * 5} -20" fill="none" stroke="url(#rib)" stroke-width="{3 if i % 3 == 0 else 1}" opacity="{.75 - i * .08}"/>' for i in range(8))
+    short = name if len(name) <= 24 else name[:23] + "…"
+    bar = (_card(1115, 27, 316, 45, "#5d7cff", 22) + _icon(1135, 40, "M2 0h10l5 5v15H2zM6 9h7M6 13h7", "#8fe9ff") +
+           _text(1167, 53, f"Contract: {short}", 15) + _icon(1400, 46, "M0 0l7 7 7-7"))
+    for i, (act, d, tip) in enumerate((("dl", "M10 2v11M5 9l5 5 5-5M3 18h14", "Download"), ("share", "M14 4a3 3 0 106 0 3 3 0 10-6 0M0 11a3 3 0 106 0 3 3 0 10-6 0M14 18a3 3 0 106 0 3 3 0 10-6 0M6 10l8-5M6 13l8 4", "Copy link"), ("full", "M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5", "Full screen"))):
+        x = 1447 + i * 47
+        bar += f'<g class="hit" data-act="{act}"><title>{tip}</title>{_card(x, 29, 36, 37, "#5d7cff", 10)}{_icon(x + 8, 37, d)}</g>'
+
+    # pipeline
+    icons = {"ingest": "M2 0h14l8 8v26H2zM7 14h12M7 20h12M7 26h8", "extract": "M3 6a5 5 0 1010 0 5 5 0 10-10 0M3 28a5 5 0 1010 0 5 5 0 10-10 0M12 10l20 18M12 24L32 6",
+             "research": "M18 0l18 9-18 9L0 9zM0 18l18 9 18-9M0 27l18 9 18-9", "negotiate": "M0 10l9-6 9 5 9-5 9 6-4 14-9 9-5-3-5 3-9-9zM18 9l-7 9 5 3 6-5 9 9",
+             "critic": "M5 12h26v20H5zM18 12V4M15 4h6M11 20h1M24 20h1M13 26h10M0 18v8M36 18v8", "human": "M11 9a7 7 0 1014 0 7 7 0 10-14 0M4 34c1-18 27-18 28 0z",
+             "finalise": "M18 0l16 9v18l-16 9-16-9V9zM2 9l16 9 16-9M18 18v18"}
+    tints = {"ingest": "#58c8ff", "extract": "#b26bff", "research": "#8b7bff", "negotiate": "#ffc14d", "critic": "#ffb84d", "human": "#ff6be8", "finalise": "#b88bff"}
+    xs = (325, 524, 720, 924, 1120, 1311, 1493)
+    pipe = ('<path d="M250 141C215 160 215 205 270 213H1520C1580 208 1580 160 1535 143" fill="none" stroke="url(#rib)" stroke-width="3" filter="url(#glow)"/>'
+            '<path d="M250 137H1462" stroke="url(#line)" stroke-width="5" filter="url(#glow)"/>')
+    for x, (key, text) in zip(xs, ui.STAGES.items()):
+        state = status.get(key, "Pending")
+        colour = {"Completed": "#2ef2c0", "Running": "#4fe3ff", "Failed": "#ff4d79"}.get(state, "#aab4d8")
+        if state == "Running":
+            pipe += f'<circle cx="{x}" cy="132" r="28" fill="none" stroke="#c06bff" stroke-width="2" class="pulse"/>'
+        pipe += f'<g filter="url(#glow)" opacity="{1 if state != "Pending" else .7}"><rect x="{x - 24}" y="108" width="48" height="48" fill="transparent"/>{_icon(x - 18, 112, icons[key], tints[key], 1, 3)}</g>'
+        if key != "finalise":
+            mark = "M-4 0l3 3 6-6" if state == "Completed" else "M-1 0h2"
+            pipe += f'<circle cx="{x + 42}" cy="138" r="10" fill="#08102e" stroke="{colour}" stroke-width="2.5" filter="url(#glow)"/>{_icon(x + 42, 138, mark, colour, 1, 2.4)}'
+        shown = f"{state}, {times[key]:.1f}s" if key in times else state
+        pipe += _text(x + 1, 175, {"extract": "Clause Extraction", "ingest": "PDF Ingestion", "human": "Human Review"}.get(key, text), 14.5, weight=700, anchor="middle")
+        pipe += _text(x + 1, 199, ("✔ " if state == "Completed" else "") + shown, 13.5, colour, anchor="middle")
+
+    # score cards
+    def ring(cx, cy, r, value, colour, width, track="#26304f"):
+        return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{track}" stroke-width="{width}"/>'
+                f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{colour}" stroke-width="{width}" pathLength="100" stroke-dasharray="{value} 100" transform="rotate(-90 {cx} {cy})" filter="url(#glow)" class="draw"/>')
+    info = lambda x, y, tip: f'<g><title>{tip}</title><circle cx="{x}" cy="{y}" r="9" fill="transparent" stroke="#c9d4ff" stroke-width="1.5"/>{_text(x, y + 4.5, "i", 13, "#c9d4ff", 700, "middle")}</g>'
+    health_ = (_card(214, 241, 507, 169, '#ff9f2e', tint='amber') + '<ellipse cx="331" cy="402" rx="108" ry="17" fill="none" stroke="#4f8cff" stroke-width="3" filter="url(#glow)"/><ellipse cx="331" cy="402" rx="80" ry="11" fill="none" stroke="#b26bff" stroke-width="2"/>'
+               '<circle cx="332" cy="329" r="86" fill="none" stroke="#3c7bff" stroke-width="3" filter="url(#glow)" opacity=".8"/>' + ring(332, 329, 68, score, tone, 14, "#2b55c8") +
+               _text(332, 328, score, 40, weight=800, anchor="middle") + _text(332, 356, "/ 100", 18, weight=700, anchor="middle") +
+               _text(455, 296, label, 30, tone, 800) + _text(456, 325, "Health score out of 100, from the AI", 14, "#e3e9ff") +
+               _text(456, 343, f"risk scores of the {n} reviewed clauses.", 14, "#e3e9ff") + info(692, 269, "100 minus 10 times the average clause risk") +
+               '<path d="M463 396C490 394 495 375 514 375S540 392 566 391S600 378 622 381S650 390 692 380V398H463Z" fill="#2f6bff" opacity=".28"/>'
+               '<path d="M463 396C490 394 495 375 514 375S540 392 566 391S600 378 622 381S650 390 692 380" fill="none" stroke="#58c8ff" stroke-width="2"/>')
+    high_ = (_card(739, 241, 226, 169, '#ffd93d', tint='gold') + ring(819, 325, 52, top * 10, "#ffd93d", 13, "#8b8f9c") + _text(819, 332, f"{top}/10", 23, "#ffe27a", 800, "middle") +
+             _text(888, 321, "Highest", 14.5, weight=700) + _text(888, 342, "clause risk", 14.5, weight=700) + info(938, 268, "The single riskiest clause"))
+    counts_ = _card(978, 241, 213, 169, '#ff4fa3', tint='pink')
+    for i, (level, icon) in enumerate((("High", "M11 1l10 18H1zM11 8v5M11 16v.5"), ("Medium", "M11 1l10 18H1zM11 8v5M11 16v.5"), ("Low", "M11 1l9 3v6c0 6-4 9-9 11-5-2-9-5-9-11V4zM7 10l3 3 5-6"))):
+        y, c = 254 + i * 49.5, LEVELS[level]
+        counts_ += (f'<g class="hit" data-level="{level}">{_card(986, y, 193, 42, c, 9, "url(#card)")}{_icon(996, y + 10, icon, c, 1.1, 2)}'
+                    f'{_text(1033, y + 27, level + " risk", 14.5, weight=700)}{_text(1166, y + 28, count[level], 21, c, 800, "end")}</g>')
+
+    def spin(cx, cy, r, colour, dash, seconds, turn=360, width=2):
+        return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{colour}" stroke-width="{width}" stroke-dasharray="{dash}" opacity=".85" pointer-events="none">'
+                f'<animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy}" to="{turn} {cx} {cy}" dur="{seconds}s" repeatCount="indefinite"/></circle>')
+    health_ += spin(332, 329, 90, "#ff7be9", "60 500", 6, width=3)
+    high_ += spin(819, 325, 63, "#ffd93d", "2 9", 12)
+
+    health_ += _hud_tag(214, 241, 507, "VITALS", "#ffb04d")
+    high_ += _hud_tag(739, 241, 226, "PEAK THREAT", "#ffd93d")
+    counts_ += _hud_tag(978, 241, 213, "THREAT MATRIX", "#ff6bb5")
+
+    # contract artwork
+    page = "M1327 262L1445 236L1412 402L1292 392Z"
+    art = ('<ellipse cx="1388" cy="408" rx="172" ry="30" fill="none" stroke="#7a4dff" stroke-width="3" filter="url(#glow)"/><ellipse cx="1388" cy="402" rx="128" ry="21" fill="#1b0f55" stroke="#c06bff" stroke-width="2"/><ellipse cx="1388" cy="398" rx="82" ry="12" fill="none" stroke="#58c8ff" stroke-width="2"/>')
+    for x, y, w_ in ((1256, 262, 54), (1221, 318, 70), (1486, 258, 48), (1500, 305, 58)):
+        art += f'<g class="float" opacity=".8"><path d="M{x} {y + 9}l{w_} -12v36l-{w_} 11z" fill="#14307a" stroke="#4fb4ff"/>' + "".join(f'<path d="M{x + 9} {y + 18 + k * 8}l{w_ - 18} -4" stroke="#9fdcff" stroke-width="2.5"/>' for k in range(3)) + "</g>"
+    art += ('<g class="float">' + "".join(f'<path d="{page}" transform="translate({d} {-d / 3})" fill="#2a1c8c" stroke="#a97bff"/>' for d in (21, 14, 7)) +
+            f'<path d="{page}" fill="url(#paper)" stroke="#cfe4ff" stroke-width="2.5" filter="url(#glow)"/>' +
+            _text(1340, 279, "CONTRACT", 15, weight=800, extra='transform="rotate(-10 1340 279)"') + _text(1338, 297, "ANALYSIS", 15, weight=800, extra='transform="rotate(-10 1338 297)"') +
+            "".join(f'<path d="M{1327 - i * 4} {318 + i * 16}l{(74, 84, 66, 76)[i]} -10" stroke="#dbe9ff" stroke-width="4" stroke-linecap="round"/>' for i in range(4)) +
+            '<circle cx="1411" cy="362" r="28" fill="#3fb6ff55" stroke="#e8f4ff" stroke-width="6" filter="url(#glow)"/><path d="M1431 383l24 26" stroke="#c9a6ff" stroke-width="11" stroke-linecap="round"/></g>')
+
+    # risk chart
+    step = min(30.7, 306.6 / n)
+    chart = _card(214, 434, 909, 399, '#39c6ff', tint='cyan') + ('<rect x="236" y="447" width="23" height="25" rx="5" fill="#3d1d8c" stroke="#c06bff" stroke-width="2"/>' + _icon(241, 454, "M2 2h9M2 7h9M2 12h6", "#fff", 1, 1.6)) + _text(274, 467, "Clause risk score (0–10)", 18, weight=800) + info(499, 461, "Click a bar to open that clause below")
+    for k in range(11):
+        x = 423 + k * 60.7
+        chart += f'<path d="M{x} 488V797" stroke="#ffffff14"/><path d="M{x} 797v5" stroke="#aab4d8"/>{_text(x, 819, k, 13, "#dbe3ff", anchor="middle")}'
+    chart += '<path d="M423 797H1030" stroke="#aab4d8" stroke-width="1.5"/>'
+    for i, c in enumerate(ordered):
+        y, colour, w_ = 488 + i * step, LEVELS[c["level"]], c["score"] * 61.1
+        label_ = f"{c['id']} {c['title']}"
+        label_ = label_ if len(label_) <= 28 else label_[:27] + "…"
+        mid, h = y + step / 2, min(19, step - 5)
+        chart += (f'<g class="hit bar" data-clause="{escape(c["title"])}"><title>{escape(c["title"])}: {c["score"]}/10. Click to open</title>'
+                  f'<rect x="214" y="{y}" width="900" height="{step}" fill="transparent"/>' + _text(404, mid + 5, label_, 13.5, anchor="end") +
+                  f'<rect x="423" y="{mid - h / 2}" width="{w_:.0f}" height="{h}" rx="4" fill="url(#b{c["level"]})" stroke="{colour}" filter="url(#glow)" class="grow"/>' +
+                  _text(423 + w_ + 13, mid + 5, f"{c['score']:.1f}", 15, weight=800) +
+                  f'<rect x="1037" y="{mid - min(11, step / 2 - 1)}" width="62" height="{min(22, step - 2)}" rx="6" fill="{colour}22" stroke="{colour}"/>' +
+                  _text(1068, mid + 4.5, c["level"], 12.5, colour, 700, "middle") + "</g>")
+
+    # insights
+    notes = [(f"{ordered[0]['title']} ({ordered[0]['id']})", f" is the riskiest clause ({top:.1f}/10).")]
+    if n > 1:
+        second = ordered[1]
+        notes.append((f"{second['title']} ({second['id']})", f" is next, {second['level'].lower()} risk ({second['score']:.1f}/10)."))
+    notes += [("", f"{count['High']} high-risk and {count['Medium']} medium-risk clauses need attention."), ("", f"Overall health score: {score}/100 ({label}).")]
+    rows = "".join(f'<div><i></i><p><b>{escape(b)}</b>{escape(t)}</p></div>' for b, t in notes)
+    insights = (_card(1148, 456, 423, 172, '#2ef2c0', tint='teal') + '<circle cx="1182" cy="480" r="12" fill="none" stroke="#4fe3ff" stroke-width="3" filter="url(#glow)"/><circle cx="1182" cy="480" r="4" fill="#4fe3ff"/>' +
+                _text(1210, 486, "Key insights", 19, weight=800) + f'<foreignObject x="1170" y="503" width="390" height="120"><div xmlns="http://www.w3.org/1999/xhtml" class="notes">{rows}</div></foreignObject>')
+
+    # quick actions
+    actions = _card(1148, 642, 423, 192, '#d45bff', tint='violet') + _icon(1172, 653, "M10 0L1 14h6l-2 10 11-15h-6z", "#c06bff", 1, 2) + _text(1208, 671, "Quick actions", 18, weight=800)
+    for i, (act, text, c, fill, icon) in enumerate((("high", f"Review high-risk ({count['High']})", "#ff4d9d", "#4a0f3f", "M3 15l1-4 9-9 3 3-9 9zM2 18h15"),
+                                                    ("template", "Compare with template", "#4f9dff", "#0b2466", "M2 2h15v15H2zM6 8h7M6 12h7"),
+                                                    ("redline", "Download report" if done else "Generate redlines", "#a76bff", "#2a0f66", "M3 15l1-4 9-9 3 3-9 9zM9 18h8"))):
+        y = 690 + i * 47.5
+        actions += (f'<g class="hit" data-act="{act}">{_card(1169, y, 383, 36, c, 9, fill)}<g transform="translate(560 0)"></g>'
+                    f'<foreignObject x="1169" y="{y}" width="383" height="36"><div xmlns="http://www.w3.org/1999/xhtml" class="qa"><svg viewBox="0 0 19 20" width="17" height="18">{_icon(0, 0, icon)}</svg>{escape(text)}</div></foreignObject></g>')
+
+    # bottom stats
+    stats = _card(214, 852, 750, 108, '#4f8cff', tint='blue')
+    for i, (value, text, c, icon, x, tip) in enumerate(((n, "Total clauses", "#58c8ff", "M16 0l16 8-16 8L0 8zM0 16l16 8 16-8M0 24l16 8 16-8", 273, "Reviewed clauses"),
+            (len(links), "Relationships", "#7fb4ff", "M14 22l12-12M12 14l-8 8a8 8 0 0011 11l8-8M28 22l8-8A8 8 0 0025 3l-8 8", 460, "Cross-references and shared topics"),
+            (len(_topics(clauses)), "Clusters", "#b06bff", "M11 6a6 6 0 1012 0 6 6 0 10-12 0M1 27a5 5 0 1010 0 5 5 0 10-10 0M23 27a5 5 0 1010 0 5 5 0 10-10 0M14 11L8 23M20 11l6 12M11 27h12", 645, "Clause topic groups"),
+            (conflicts, "Conflicts", "#ff4d6d", "M18 1l17 31H1zM18 12v9M18 26v1", 827, "Found by the AI check in Constellation" if ai_ran else "Not checked yet. Click to run the AI check in Constellation"))):
+        stats += (f'<g class="hit" data-act="sky"><title>{tip}</title><rect x="{x - 8}" y="862" width="150" height="86" fill="transparent"/><g filter="url(#glow)">{_icon(x, 873, icon, c, 1, 3)}</g>'
+                  f'{_text(x + 54, 899, value, 26, c if text == "Conflicts" else "#fff", 800)}{_text(x + 40, 937, text, 15, "#e3e9ff", anchor="middle")}</g>')
+    for x in (408, 593, 773):
+        stats += f'<path d="M{x} 876v62" stroke="#ffffff22"/>'
+    past = (runs or [score])[-8:]
+    lo, hi = min(past), max(past)
+    pts = [(1032 + i * 307 / max(len(past) - 1, 1), 915 if hi == lo else 930 - 44 * (v - lo) / (hi - lo)) for i, v in enumerate(past)]
+    if len(pts) == 1:
+        pts = [(1032, pts[0][1]), (1339, pts[0][1])]
+    path = "M" + "L".join(f"{x:.0f} {y:.0f}" for x, y in pts)
+    change = past[-1] - past[-2] if len(past) > 1 else 0
+    trend = (_card(981, 852, 590, 108, '#ff6be8', tint='pink') + _text(1024, 881, "Risk trend", 15, weight=800) + f'<path d="{path}L1339 948H1032Z" fill="#8b2cff" opacity=".2"/><path d="{path}" fill="none" stroke="#c46bff" stroke-width="3" filter="url(#glow)"/>' +
+             "".join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="4" fill="#f0d8ff"><title>Health {v}</title></circle>' for (x, y), v in zip(pts, past)) +
+             '<path d="M1376 872v68" stroke="#ffffff22"/>' + _text(1453, 909, score, 37, "#ffd24d", 800, "middle") + _text(1505, 906, "↑" if change > 0 else "↓" if change < 0 else "→", 32, anchor="middle") +
+             _text(1470, 938, "Current score", 15, "#e3e9ff", anchor="middle"))
+
+    chart += _hud_tag(214, 434, 909, "RISK SCANNER // ONLINE", "#4fd2ff")
+    insights += _hud_tag(1148, 456, 423, "AI INTEL", "#2ef2c0")
+    actions += _hud_tag(1148, 642, 423, "COMMAND DECK", "#e07bff")
+    stats += _hud_tag(214, 852, 750, "TELEMETRY", "#7fb0ff")
+    trend += _hud_tag(981, 852, 590, "SIGNAL TRACE", "#ff8cee")
+
+    defs = ('<svg width="0" height="0" style="position:absolute"><defs>'
+            '<linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#111a4d"/><stop offset="1" stop-color="#090b2a"/></linearGradient>'
+            '<linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5fd0ff"/><stop offset=".5" stop-color="#3a55e0"/><stop offset="1" stop-color="#7a2fd0"/></linearGradient>'
+            '<linearGradient id="rib" gradientUnits="userSpaceOnUse" x1="200" y1="0" x2="1580" y2="0"><stop stop-color="#19d3ff"/><stop offset=".45" stop-color="#7a4dff"/><stop offset="1" stop-color="#e14bd8"/></linearGradient>'
+            '<linearGradient id="line" gradientUnits="userSpaceOnUse" x1="250" y1="0" x2="1462" y2="0"><stop stop-color="#2ef2a0"/><stop offset=".25" stop-color="#22e6ff"/><stop offset=".5" stop-color="#6d8bff"/><stop offset=".7" stop-color="#d45bff"/><stop offset=".85" stop-color="#ff5ca8"/><stop offset="1" stop-color="#5a5f8a"/></linearGradient>'
+            + "".join(f'<linearGradient id="b{k}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient>'
+                      for k, a, b in (("High", "#ff7aa8", "#e8265c"), ("Medium", "#ffd25a", "#f28c00"), ("Low", "#6dffb0", "#12c977"))) +
+            "".join(f'<linearGradient id="t{k}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="{v}"/><stop offset=".6" stop-color="#0b0d33"/><stop offset="1" stop-color="{v}"/></linearGradient>' for k, v in TINT_STOPS.items()) +
+            '<linearGradient id="holoText" gradientUnits="userSpaceOnUse" x1="290" x2="530" y1="0" y2="0" spreadMethod="reflect"><stop stop-color="#fff"/><stop offset=".5" stop-color="#7ff0ff"/><stop offset="1" stop-color="#e29bff"/>'
+            '<animate attributeName="x1" values="290;770" dur="4s" repeatCount="indefinite"/><animate attributeName="x2" values="530;1010" dur="4s" repeatCount="indefinite"/></linearGradient>'
+            '<linearGradient id="shine"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".75" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></linearGradient>'
+            '<linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#4fb4ff" stop-opacity=".55"/><stop offset="1" stop-color="#4fb4ff" stop-opacity="0"/></linearGradient>'
+            '<filter id="glow" filterUnits="userSpaceOnUse" x="150" y="-40" width="1500" height="1060"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+            '<filter id="edge" filterUnits="userSpaceOnUse" x="150" y="-40" width="1500" height="1060"><feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#6a4dff" flood-opacity=".55"/></filter>'
+            '</defs></svg>')
+    css = """<style>*{box-sizing:border-box}body{margin:0;background:transparent;color:#fff;font-family:'Source Sans 3','Source Sans Pro','Nunito Sans',system-ui,sans-serif}
+.d{position:relative;width:100%;aspect-ratio:1391/966}.pn{position:absolute}.pn>svg{width:100%;height:100%;display:block;overflow:visible}
+.hit{cursor:pointer}.hit:hover{filter:brightness(1.35)}#pick{position:absolute;left:66.14%;top:2.8%;width:22.7%;height:4.66%;opacity:0;cursor:pointer;font-size:15px}#pick option{color:#000}
+.notes div{display:flex;gap:11px;align-items:flex-start;margin-bottom:9px;font-size:13.5px;line-height:1.3}.notes i{width:9px;height:9px;flex:none;margin-top:4px;border-radius:50%;background:#2ef2c0;box-shadow:0 0 8px #2ef2c0}.notes p{margin:0;color:#e3e9ff}.notes b{color:#fff}
+.qa{height:36px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14.5px;font-weight:800}
+.pulse{animation:p 1.6s ease-in-out infinite alternate}@keyframes p{to{opacity:.15}}.float{animation:fl 3.5s ease-in-out infinite alternate}@keyframes fl{to{transform:translateY(-6px)}}
+.grow{transform-box:fill-box;transform-origin:left;animation:g 1s ease-out}@keyframes g{from{transform:scaleX(0)}}
+#toast{position:fixed;right:12px;top:80px;background:#1a1460;border:1px solid #8b5cff;border-radius:10px;padding:8px 14px;font-size:14px;display:none}
+@media(max-width:700px){.d{aspect-ratio:auto;display:flex;flex-direction:column;gap:10px}.pn{position:static;width:100%!important;height:auto!important;order:5}.pn>svg{height:auto}
+.hd{order:0;margin-top:34px}.tb{order:1}.pipe{overflow-x:auto;order:2}.pipe>svg{width:820px}.hl{order:3}.hi{width:62%!important}.cn{order:4;width:62%!important}.art,.rb{display:none}.ch{overflow-x:auto}.ch>svg{width:620px}.st{overflow-x:auto}.st>svg{width:560px}#pick{position:static;width:100%;height:36px;opacity:1;background:#0b1240;color:#fff;border:1px solid #5d7cff;border-radius:10px;order:1}.tb{display:none}}
+.comet{stroke-dasharray:90 910;animation:comet 5s linear infinite;pointer-events:none;filter:drop-shadow(0 0 4px #9fe8ff)}@keyframes comet{to{stroke-dashoffset:-1000}}
+#net{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hd text[font-size="34"]{fill:url(#holoText);filter:drop-shadow(0 0 8px #7a5cff)}
+.corner{animation:blink 2.2s ease-in-out infinite alternate}@keyframes blink{to{opacity:.35}}
+.d::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(30% 22% at 18% 34%,#ff8a2b2e,transparent),radial-gradient(28% 30% at 42% 66%,#19c8ff30,transparent),radial-gradient(26% 24% at 88% 28%,#ff3fd036,transparent),radial-gradient(24% 20% at 86% 78%,#21f0b026,transparent);animation:aurora 7s ease-in-out infinite alternate}@keyframes aurora{to{filter:hue-rotate(45deg)}}
+.hit{transition:filter .2s}.qa{letter-spacing:.3px}.hit:active{opacity:.7}
+@media(max-width:700px){#net{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>"""
+    options = "".join(f'<option value="{i}"{" selected" if t == current else ""}>{escape(str(label_))}</option>' for i, (t, label_) in enumerate(reviews_))
+    body = (_panel("rb", 195, 0, 1391, 120, ribbons) + _panel("hd", 205, 0, 600, 104, head_) + _panel("tb", 1105, 20, 481, 58, bar) +
+            _panel("pipe", 205, 104, 1381, 118, pipe) + _panel("hl", 210, 236, 515, 190, health_) + _panel("hi", 735, 236, 234, 180, high_) +
+            _panel("cn", 974, 236, 221, 180, counts_) + _panel("art", 1205, 228, 381, 218, art) + _panel("ch", 208, 428, 921, 411, chart) +
+            _panel("ki", 1142, 450, 435, 184, insights) + _panel("qk", 1142, 636, 435, 204, actions) + _panel("st", 208, 846, 762, 120, stats) + _panel("tr", 975, 846, 602, 120, trend))
+    pdf = report or draft_redline(name, tuple((c["title"], c["level"], c["score"], c["text"], c["counter_clause"]) for c in ordered))
+    summary = "Clause,Level,Score\n" + "".join(f'"{c["id"]} {c["title"].replace(chr(34), chr(39))}",{c["level"]},{c["score"]}\n' for c in ordered)
+    files = {"dl": ["data:text/csv;charset=utf-8;base64," + base64.b64encode(summary.encode("utf-8-sig")).decode(), "clause_risk.csv"],
+             "redline": ["data:application/pdf;base64," + base64.b64encode(pdf).decode(), "contraduo_review.pdf" if done else "contraduo_draft_redline.pdf"]}
+    script = f"<script>const F={js(files)};" + """const P=()=>parent.document;
+const press=k=>P().querySelector('.st-key-'+k+' button')?.click();
+const toast=t=>{const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)};
+const save=k=>{const a=document.createElement('a');[a.href,a.download]=F[k];document.body.append(a);a.click();a.remove()};
+function open_(match){const s=[...P().querySelectorAll('.st-key-cr_below [data-testid="stExpander"] summary')].filter(x=>match(x.textContent));
+s.forEach(x=>{if(!x.parentElement.open)x.click()});s[0]?.scrollIntoView({behavior:'smooth',block:'start'});if(!s.length)toast('No matching clause.')}
+document.querySelectorAll('.hit').forEach(e=>e.onclick=()=>{const a=e.dataset.act;
+if(e.dataset.clause)return open_(t=>t.trim().endsWith(e.dataset.clause));
+if(e.dataset.level)return open_(t=>t.includes(e.dataset.level+' '));
+if(a=='high')return open_(t=>t.includes('High '));if(a=='template')return press('cr_template');if(a=='sky')return press('cr_sky');
+if(a=='dl'||a=='redline')return save(a);
+if(a=='share'){const url=parent.location.href;(parent.navigator.clipboard?.writeText(url)||Promise.reject()).then(()=>toast('Link copied. It opens for your account only.'),()=>toast('Copy the link from the address bar.'));return}
+if(a=='full'){const d=P();d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen().catch(()=>toast('Press F11 for full screen.'))}});
+document.getElementById('pick').onchange=e=>press('cr_pick'+e.target.value);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,D=document.querySelector('.d'),NS='http://www.w3.org/2000/svg';
+if(still)document.querySelectorAll('svg').forEach(x=>x.pauseAnimations&&x.pauseAnimations());else{
+// a comet of light circling every card
+document.querySelectorAll('rect[filter="url(#edge)"]').forEach((r,i)=>{const c=r.cloneNode();c.removeAttribute('filter');c.setAttribute('fill','none');
+c.setAttribute('stroke',['#4fe3ff','#ff7be9','#b9a3ff'][i%3]);c.setAttribute('stroke-width','2.6');c.setAttribute('pathLength','1000');c.setAttribute('class','comet');c.style.animationDelay=(-i*.7)+'s';r.after(c)});
+// drifting particles with links between close ones, plus a scan line
+const cv=document.createElement('canvas');cv.id='net';D.prepend(cv);const g=cv.getContext('2d'); // behind the cards
+
+const pts=Array.from({length:60},()=>[Math.random(),Math.random(),(Math.random()-.5)*.0005,-.0002-Math.random()*.0006]);
+(function draw(){const w=cv.clientWidth,h=cv.clientHeight;if(w){if(cv.width!=w){cv.width=w;cv.height=h}g.clearRect(0,0,w,h);
+pts.forEach((p,i)=>{p[0]=(p[0]+p[2]+1)%1;p[1]=(p[1]+p[3]+1)%1;const x=p[0]*w,y=p[1]*h;g.fillStyle=i%3?'#7fe9ff':'#d79bff';g.globalAlpha=.7;g.beginPath();g.arc(x,y,1.1+i%3*.6,0,7);g.fill();
+for(let j=i+1;j<pts.length;j++){const X=pts[j][0]*w,Y=pts[j][1]*h,d=Math.hypot(X-x,Y-y);if(d<95){g.globalAlpha=.25*(1-d/95);g.strokeStyle='#8fb8ff';g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}}})}requestAnimationFrame(draw)})();
+// scores count up from zero
+document.querySelectorAll('.hl text,.st text,.tr text,.cn text').forEach(t=>{const v=t.textContent,n=+v;if(!/^[0-9]+$/.test(v)||+t.getAttribute('font-size')<21)return;const t0=performance.now();
+(function step(now){const k=Math.min(1,(now-t0)/1400);t.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)})(t0)})}
+const fit=()=>{const h=D.offsetHeight;if(h){const H=(h+10)+'px';frameElement.style.height=H;const w=frameElement.closest('[data-testid="stElementContainer"]');if(w){w.style.height='auto';w.style.flexBasis='auto';frameElement.parentElement.style.height=H}}};new ResizeObserver(fit).observe(document.querySelector('.d'));fit()</script>"""
+    ui.html(cosmos_css() + DASH_PAGE)
+    if st.session_state.get("nav") == "Clause review":  # deeper violet backdrop, on this page only
+        ui.html(DASH_BACKDROP)
+        ui.html(_scenery())
+    components.html(css + defs + f'<div class="d">{body}<select id="pick" aria-label="Contract">{options}</select></div><div id="toast"></div>' + script, height=880, scrolling=False)
+    with st.container(key="cr_hidden"):  # the drawing presses these, so navigation stays inside Streamlit
+        st.button("template", key="cr_template", on_click=ui.go, args=("Compliance",))
+        st.button("sky", key="cr_sky", on_click=ui.go, args=("Constellation",))
+        for i, (t, _) in enumerate(reviews_):
+            st.button(str(i), key=f"cr_pick{i}", on_click=ui.open_review, args=(t,))
