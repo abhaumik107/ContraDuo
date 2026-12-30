@@ -202,7 +202,7 @@ def cosmos_css():
             f'{a} [data-testid="stMain"] [data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"]>style:only-child){{position:absolute}}'
             f'{a} [data-testid="stMain"] .block-container{{padding-top:0!important}}{a} [data-testid="stTabs"] [data-baseweb="tab-border"]{{display:none}}{a} [data-testid="stTabs"] [role="tabpanel"]{{padding-top:0!important}}'
             f'{a} .st-key-askbox{{background:#080d2b;border:1.5px solid #8b5cff;border-radius:16px;padding:12px;box-shadow:0 0 16px #8b5cff66}}{a} .st-key-askbox [data-testid="stForm"]{{border:0!important;box-shadow:none!important;padding:0}}'
-            f'@media(max-width:700px){{{a} [data-testid="stMain"] .block-container{{padding-top:3.6rem!important;padding-left:.6rem!important;padding-right:.6rem!important;overflow-x:hidden!important}}}}'
+            f'@media(max-width:700px){{{a} [data-testid="stMain"] .block-container{{padding-top:2.1rem!important;padding-left:.6rem!important;padding-right:.6rem!important;overflow-x:hidden!important}}}}'
             f'@media(prefers-reduced-motion:reduce){{{a}::before,{a}::after{{animation:none!important}}}}</style>')
 
 # inside the iframes: no grid or fill, so the page backdrop shows through; glassy panels
@@ -228,7 +228,7 @@ h4{margin-bottom:6px}.ttl{margin-bottom:6px}.ttl h2{font-size:28px}.ic{width:42p
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#4a5bb8;border-radius:8px}
 @media(max-width:700px){
   /* Clear floating hamburger button */
-  .ttl{padding-top:34px;flex-wrap:wrap;align-items:flex-start}
+  .ttl{padding-top:8px;flex-wrap:wrap;align-items:flex-start}
   .ttl h2{font-size:22px}
   .ttl em{display:none}
   .g.b3{grid-template-columns:1fr}
@@ -249,6 +249,26 @@ h4{margin-bottom:6px}.ttl{margin-bottom:6px}.ttl h2{font-size:28px}.ic{width:42p
   table{display:block;width:100%;overflow-x:auto;white-space:nowrap}
   /* Remove vertical gap inside Hybrid RAG diagram on phone */
   .hero svg{max-height:none!important}
+  /* Wrap donut + legend rows and Cluster view chips */
+  div[style*="display:flex;gap:12px;align-items:center"],
+  div[style*="display:flex;gap:6px"]{
+    flex-wrap:wrap!important;
+    justify-content:center!important;
+  }
+  /* Let What-if cards wrap into a 2x2 grid */
+  div[style*="flex:1;text-align:center"]{
+    flex:1 1 44%!important;
+    min-width:110px!important;
+  }
+  /* Scale down Graph insights numbers on phone */
+  .g.t .big{
+    font-size:22px!important;
+  }
+  /* Allow Run comparison bars to scroll gently if crowded */
+  div[style*="align-items:flex-end;min-height:160px"]{
+    overflow-x:auto!important;
+    gap:8px!important;
+  }
 }</style>"""
 
 # finishing layer: orbiting edge light, glowing streams and drawn neon icons instead of emoji
@@ -476,7 +496,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background:li
 </style>"""
 # the frame grows to fit its content, so stacked phone layouts are not cut off
 # shrink on desktop so a whole page fits the window; phones stack and scroll
-FIT = """<script>const fit=()=>{try{const b=document.body;b.style.zoom=1;const h=b.offsetHeight;if(!h)return;
+FIT = """<script>const _top=()=>{try{parent.document.querySelector('[data-testid="stMain"]')?.scrollTo({top:0,behavior:'instant'});parent.window.scrollTo({top:0,behavior:'instant'})}catch(e){}};_top();const fit=()=>{try{const b=document.body;b.style.zoom=1;const h=b.offsetHeight;if(!h)return;
 const z=parent.innerWidth>700?b.querySelector('.nofit')?1:Math.max(.72,Math.min(1,(parent.innerHeight-frameElement.getBoundingClientRect().top-12)/(h+16))):1;b.style.zoom=z;frameElement.style.height=Math.ceil((h+16)*z)+'px'}catch(e){}};
 addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,300)</script>"""
 
@@ -902,6 +922,35 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
         pipe += _text(x, 187, {"extract": "Clause Extraction", "ingest": "PDF Ingestion", "human": "Human Review"}.get(key, text), 17, "#fff", 800, "middle")
         pipe += _text(x, 210, shown, 14.5, colour if state != "Pending" else "#c3cbf0", 700, "middle")
 
+    # Mobile-only 2-row gamified pipeline (snake path: Row 1 left->right, curve down, Row 2 right->left)
+    stage_items = list(ui.STAGES.items())
+    m_pos = [(66, 62), (178, 62), (290, 62), (402, 62), (346, 174), (234, 174), (122, 174)]
+    pipe_mob = (
+        '<rect x="6" y="6" width="456" height="236" rx="20" fill="#050a22" stroke="url(#line)" stroke-width="2.5"/>'
+        '<path d="M66 62 H402 C446 62 446 174 402 174 H122" fill="none" stroke="#2a3160" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
+    )
+    for k, ((mx, my), (key, text)) in enumerate(zip(m_pos, stage_items)):
+        state = status.get(key, "Pending")
+        colour = {"Completed": "#2ef2a0", "Running": "#38e8ff", "Failed": "#ff4d79"}.get(state, "#7f89b8")
+        if k and state != "Pending":
+            px, py = m_pos[k - 1]
+            if k == 4:
+                pipe_mob += f'<path d="M{px} {py} C446 {py} 446 {my} 402 {my} H{mx}" fill="none" stroke="{colour}" stroke-width="7" stroke-linecap="round"/>'
+            else:
+                pipe_mob += f'<path d="M{px} {py} L{mx} {my}" stroke="{colour}" stroke-width="7" stroke-linecap="round"/>'
+        if state == "Running":
+            pipe_mob += f'<circle cx="{mx}" cy="{my}" r="28" fill="none" stroke="{colour}" stroke-width="2.5" class="pulse"/>'
+        ring_ = "#8a93c4" if state == "Pending" else colour
+        pipe_mob += (f'<circle cx="{mx}" cy="{my}" r="21" fill="#111a48" stroke="{ring_}" stroke-width="3"/>'
+                     + _icon(mx - 10, my - 10, icons[key], "#fff" if state != "Pending" else "#aab4e0", .56, 3.6))
+        if state in ("Completed", "Failed"):
+            mark = "M-3.5 0l2.5 2.5 5-5" if state == "Completed" else "M-2.5 -2.5l5 5M2.5 -2.5l-5 5"
+            pipe_mob += f'<circle cx="{mx + 18}" cy="{my + 15}" r="7.5" fill="{colour}" stroke="#050a22" stroke-width="1.8"/>{_icon(mx + 18, my + 15, mark, "#04130c", .95, 2.6)}'
+        lbl = {"extract": "Extraction", "ingest": "Ingestion", "human": "Human", "research": "Hybrid RAG", "negotiate": "Negotiation", "critic": "Critic", "finalise": "Finalise"}.get(key, text)
+        shown = f"{times[key]:.1f}s" if key in times else state
+        pipe_mob += _text(mx, my + 37, lbl, 12.5, "#fff", 800, "middle")
+        pipe_mob += _text(mx, my + 52, shown, 10.5, colour if state != "Pending" else "#c3cbf0", 700, "middle")
+
     # score cards
     def ring(cx, cy, r, value, colour, width, track="#26304f"):
         return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{track}" stroke-width="{width}"/>'
@@ -1025,7 +1074,7 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
             '<filter id="edge" filterUnits="userSpaceOnUse" x="150" y="-40" width="1500" height="1060"><feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#6a4dff" flood-opacity=".55"/></filter>'
             '</defs></svg>')
     css = """<style>*{box-sizing:border-box}body{margin:0;background:transparent;color:#fff;font-family:'Segoe UI',Roboto,'Source Sans 3','Source Sans Pro',system-ui,sans-serif}
-.d{position:relative;width:100%;aspect-ratio:1391/966}.pn{position:absolute}.pn>svg{width:100%;height:100%;display:block;overflow:visible}
+.d{position:relative;width:100%;aspect-ratio:1391/966}.pn{position:absolute}.pn>svg{width:100%;height:100%;display:block;overflow:visible}.pipe-mob{display:none}
 .hit{cursor:pointer}.hit:hover{filter:brightness(1.35)}#pick{position:absolute;left:66.14%;top:2.8%;width:22.7%;height:4.66%;opacity:0;cursor:pointer;font-size:15px}#pick option{color:#000}
 .notes div{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px;font-size:14.5px;font-weight:600;line-height:1.25}.notes i{width:9px;height:9px;flex:none;margin-top:4px;border-radius:50%;background:#2ef2c0;box-shadow:0 0 8px #2ef2c0}.notes p{margin:0;color:#e3e9ff}.notes b{color:#fff}
 .qa{height:36px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:800}
@@ -1036,10 +1085,9 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
   .d{aspect-ratio:auto;display:flex;flex-direction:column;gap:10px}
   .pn{position:static;width:100%!important;height:auto!important;order:5}
   .pn>svg{height:auto}
-  .hd{order:0;margin-top:46px}
+  .hd{order:0;margin-top:20px}
   .tb{display:none}
-  .pipe{overflow-x:auto;order:2;-webkit-overflow-scrolling:touch}
-  .pipe>svg{width:820px}
+  .pipe-desk{display:none!important}.pipe-mob{display:block!important;order:2;overflow:visible!important}.pipe-mob>svg{width:100%!important;height:auto!important}
   .hl{order:3}
   .hi{order:4;width:100%!important}
   .cn{order:4;width:100%!important}
@@ -1048,6 +1096,8 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
   .ch>svg{width:620px}
   .st{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .st>svg{width:560px}
+  .tr{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tr>svg{width:520px}
   #pick{position:static;width:100%;height:40px;opacity:1;background:#0b1240;color:#fff;border:1px solid #5d7cff;border-radius:10px;order:1;padding:0 10px}
 }
 .comet{stroke-dasharray:90 910;animation:comet 5s linear infinite;pointer-events:none;filter:drop-shadow(0 0 4px #9fe8ff)}@keyframes comet{to{stroke-dashoffset:-1000}}
@@ -1060,7 +1110,7 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>"""
     options = "".join(f'<option value="{i}"{" selected" if t == current else ""}>{escape(str(label_))}</option>' for i, (t, label_) in enumerate(reviews_))
     body = (_panel("rb", 195, 0, 1391, 120, ribbons) + _panel("hd", 205, 0, 600, 104, head_) + _panel("tb", 1105, 20, 481, 58, bar) +
-            _panel("pipe", 205, 104, 1381, 118, pipe) + _panel("hl", 210, 236, 515, 190, health_) + _panel("hi", 735, 236, 234, 180, high_) +
+            _panel("pipe pipe-desk", 205, 104, 1381, 118, pipe) + _panel("pipe pipe-mob", 0, 0, 468, 248, pipe_mob) + _panel("hl", 210, 236, 515, 190, health_) + _panel("hi", 735, 236, 234, 180, high_) +
             _panel("cn", 974, 236, 221, 180, counts_) + _panel("art", 1205, 228, 381, 218, art) + _panel("ch", 208, 428, 921, 411, chart) +
             _panel("ki", 1142, 450, 435, 184, insights) + _panel("qk", 1142, 636, 435, 204, actions) + _panel("st", 208, 846, 762, 120, stats) + _panel("tr", 975, 846, 602, 120, trend))
     pdf = report or draft_redline(name, tuple((c["title"], c["level"], c["score"], c["text"], c["counter_clause"]) for c in ordered))
@@ -1096,7 +1146,7 @@ for(let j=i+1;j<pts.length;j++){const X=pts[j][0]*w,Y=pts[j][1]*h,d=Math.hypot(X
 // scores count up from zero
 document.querySelectorAll('.hl text,.st text,.tr text,.cn text').forEach(t=>{const v=t.textContent,n=+v;if(!/^[0-9]+$/.test(v)||+t.getAttribute('font-size')<21)return;const t0=performance.now();
 (function step(now){const k=Math.min(1,(now-t0)/1400);t.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)})(t0)})}
-const fit=()=>{const h=D.offsetHeight;if(h){const H=(h+10)+'px';frameElement.style.height=H;const w=frameElement.closest('[data-testid="stElementContainer"]');if(w){w.style.height='auto';w.style.flexBasis='auto';frameElement.parentElement.style.height=H}}};new ResizeObserver(fit).observe(document.querySelector('.d'));fit()</script>"""
+try{parent.document.querySelector('[data-testid="stMain"]')?.scrollTo({top:0,behavior:'instant'});parent.window.scrollTo({top:0,behavior:'instant'})}catch(e){}const fit=()=>{const h=D.offsetHeight;if(h){const H=(h+10)+'px';frameElement.style.height=H;const w=frameElement.closest('[data-testid="stElementContainer"]');if(w){w.style.height='auto';w.style.flexBasis='auto';frameElement.parentElement.style.height=H}}};new ResizeObserver(fit).observe(document.querySelector('.d'));fit()</script>"""
     ui.html(cosmos_css() + DASH_PAGE)
     if st.session_state.get("nav") == "Clause review":  # deeper violet backdrop, on this page only
         ui.html(DASH_BACKDROP)
