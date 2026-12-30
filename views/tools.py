@@ -237,11 +237,11 @@ h4{margin-bottom:6px}.ttl{margin-bottom:6px}.ttl h2{font-size:28px}.ic{width:42p
   .bt span{display:none}
   .bt button{padding:5px 10px;font-size:13px}
   .bt.lg small{width:100%;margin-top:4px;line-height:1.35}
-  /* Prevent KPI cards (e.g. Rs. 4,200,000) from clipping */
+  /* Prevent KPI cards (e.g. Rs. 4,200,000 or Rs. 600,000) from clipping */
   .kp{gap:8px;min-width:0}
-  .kp .ic{width:36px;height:36px;font-size:16px}
+  .kp .ic{width:34px;height:34px;font-size:16px}
   .kp>div{min-width:0}
-  .big{font-size:clamp(14px,4.5vw,18px)!important;overflow-wrap:anywhere}
+  .big{font-size:clamp(13px,4.1vw,17px)!important;overflow-wrap:anywhere;line-height:1.15}
   /* Prevent Scenario simulator & Clause details clipping */
   .row,.r{min-width:0;overflow-wrap:anywhere}
   .tag{float:none;display:inline-block;margin-bottom:6px}
@@ -465,7 +465,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background:li
 @media(max-width:700px){
   .k{grid-template-columns:1fr 1fr}
   .m,.t{grid-template-columns:1fr}
-  .big{font-size:clamp(14px,4.5vw,18px)}
+  .big{font-size:clamp(13px,4.1vw,17px)}
   .tl{-webkit-overflow-scrolling:touch;padding-bottom:6px}
   .tl>div{flex:0 0 112px}
 }
