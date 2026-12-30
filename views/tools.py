@@ -16,7 +16,7 @@ from views import legal_compliance
 
 from html import escape
 
-BUILD = "scifi-3"  # shown in the sidebar, so you can tell which copy is live
+BUILD = "scifi-4"  # shown in the sidebar, so you can tell which copy is live
 DECK_CSS = """<style>
 .deck{display:grid;gap:.7rem;margin:.4rem 0 .8rem;min-width:0}
 .deck h3{margin:0;padding:0;font-size:clamp(1.5rem,4vw,2.1rem);width:fit-content;background:linear-gradient(90deg,#ff9933,#ffc078 30%,#fff 55%,#a8f0b8);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -64,13 +64,17 @@ def ask(user):
         st.info("Upload a contract and run a review first.")
         return
     doc = st.selectbox("Contract", list(mine), format_func=mine.get, key="ask_doc")
-    rag_scene(store.chat(user, doc), store.sections(user, doc))
-    with st.form("ask", clear_on_submit=True):
-        question = st.text_input("Ask anything about this contract")
-        sent = st.form_submit_button("Ask", type="primary")
-    for i, (col, q) in enumerate(zip(st.columns(3), ("What are the termination conditions?", "List payment obligations", "Is there an indemnity clause?"))):
-        if col.button(q, key=f"try{i}", width="stretch"):
-            question, sent = q, True
+    asked = {}
+    def ask_box():
+        with st.container(key="askbox"):
+            with st.form("ask", clear_on_submit=True):
+                asked["q"] = st.text_input("Ask anything about this contract")
+                asked["sent"] = st.form_submit_button("Ask", type="primary")
+            for i, (col, q) in enumerate(zip(st.columns(3), ("What are the termination conditions?", "List payment obligations", "Is there an indemnity clause?"))):
+                if col.button(q, key=f"try{i}", width="stretch"):
+                    asked.update(q=q, sent=True)
+    rag_scene(store.chat(user, doc), store.sections(user, doc), ask_box)
+    question, sent = asked["q"], asked["sent"]
     if sent and question.strip():
         try:
             with ui.working("Searching your contract…"), st.spinner("Searching your contract…"):
@@ -195,6 +199,9 @@ def cosmos_css():
             f'{a} .deck.head h3{{font-size:34px!important}}{a} .deck.head p{{font-size:16px!important;color:#d3ddf5!important}}'
             f'{a} .deck .box,{a} .deck .node,{a} .deck.tiles .box,{a} .deck .tiles>div,{a} .deck .line>div,{a} [data-testid="stAlertContainer"],{a} [data-testid="stExpander"],{a} [data-testid="stForm"],{a} [data-baseweb="select"]>div,{a} [data-baseweb="input"],{a} [data-testid="stChatMessage"]{{background:#080d2b!important;border-color:#5668e0!important;box-shadow:0 0 12px #4f6dff40!important}}'
             f'{a} [data-testid="stMain"] .block-container{{padding-top:1rem!important;padding-bottom:.5rem!important}}'
+            f'{a} [data-testid="stMain"] [data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"]>style:only-child){{position:absolute}}'
+            f'{a} [data-testid="stMain"] .block-container{{padding-top:0!important}}{a} [data-testid="stTabs"] [data-baseweb="tab-border"]{{display:none}}{a} [data-testid="stTabs"] [role="tabpanel"]{{padding-top:0!important}}'
+            f'{a} .st-key-askbox{{background:#080d2b;border:1.5px solid #8b5cff;border-radius:16px;padding:12px;box-shadow:0 0 16px #8b5cff66}}{a} .st-key-askbox [data-testid="stForm"]{{border:0!important;box-shadow:none!important;padding:0}}'
             f'@media(prefers-reduced-motion:reduce){{{a}::before,{a}::after{{animation:none!important}}}}</style>')
 
 # inside the iframes: no grid or fill, so the page backdrop shows through; glassy panels
@@ -215,7 +222,7 @@ body{font-size:16px;-webkit-font-smoothing:antialiased;color:#fff}
 .pulse{animation:none!important;filter:none!important}
 .g{gap:10px;margin-bottom:10px}.p{padding:11px 14px;background:#070c28;border-color:var(--c,#4f8cff);box-shadow:0 0 12px color-mix(in srgb,var(--c,#4f8cff) 55%,transparent),inset 0 0 18px color-mix(in srgb,var(--c,#4f8cff) 16%,transparent)}
 h4{margin-bottom:6px}.ttl{margin-bottom:6px}.ttl h2{font-size:28px}.ic{width:42px;height:42px;font-size:20px}.donut{width:108px;height:108px;font-size:15px}.row,.r{padding:3px 2px}.sc{max-height:150px}
-.g.s{grid-template-columns:3fr 1fr}.dim{opacity:.8}.bar{margin:1px 0 4px}.g.b4 .p .p{padding:8px 4px;font-size:13px;min-width:0}.g.b4{grid-template-columns:1fr 1.2fr 1fr 1.2fr}.heat{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.heat i{height:24px;border-radius:5px;background:var(--c);box-shadow:0 0 8px var(--c)}
+.g.s{grid-template-columns:3fr 1fr}.dim{opacity:.55}.off{opacity:.1;pointer-events:none}#net{cursor:grab;touch-action:pan-y;user-select:none}.n{transition:opacity .3s,filter .2s}.n:hover{filter:brightness(1.35) drop-shadow(0 0 12px currentColor)}.heat i{cursor:pointer;transition:transform .2s}.heat i:hover{transform:scale(1.15)}.heat i.sel{outline:3px solid #fff}.lg{align-items:center;margin-top:6px}.lg button{color:var(--t);opacity:.4}.lg button.on{opacity:1;background:#0b1545;box-shadow:0 0 8px var(--t)}.ch{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:12px;background:#0d1650}.bar{margin:1px 0 4px}.g.b4 .p .p{padding:8px 4px;font-size:13px;min-width:0}.g.b4{grid-template-columns:1fr 1.2fr 1fr 1.2fr}.heat{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.heat i{height:24px;border-radius:5px;background:var(--c);box-shadow:0 0 8px var(--c)}
 @media(max-width:900px){.g.s,.g.b4{grid-template-columns:1fr}}svg text{text-rendering:geometricPrecision}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#4a5bb8;border-radius:8px}
 @media(max-width:700px){.g.b3{grid-template-columns:1fr}.ttl h2{font-size:22px}.ttl em{display:none}}</style>"""
@@ -296,7 +303,7 @@ def document3d(x, y, label=""):
 # the artwork leans toward the pointer; all motion stops for people who ask for less
 TILT = """<script>const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 if(still)document.querySelectorAll('svg').forEach(s=>s.pauseAnimations());
-else document.querySelectorAll('.hero svg').forEach(s=>{const h=s.parentElement;s.style.transition='transform .25s ease-out';
+else document.querySelectorAll('.hero svg:not(#net)').forEach(s=>{const h=s.parentElement;s.style.transition='transform .25s ease-out';
 h.addEventListener('pointermove',e=>{if(e.pointerType!='mouse')return;const r=h.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
 s.style.transform=`perspective(900px) rotateY(${x*10}deg) rotateX(${-y*8}deg)`});
 h.addEventListener('pointerleave',()=>s.style.transform='')})</script>"""
@@ -433,7 +440,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background:li
 # the frame grows to fit its content, so stacked phone layouts are not cut off
 # shrink on desktop so a whole page fits the window; phones stack and scroll
 FIT = """<script>const fit=()=>{try{const b=document.body;b.style.zoom=1;const h=b.offsetHeight;if(!h)return;
-const z=parent.innerWidth>700?Math.max(.72,Math.min(1,(parent.innerHeight-frameElement.getBoundingClientRect().top-12)/(h+16))):1;b.style.zoom=z;frameElement.style.height=Math.ceil((h+16)*z)+'px'}catch(e){}};
+const z=parent.innerWidth>700?b.querySelector('.nofit')?1:Math.max(.72,Math.min(1,(parent.innerHeight-frameElement.getBoundingClientRect().top-12)/(h+16))):1;b.style.zoom=z;frameElement.style.height=Math.ceil((h+16)*z)+'px'}catch(e){}};
 addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,300)</script>"""
 
 def scene(body, height, cosmic=True):
@@ -473,6 +480,7 @@ def constellation_view(user, doc, clauses, links):
     for c in clauses:
         x, y = pos[c["id"]]
         body += f'<path d="M450 235L{x:.0f} {y:.0f}" stroke="{colour[c.get("level", "Low")]}" stroke-width="1.5" opacity=".45"/>'
+        body += f'<circle r="3" fill="{colour[c.get("level", "Low")]}"><animateMotion dur="{2.4 + x % 3 / 2}s" repeatCount="indefinite" path="M450 235L{x:.0f} {y:.0f}"/></circle>'
     for l in links:
         (x1, y1), (x2, y2) = pos[l["a"]], pos[l["b"]]
         body += f'<g class="e" data-a="{escape(l["a"])}" data-b="{escape(l["b"])}">' + flow(f"M{x1:.0f} {y1:.0f}Q450 235 {x2:.0f} {y2:.0f}", "#ff5c8a" if l["kind"] == "conflicts" else "#2ee6f0") + "</g>"
@@ -500,13 +508,14 @@ def constellation_view(user, doc, clauses, links):
                     for n, (k, v) in enumerate(sorted(sizes.items(), key=lambda kv: -kv[1])[:3]))
     name = next((n for d, n, _ in store.docs(user) if d == doc), "")
     scene(title("🕸️", "Constellation", "Map hidden dependencies, clause clusters and conflict hotspots.", name and f"Contract: {name}")
-          + f'<div class="g m"><div><div class="bt"><button data-v="Graph">Graph</button><button data-v="Matrix">Matrix</button><button data-v="Table">Table</button><span></span><button data-z=".15">+</button><button data-z="-.15">−</button></div>'
-          + f'<div id=Graph class="v" style="overflow:auto"><div class="hero"><svg style="--h:350px" viewBox="0 0 900 480">{body}</svg></div></div><div id=Matrix class="v p sc" style="display:none;max-height:430px"></div><div id=Table class="v p sc" style="display:none;max-height:430px"></div></div>'
-          + '<div>' + box('<div id=d class=sc style="max-height:215px"></div>', "#4f8cff", "Clause details") + '<div style=height:8px></div>' + box('<div id=rel class=sc></div>', "#b26bff", "Related clauses") + '</div></div>'
+          + f'<div class="g m"><div><div class="bt"><button data-v="Graph">Graph</button><button data-v="Matrix">Matrix</button><button data-v="Table">Table</button><span></span><button data-z=".8">+</button><button data-z="1.25">−</button><button data-z="0">Reset</button></div>'
+          + '<div class="bt lg">' + "".join(f'<button class="on" data-f="{k}" style="--t:{v}">● {k}</button>' for k, v in colour.items()) + '<small><b style="color:#2ee6f0">┅</b> depends or same topic <b style="color:#ff5c8a">┅</b> conflict. Drag to pan, Ctrl + scroll to zoom.</small></div>'
+          + f'<div id=Graph class="v" style="overflow:auto"><div class="hero"><svg id=net style="--h:350px" viewBox="0 0 900 480">{body}</svg></div></div><div id=Matrix class="v p sc" style="display:none;max-height:430px"></div><div id=Table class="v p sc" style="display:none;max-height:430px"></div></div>'
+          + '<div>' + box('<div id=d class=sc style="max-height:260px"></div>', "#4f8cff", "Clause details") + '<div style=height:8px></div>' + box('<div id=rel class=sc></div>', "#b26bff", "Related clauses") + '</div></div>'
           + '<div class="g b4">' + box(f'<div class="g t" style="margin:0;text-align:center">{stats}</div>', "#4f8cff", "Graph insights")
           + box(f'<div style="display:flex;gap:12px;align-items:center">{ring}<div style="flex:1">{legend}</div></div>', "#2ee6f0", "Risk distribution")
           + box(f'<div style="display:flex;gap:6px">{chips}</div>', "#b26bff", "Cluster view")
-          + box('<div class="heat">' + "".join(f'<i style="--c:{colour[c.get("level", "Low")]}" title="{escape(c["title"])}"></i>' for c in clauses) + '</div>', "#ff5c8a", "Risk heatmap") + '</div>'
+          + box('<div class="heat">' + "".join(f'<i data-h="{escape(c["id"])}" tabindex=0 style="--c:{colour[c.get("level", "Low")]}" title="{escape(c["title"])}"></i>' for c in clauses) + '</div><small id=hm>Click a cell to inspect its clause.</small>', "#ff5c8a", "Risk heatmap") + '</div>'
           + box('<div id=fl style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"></div>', "#8b5cff", "Dependency flow")
           + "<style>.bt{display:flex;gap:6px}.bt span{flex:1}button{background:#0b1545;color:#fff;border:1px solid #6d7dff88;border-radius:9px;padding:5px 12px;cursor:pointer}button.on{background:#5b2fd0;box-shadow:0 0 12px #8b5cff}</style>"
           + f'<script>const N={js(items)},L={js(links)},H={js(colour)},$=s=>document.querySelectorAll(s);'
@@ -519,16 +528,27 @@ const dep=rel.filter(l=>l.kind!='topic').length;
 [['Linked clauses',rel.length],['Dependency',dep>1?'High':dep?'Some':'None found'],['Cluster',n.cluster]].forEach(([k,v])=>{const w=el('div','',d,'row');el('span',k,w);el('b',v,w)});
 rel.forEach(l=>{const o=l.a==id?l.b:l.a,row=el('div','',r,'r');row.title=l.reason;el('span',N.find(x=>x.id==o).title,row);el('b','›',row);row.onclick=()=>pick(o)});
 if(!rel.length)el('small','No links found for this clause.',r);
-const f=document.getElementById('fl');f.textContent='';el('b',n.title,f,'tag').style.setProperty('--t',H[n.level]);
-rel.slice(0,4).forEach(l=>{const o=N.find(x=>x.id==(l.a==id?l.b:l.a));el('b','→',f);el('button',o.title,f).onclick=()=>pick(o.id)})}
+const f=document.getElementById('fl');f.textContent='';
+const by=i=>N.find(x=>x.id==i),chip=i=>{const c=el('button',by(i).title,f.lastChild);c.style.borderColor=H[by(i).level];c.onclick=()=>pick(i)};
+(rel.length?rel:L).slice(0,6).forEach(l=>{el('div','',f,'ch');const a=l.a==id||!rel.length?l.a:l.b;chip(a);const k=el('small',l.kind=='conflicts'?'⟶ conflicts ⟶':l.kind=='depends'?'⟶ depends on ⟶':'— same topic —',f.lastChild);k.title=l.reason;chip(a==l.a?l.b:l.a)});
+if(!rel.length)el('small',L.length?n.title+' has no links, so all relationships are shown.':'No relationships found yet. Use the AI button above to look for hidden ones.',f);
+$('[data-h]').forEach(c=>c.classList.toggle('sel',c.dataset.h==id));document.getElementById('hm').textContent=n.title+': '+n.level+' risk, '+n.score+'/10'}
 const tb=(id,rows)=>{const t=el('table','',document.getElementById(id));t.style.cssText='width:100%;font-size:12px;border-collapse:collapse;text-align:left';
 rows.forEach(r=>{const tr=el('tr','',t);r.forEach(v=>el('td',v,tr).style.cssText='padding:5px;border-bottom:1px solid #ffffff18')})};
 tb('Matrix',[['',...N.map((x,i)=>i+1)],...N.map((a,i)=>[(i+1)+'. '+a.title,...N.map(b=>L.some(l=>(l.a==a.id&&l.b==b.id)||(l.b==a.id&&l.a==b.id))?'●':'·')])]);
 tb('Table',[['Clause','Risk','Cluster','Links'],...N.map(n=>[n.title,n.level,n.cluster,L.filter(l=>l.a==n.id||l.b==n.id).length])]);
 const view=v=>{$('.v').forEach(e=>e.style.display=e.id==v?'':'none');$('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v==v))};
 $('[data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));view('Graph');
-let z=1;$('[data-z]').forEach(b=>b.onclick=()=>{z=Math.max(1,Math.min(1.75,z+ +b.dataset.z));const h=document.querySelector('.hero');h.style.width=z*100+'%';h.querySelector('svg').style.maxHeight=350*z+'px';document.getElementById('Graph').style.maxHeight='440px'});
-$('.n').forEach(g=>g.onclick=()=>pick(g.dataset.id));if(N.length)pick(N[0].id)</script>""", 860, cosmic=True)
+const net=document.getElementById('net'),home=[0,0,900,480];let box=[...home],from=null;
+const draw=()=>net.setAttribute('viewBox',box.join(' ')),zoom=k=>{const w=Math.max(360,Math.min(1200,box[2]*k)),h=w*480/900;box=[box[0]+(box[2]-w)/2,box[1]+(box[3]-h)/2,w,h];draw()};
+$('[data-z]').forEach(b=>b.onclick=()=>{view('Graph');+b.dataset.z?zoom(+b.dataset.z):(box=[...home],draw())});
+net.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoom(e.deltaY>0?1.1:.9)},{passive:false});
+net.onpointerdown=e=>from=[e.clientX,e.clientY];window.addEventListener('pointerup',()=>from=null);
+net.addEventListener('pointermove',e=>{if(!from)return;const s=box[2]/net.getBoundingClientRect().width;box[0]-=(e.clientX-from[0])*s;box[1]-=(e.clientY-from[1])*s;from=[e.clientX,e.clientY];draw()});
+$('[data-h]').forEach(c=>c.onclick=c.onkeydown=()=>pick(c.dataset.h));
+$('[data-f]').forEach(b=>b.onclick=()=>{b.classList.toggle('on');const show=new Set([...$('[data-f].on')].map(x=>x.dataset.f)),ok=i=>show.has(N.find(x=>x.id==i).level);
+$('.n').forEach(g=>g.classList.toggle('off',!ok(g.dataset.id)));$('.e').forEach(g=>g.classList.toggle('off',!ok(g.dataset.a)||!ok(g.dataset.b)))});
+$('.n').forEach(g=>g.onclick=()=>pick(g.dataset.id));if(N.length){const links=i=>L.filter(l=>l.a==i||l.b==i).length;pick([...N].sort((a,b)=>links(b.id)-links(a.id)||b.score-a.score)[0].id)}</script>""", 860, cosmic=True)
 
 def money_scene(sections, rows, chart, days, cards):
     rs = lambda v: f"Rs. {v:,.0f}"
@@ -627,7 +647,7 @@ def performance_scene(m, clauses, runs):
           + box(f"<table><tr><th>Run</th><th>Contract</th><th>Health</th><th>Time</th><th></th></tr>{table}</table>", "#4f8cff", "Recent runs")
           + box(f'<div style="display:flex;align-items:flex-end;min-height:160px">{cols}</div><small>Health score, with time</small>', "#b26bff", "Run comparison") + "</div>", 900)
 
-def rag_scene(chat, sections):
+def rag_scene(chat, sections, ask_box):
     question = next((b for r, b in reversed(chat) if r == "user"), "")
     reply = chat[-1][1] if chat else "Ask a question below. The answer and its sources appear here."
     cited = [int(x) for x in dict.fromkeys(re.findall(r"\bS(\d+)\b", reply)) if int(x) < len(sections)] if chat else []
@@ -651,7 +671,9 @@ def rag_scene(chat, sections):
     rows = "".join(f'<tr><td>{n}</td><td><b>S{i}</b> {escape(sections[i][:55])}</td><td>{found(i):.0f}%</td></tr>' for n, i in enumerate(top, 1))
     scene(title("🤖", "Hybrid RAG", "Retrieve, fuse, reason and answer. Answers cite sections of your contract.")
           + f"<div class=\"hero\"><svg style='--h:310px' viewBox='0 0 1000 340'>{body}</svg></div>"
-          + '<div class="g m">' + box(f'<div style="height:150px;overflow:auto;white-space:pre-wrap">{escape(reply)}</div>', "#b26bff", "Answer")
+          + '<i class="nofit"></i>', 420)
+    ask_box()
+    scene('<i class="nofit"></i><div class="g m">' + box(f'<div style="height:150px;overflow:auto;white-space:pre-wrap">{escape(reply)}</div>', "#b26bff", "Answer")
           + box(f'<div style="height:150px;overflow:auto">{evidence or "<small>No cited sections yet.</small>"}</div>', "#4f8cff", "Evidence and citations") + "</div>"
           + box(f'<table style="width:100%;font-size:13px;text-align:left"><tr><th>#</th><th>Source</th><th>Question words found</th></tr>{rows}</table>', "#2ee6f0", "Closest sections by keyword")
-          + "<small>Short contracts are read in full. Long ones use both search paths.</small>", 860)
+          + "<small>Short contracts are read in full. Long ones use both search paths.</small>", 470)
