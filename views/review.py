@@ -104,7 +104,6 @@ def render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab):
                 redirect("Clause review", "Your edited wording was re-checked. Read the critic's verdict and decide again.")
     with sky_tab:
         title, action = st.columns([2, 1])
-        title.subheader("Constellation")
         links = local_links(clauses)
         key = f"sky-{tid}"
         if action.button("Find hidden dependencies and conflicts (uses one AI request)", disabled=key in st.session_state):
@@ -134,4 +133,3 @@ def render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab):
         if not report.exists():  # a review approved before the switch to PDF
             export(s["name"], s["clauses"], store.sections(user, s["doc_id"]), report)
         export_tab.download_button("Download redlined PDF", report.read_bytes(), "contraduo_review.pdf", "application/pdf")
-
