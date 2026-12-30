@@ -44,23 +44,34 @@ st.sidebar.caption(f"Build: {tools.BUILD}")  # shows which code the live app is 
 overview, new, review, sky_tab, money_tab, compliance_tab, ask_tab, safe_tab, perf_tab, export_tab, neg_tab, critic_tab = st.tabs(
     ui.TABS, key="nav", on_change="rerun")
 
+# Only render heavy tab contents when that tab is active, preventing background iframes/scrollTo leaks
+active_nav = st.session_state.get("nav", ui.TABS[0])
+(t_overview, t_new, t_review, t_sky, t_money, t_compliance,
+ t_ask, t_safe, t_perf, t_export, t_neg, t_critic) = ui.TABS
+
 # review id in the URL lets a refresh reopen it, but only for its owner
 tid = st.query_params.get("review")
 if tid and not store.owns(user, tid):
     tid = None
+
 # drawn first, so Overview shows up without waiting for the other tabs
 with overview:
-    dashboard.render(saved_reviews)
+    if active_nav == t_overview:
+        dashboard.render(saved_reviews)
 with new:
     tid = new_contract.render(graph, user, tid)
 with ask_tab:
-    tools.ask(user)
+    if active_nav == t_ask:
+        tools.ask(user)
 with money_tab:
-    tools.money(user)
+    if active_nav == t_money:
+        tools.money(user)
 with compliance_tab:
-    tools.compliance(user)
+    if active_nav == t_compliance:
+        tools.compliance(user)
 with safe_tab:
-    tools.safe_share(user)
+    if active_nav == t_safe:
+        tools.safe_share(user)
 
 with review:
     tid = new_contract.run_pending(graph, user) or tid
@@ -70,9 +81,12 @@ snap = graph.get_state(config) if tid else None
 s = snap.values if snap else {}
 m = performance.summary(s.get("perf", []))
 with neg_tab:
-    tools.negotiation_page(s.get("clauses", []))
+    if active_nav == t_neg:
+        tools.negotiation_page(s.get("clauses", []))
 with critic_tab:
-    tools.critic_page(s.get("clauses", []))
+    if active_nav == t_critic:
+        tools.critic_page(s.get("clauses", []))
 with perf_tab:
-    tools.performance_page(m, s.get("clauses", []), saved_reviews)
+    if active_nav == t_perf:
+        tools.performance_page(m, s.get("clauses", []), saved_reviews)
 review_view.render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab)
