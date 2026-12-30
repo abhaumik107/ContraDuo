@@ -571,6 +571,45 @@ html{font-size:clamp(9.5px,min(.8vw,1.5vh),15px)!important}
 .panel,.st-key-activity,.st-key-recent{height:calc(4 * var(--tile) + 27px)!important;min-height:0!important}
 .stApp button,.stApp input,.st-key-herobox,.kpi,.kpi em,.note,.panel,.st-key-activity,.st-key-recent,.status,.status div,.stApp [data-testid="stExpander"],.stApp details,.stApp summary,.stApp [data-baseweb="select"]>div,.stApp [data-baseweb="input"]{border-radius:3px!important}
 .st-key-recent button>div{justify-content:flex-start}
+/* Mobile repair layer: prevent desktop-sized Streamlit columns and charts from
+   forcing the page wider than the phone. Desktop rules remain unchanged. */
+@media (max-width: 760px){
+  html,body,.stApp{width:100%!important;max-width:100%!important;overflow-x:hidden!important}
+  [data-testid="stMain"],[data-testid="stAppViewContainer"],section.main{min-width:0!important;max-width:100vw!important;overflow-x:hidden!important}
+  [data-testid="stMain"] .block-container{width:100%!important;max-width:100%!important;min-width:0!important;padding:3.7rem .8rem 2.5rem!important;margin:0!important;box-sizing:border-box!important}
+  [data-testid="stVerticalBlock"],[data-testid="stElementContainer"],[data-testid="stMarkdownContainer"]{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+  [data-testid="stHorizontalBlock"]{display:flex!important;flex-wrap:wrap!important;gap:.7rem!important;min-width:0!important;width:100%!important}
+  [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 100%!important;width:100%!important;min-width:0!important;max-width:100%!important}
+  [data-testid="stHorizontalBlock"]:has(.kpi)>[data-testid="stColumn"],
+  [data-testid="stHorizontalBlock"]:has(.st-key-risk)>[data-testid="stColumn"]{flex:1 1 calc(50% - .4rem)!important;width:calc(50% - .4rem)!important}
+  .hero,.st-key-herobox{max-width:100%!important;min-width:0!important;overflow:hidden!important}
+  .hero{grid-template-columns:minmax(0,1fr)!important}
+  .hero h1,.copy h1{font-size:clamp(2rem,9vw,3.1rem)!important;white-space:normal!important;overflow-wrap:anywhere}
+  .art{max-width:100%!important;height:auto!important;object-fit:contain!important}
+  .panel,.st-key-activity,.st-key-recent,.kpi,.note,.status{width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;box-sizing:border-box!important}
+  .kpi{padding:.8rem!important;gap:.55rem!important;align-items:center!important}
+  .kpi b{font-size:clamp(1.15rem,5vw,1.7rem)!important;overflow-wrap:anywhere}
+  .kpi em{flex:0 0 2.4rem!important;width:2.4rem!important;height:2.4rem!important}
+  .panel .dial{float:none!important;width:100%!important;margin:0 auto!important}
+  .donut{width:min(42vw,150px)!important;height:min(42vw,150px)!important}
+  .legend{float:none!important;width:100%!important;margin:.8rem 0 0!important}
+  [data-testid="stDataFrame"],[data-testid="stTable"],table{max-width:100%!important;overflow-x:auto!important;display:block!important}
+  [data-testid="stPlotlyChart"],.stPlotlyChart,[data-testid="stVegaLiteChart"],iframe{max-width:100%!important;min-width:0!important}
+  svg{max-width:100%!important}
+  [role="tablist"]{max-width:100%!important;overflow-x:auto!important;flex-wrap:nowrap!important}
+  [role="tab"]{flex:0 0 auto!important;white-space:nowrap!important}
+  .step{min-width:105px!important;flex:0 0 auto!important}
+  .steps{max-width:100%!important;overflow-x:auto!important;flex-wrap:nowrap!important;padding-bottom:5px}
+  pre,code{max-width:100%!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+  .stApp button{max-width:100%!important;white-space:normal!important}
+  [data-testid="stSidebar"]{min-width:0!important;max-width:min(88vw,320px)!important}
+}
+@media (max-width:420px){
+  [data-testid="stMain"] .block-container{padding-left:.65rem!important;padding-right:.65rem!important}
+  [data-testid="stHorizontalBlock"]:has(.kpi)>[data-testid="stColumn"]{flex-basis:100%!important;width:100%!important}
+  .kpi b{font-size:1.35rem!important}
+  h1{font-size:1.8rem!important}h2{font-size:1.5rem!important}h3{font-size:1.3rem!important}
+}
 </style>"""
 
 # Hero illustration, embedded so no separate asset file is needed
