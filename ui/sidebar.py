@@ -15,7 +15,7 @@ def sidebar():
             for t in ("Constellation", "Money map", "Compliance", "Performance"):
                 nav(t, f"s{t}")
         with st.expander("Agents", expanded=True):
-            for n, (label, t) in enumerate([("Negotiation Agent", "Clause review"), ("Independent Critic", "Clause review"), ("Hybrid RAG", "Ask your contract")]):
+            for n, (label, t) in enumerate([("Negotiation Agent", "Negotiation Agent"), ("Independent Critic", "Independent Critic"), ("Hybrid RAG", "Ask your contract")]):
                 st.button(label, key=f"ag{n}", icon=f":material/{('handshake','balance','layers')[n]}:", on_click=go, args=(t,), width="stretch")
         with st.expander("Tools", expanded=True):
             for t in ("Ask your contract", "Safe share", "Export"):
