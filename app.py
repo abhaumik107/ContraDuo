@@ -71,5 +71,5 @@ with neg_tab:
 with critic_tab:
     tools.critic_page(s.get("clauses", []))
 with perf_tab:
-    tools.performance_page(m, s.get("clauses", []))
+    tools.performance_page(m, s.get("clauses", []), saved_reviews)
 review_view.render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab)
