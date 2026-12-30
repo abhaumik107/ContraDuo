@@ -7,7 +7,7 @@ import ui
 from analysis.constellation import ai_links, local_links
 from docx_exporter import export
 from views.common import redirect, run
-from views.tools import clause_dashboard, game_hud
+from views.tools import clause_dashboard, decision_console
 
 def never_started(graph, user, tid, config, review):
     """A review saved while the server was busy has no checkpoint, so offer to start it."""
@@ -80,8 +80,7 @@ def render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab):
                 col.button(text, key=f"all_{choice}", on_click=decide_all, args=(keys, choice), width="stretch")
             st.caption("This sets every clause at once. You can still change any one of them before final approval.")
         for c in sorted(clauses, key=lambda c: -c["score"]):
-            boss = {"High": "🐉 BOSS", "Medium": "⚔️ ELITE", "Low": "🛰️ SCOUT"}[c["level"]]
-            with st.container(key=f"cl_{c['level']}_{c['id']}"), st.expander(f"{boss} · {c['level']} {c['score']}/10 · {c['title']}"):
+            with st.container(key=f"cl_{c['level']}_{c['id']}"), st.expander(f"{c['level']} {c['score']}/10 · {c['title']}"):
                 left, right = st.columns(2)
                 with left:
                     st.caption("Original wording")
@@ -113,7 +112,7 @@ def render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab):
                     decisions[c["id"]] = {"approve": choice == "Approve", "text": text}
 
         with progress.container():
-            game_hud(clauses, set(decisions))
+            decision_console(clauses, set(decisions))
         edited = sum(decisions[c["id"]]["approve"] and decisions[c["id"]]["text"].split() != c["counter_clause"].split()
                      for c in clauses if c["id"] in decisions)
         if not done and edited:
