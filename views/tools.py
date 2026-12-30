@@ -16,7 +16,7 @@ from views import legal_compliance
 
 from html import escape
 
-BUILD = "scifi-8"  # shown in the sidebar, so you can tell which copy is live
+BUILD = "scifi-10"  # shown in the sidebar, so you can tell which copy is live
 DECK_CSS = """<style>
 .deck{display:grid;gap:.7rem;margin:.4rem 0 .8rem;min-width:0}
 .deck h3{margin:0;padding:0;font-size:clamp(1.5rem,4vw,2.1rem);width:fit-content;background:linear-gradient(90deg,#ff9933,#ffc078 30%,#fff 55%,#a8f0b8);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -290,28 +290,81 @@ h4{display:flex;align-items:center;gap:8px}h4::before{content:"";width:4px;heigh
 .p:hover{transform:translateY(-2px);box-shadow:0 0 22px color-mix(in srgb,var(--c,#4f8cff) 55%,transparent),inset 0 0 18px color-mix(in srgb,var(--c,#4f8cff) 18%,transparent)}
 @keyframes sciEnter{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 
-/* Radar sweep behind hero diagrams (Constellation, Money Map, Hybrid RAG) */
-.hero{position:relative;overflow:hidden}
+/* Holographic CRT scanlines + subtle chromatic vignette */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;opacity:.22;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),
+    radial-gradient(ellipse at 15% 10%,rgba(46,230,240,.16),transparent 42%),
+    radial-gradient(ellipse at 85% 90%,rgba(255,79,216,.16),transparent 45%),
+    radial-gradient(ellipse at 50% 50%,rgba(178,107,255,.08),transparent 60%);
+}
+
+/* Prismatic neon edge ring + colorful hover burst */
+.p::after{
+  background:conic-gradient(from var(--a),transparent 0 56%,#2ee6f0 70%,#b26bff 79%,#ff4fd8 86%,#ffc83d 92%,#fff 95%,transparent 99%)!important;
+  animation:ring 4.2s linear infinite!important;
+}
+.p:hover{
+  transform:translateY(-3px) scale(1.008)!important;
+  border-color:#ff7be9!important;
+  box-shadow:0 0 26px color-mix(in srgb,var(--c,#4f8cff) 70%,transparent),0 0 42px rgba(255,79,216,.28),inset 0 0 22px color-mix(in srgb,var(--c,#4f8cff) 24%,transparent)!important;
+}
+.ic{
+  animation:orbGlow 3.6s ease-in-out infinite alternate;
+}
+@keyframes orbGlow{
+  from{filter:drop-shadow(0 0 6px var(--c,#2ee6f0))}
+  to{filter:drop-shadow(0 0 16px var(--c,#ff4fd8)) brightness(1.18)}
+}
+
+/* Colorful radar sweep + spinning holo ring behind hero diagrams */
+.hero{position:relative;overflow:hidden;border-radius:18px;background:radial-gradient(ellipse at 50% 50%,rgba(79,140,255,.28),rgba(178,107,255,.20) 38%,rgba(255,79,216,.10) 62%,transparent 78%)!important}
+.hero::before{
+  content:"";position:absolute;inset:-8%;pointer-events:none;border-radius:50%;
+  border:1.5px dashed rgba(46,230,240,.38);
+  box-shadow:0 0 28px rgba(46,230,240,.18),inset 0 0 28px rgba(255,79,216,.16);
+  animation:radarSweep 24s linear infinite reverse;z-index:0;
+}
 .hero::after{
   content:"";position:absolute;inset:-18%;pointer-events:none;border-radius:50%;
-  background:conic-gradient(from 0deg,transparent 0 295deg,rgba(46,230,240,.14) 348deg,rgba(178,107,255,.32) 360deg);
+  background:conic-gradient(from 0deg,transparent 0 265deg,rgba(46,230,240,.20) 315deg,rgba(255,79,216,.34) 345deg,rgba(255,200,61,.32) 356deg,rgba(255,255,255,.45) 360deg);
   -webkit-mask:radial-gradient(circle,#000 0 58%,transparent 62%);
   mask:radial-gradient(circle,#000 0 58%,transparent 62%);
-  animation:radarSweep 7s linear infinite;z-index:0;
+  animation:radarSweep 5.5s linear infinite;z-index:0;
 }
 .hero>svg{position:relative;z-index:1}
 @keyframes radarSweep{to{transform:rotate(360deg)}}
 
-/* Shockwave ripple on click */
+/* Vibrant plasma shockwave ripple on click/tap */
 .sci-rip{
-  position:fixed;width:16px;height:16px;border-radius:50%;pointer-events:none;z-index:9999;
-  border:2px solid #7fe9ff;box-shadow:0 0 12px #7fe9ff,inset 0 0 8px #b26bff;
-  transform:translate(-50%,-50%) scale(0);animation:sciRipple .55s cubic-bezier(.16,1,.3,1) forwards;
+  position:fixed;width:18px;height:18px;border-radius:50%;pointer-events:none;z-index:9999;
+  border:2.5px solid #2ee6f0;
+  box-shadow:0 0 14px #2ee6f0,0 0 24px #ff4fd8,inset 0 0 10px #ffc83d;
+  transform:translate(-50%,-50%) scale(0);animation:sciRipple .62s cubic-bezier(.16,1,.3,1) forwards;
 }
-@keyframes sciRipple{to{transform:translate(-50%,-50%) scale(5.5);opacity:0}}
+@keyframes sciRipple{to{transform:translate(-50%,-50%) scale(6.2);opacity:0;filter:hue-rotate(120deg)}}
+
+/* Ambient floating neon particles layer */
+#sci-stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.65}
+.ttl h2{
+  background:linear-gradient(90deg,#fff,#2ee6f0,#b26bff,#ff4fd8,#ffc83d,#2ee6f0)!important;
+  background-size:240% 100%!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  animation:holoShift 6s linear infinite;
+}
+@keyframes holoShift{to{background-position:240% 0}}
 
 @media(prefers-reduced-motion:reduce){.p,.p::after,.hero::after,.sci-rip{animation:none!important;transition:none!important}}</style>
 <script>(()=>{
+  // Lightweight colorful floating particle field
+  const cv=document.createElement('canvas');cv.id='sci-stars';document.body.prepend(cv);
+  const ctx=cv.getContext('2d'),cols=['#2ee6f0','#ff4fd8','#b26bff','#ffc83d','#2ef2a0'];
+  const dots=Array.from({length:34},(_,i)=>({x:Math.random(),y:Math.random(),vx:(Math.random()-.5)*.0005,vy:-.0002-Math.random()*.0005,r:1+Math.random()*1.8,c:cols[i%cols.length]}));
+  const stepStars=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(w&&h){if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}ctx.clearRect(0,0,w,h);
+    for(const d of dots){d.x=(d.x+d.vx+1)%1;d.y=(d.y+d.vy+1)%1;ctx.fillStyle=d.c;ctx.shadowBlur=8;ctx.shadowColor=d.c;ctx.beginPath();ctx.arc(d.x*w,d.y*h,d.r,0,6.283);ctx.fill();}}
+    requestAnimationFrame(stepStars);};
+  stepStars();
   const cards=[...document.querySelectorAll('.p')];
   cards.forEach((c,i)=>{c.style.animationDelay=Math.min(i*45,360)+'ms'});
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -1143,24 +1196,24 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
 .grow{transform-box:fill-box;transform-origin:left;animation:g 1s ease-out}@keyframes g{from{transform:scaleX(0)}}
 #toast{position:fixed;right:12px;top:80px;background:#1a1460;border:1px solid #8b5cff;border-radius:10px;padding:8px 14px;font-size:14px;display:none}
 @media(max-width:700px){
-  .d{aspect-ratio:auto;display:flex;flex-direction:column;gap:10px}
+  .d{aspect-ratio:auto;display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:stretch}
   .pn{position:static;width:100%!important;height:auto!important;order:5}
   .pn>svg{height:auto}
   .hd{order:0;margin-top:20px}
   .tb{display:none}
   .pipe-desk{display:none!important}.pipe-mob{display:block!important;order:2;overflow:visible!important}.pipe-mob>svg{width:100%!important;height:auto!important}
   .hl{order:3}
-  .hi{order:4;width:100%!important}
-  .hi>svg{max-height:132px!important;width:auto!important;margin:0 auto!important}
-  .cn{order:4;width:100%!important}
-  .cn>svg{max-height:142px!important;width:auto!important;margin:0 auto!important}
+  .hi{order:4;width:calc(50% - 5px)!important;display:flex;align-items:center}
+  .hi>svg{width:100%!important;height:auto!important;max-height:none!important}
+  .cn{order:4;width:calc(50% - 5px)!important;display:flex;align-items:center}
+  .cn>svg{width:100%!important;height:auto!important;max-height:none!important}
   .art,.rb{display:none}
   .ch{overflow-x:hidden!important}
   .ch>svg{width:100%!important;height:auto!important}
-  .st{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .st>svg{width:560px}
-  .tr{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .tr>svg{width:520px}
+  .st{overflow-x:hidden!important}
+  .st>svg{width:100%!important;height:auto!important}
+  .tr{overflow-x:hidden!important}
+  .tr>svg{width:100%!important;height:auto!important}
   #pick{position:static;width:100%;height:40px;opacity:1;background:#0b1240;color:#fff;border:1px solid #5d7cff;border-radius:10px;order:1;padding:0 10px}
 }
 .comet{stroke-dasharray:90 910;animation:comet 5s linear infinite;pointer-events:none;filter:drop-shadow(0 0 4px #9fe8ff)}@keyframes comet{to{stroke-dashoffset:-1000}}
