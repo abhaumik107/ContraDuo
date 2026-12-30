@@ -179,19 +179,21 @@ def cosmos_css():
                       for d in ("M-60 210C300 -40 620 390 980 140S1420 -30 1660 120", "M-60 800C380 560 720 1010 1100 760S1480 640 1660 700")
                       for w, o in ((90, .22), (30, .4), (6, .85)))
     waves = uri('<filter id="b" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="9"/></filter><defs><linearGradient id="g"><stop stop-color="#1668ff" stop-opacity="0"/><stop offset=".35" stop-color="#22b8ff"/>'
-                '<stop offset=".7" stop-color="#8b4dff"/><stop offset="1" stop-color="#e14bd8"/></linearGradient></defs>' + ribbons + waves + low)
+                '<stop offset=".7" stop-color="#8b4dff"/><stop offset="1" stop-color="#e14bd8"/></linearGradient></defs>' + f'<g transform="translate(0 -120)">{waves}</g><g transform="translate(0 110)">{low}</g>')
     stars = uri("".join(f'<circle cx="{(i * 263) % 1600}" cy="{(i * 151 + i * i * 7) % 900}" r="{2.2 if i % 11 == 0 else 1}" '
                         f'fill="{("#7fe9ff", "#b794ff", "#fff")[i % 3]}" opacity="{.3 + (i % 4) * .15}"/>' for i in range(160)))
     a = "html body .stApp.stApp.stApp"
-    return (f'<style>{a}{{background:radial-gradient(55vw 40vw at 58% 42%,#2f55e055,transparent 70%),radial-gradient(45vw 35vw at 100% 10%,#a12ff055,transparent 70%),'
-            f'radial-gradient(50vw 40vw at 15% 100%,#6a22c94d,transparent 70%),linear-gradient(160deg,#01030d,#030515 55%,#050314)!important;background-attachment:fixed!important}}'
+    return (f'<style>{a}{{background:radial-gradient(55vw 40vw at 58% 42%,#2f55e033,transparent 70%),radial-gradient(45vw 35vw at 100% 10%,#a12ff033,transparent 70%),'
+            f'radial-gradient(50vw 40vw at 15% 100%,#6a22c933,transparent 70%),linear-gradient(160deg,#01030d,#030515 55%,#050314)!important;background-attachment:fixed!important}}'
             f'{a} [data-testid="stAppViewContainer"],{a} [data-testid="stMain"],{a} header[data-testid="stHeader"]{{background:transparent!important}}'
             f'{a} .fx,{a} .bgfx{{display:none!important}}'
             f'{a}::before,{a}::after{{content:""!important;display:block!important;position:fixed!important;inset:-3%!important;pointer-events:none;mask:none!important;-webkit-mask:none!important;will-change:transform}}'
             f'{a}::before{{background:{stars} center/cover!important;animation:twinkle 7s ease-in-out infinite alternate!important}}'
-            f'{a}::after{{background:{waves} center/100% 100% no-repeat!important;opacity:.62;animation:drift 18s ease-in-out infinite alternate!important}}'
+            f'{a}::after{{background:{waves} center/100% 100% no-repeat!important;opacity:.4;animation:drift 18s ease-in-out infinite alternate!important}}'
             '@keyframes twinkle{from{opacity:.3}to{opacity:.7}}@keyframes drift{from{transform:translate3d(-1.5%,0,0)}to{transform:translate3d(1.5%,1%,0) scaleY(1.05)}}'
             f'{a} .deck.head h3{{font-size:34px!important}}{a} .deck.head p{{font-size:16px!important;color:#d3ddf5!important}}'
+            f'{a} .deck .box,{a} .deck .node,{a} .deck.tiles .box,{a} .deck .tiles>div,{a} .deck .line>div,{a} [data-testid="stAlertContainer"],{a} [data-testid="stExpander"],{a} [data-testid="stForm"],{a} [data-baseweb="select"]>div,{a} [data-baseweb="input"],{a} [data-testid="stChatMessage"]{{background:#080d2b!important;border-color:#5668e0!important;box-shadow:0 0 12px #4f6dff40!important}}'
+            f'{a} [data-testid="stMain"] .block-container{{padding-top:1rem!important;padding-bottom:.5rem!important}}'
             f'@media(prefers-reduced-motion:reduce){{{a}::before,{a}::after{{animation:none!important}}}}</style>')
 
 # inside the iframes: no grid or fill, so the page backdrop shows through; glassy panels
@@ -209,9 +211,34 @@ body{font-size:16px;-webkit-font-smoothing:antialiased;color:#fff}
 .g{gap:14px;margin-bottom:14px}.p{padding:16px 18px;border-width:1.5px;background:linear-gradient(150deg,color-mix(in srgb,var(--c,#4f8cff) 12%,#070c28f5),#040820f5);box-shadow:0 0 14px color-mix(in srgb,var(--c,#4f8cff) 30%,transparent),inset 0 1px #fff1}
 .p:hover{transform:none}h4{font-size:18px;margin-bottom:10px}small{font-size:14.5px!important;color:#d3ddf5}.big{font-size:28px}.row,.r{font-size:15.5px;padding:6px 2px}.sc p{font-size:15px!important}table{font-size:15px!important}td,th{padding:8px 6px!important}
 .tag{font-size:13.5px}.ic{width:50px;height:50px;font-size:23px}.donut{width:132px;height:132px;font-size:17px}.tl .ic{width:50px}.sc{max-height:240px}button{font-size:15px}.ttl h2{font-size:34px}.ttl small{font-size:15.5px!important}
-.pulse{animation:none!important;filter:none!important}svg text{text-rendering:geometricPrecision}
+.pulse{animation:none!important;filter:none!important}
+.g{gap:10px;margin-bottom:10px}.p{padding:11px 14px;background:#070c28;border-color:var(--c,#4f8cff);box-shadow:0 0 12px color-mix(in srgb,var(--c,#4f8cff) 55%,transparent),inset 0 0 18px color-mix(in srgb,var(--c,#4f8cff) 16%,transparent)}
+h4{margin-bottom:6px}.ttl{margin-bottom:6px}.ttl h2{font-size:28px}.ic{width:42px;height:42px;font-size:20px}.donut{width:108px;height:108px;font-size:15px}.row,.r{padding:3px 2px}.sc{max-height:150px}
+.g.s{grid-template-columns:3fr 1fr}.dim{opacity:.8}.bar{margin:1px 0 4px}.g.b4 .p .p{padding:8px 4px;font-size:13px;min-width:0}.g.b4{grid-template-columns:1fr 1.2fr 1fr 1.2fr}.heat{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.heat i{height:24px;border-radius:5px;background:var(--c);box-shadow:0 0 8px var(--c)}
+@media(max-width:900px){.g.s,.g.b4{grid-template-columns:1fr}}svg text{text-rendering:geometricPrecision}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#4a5bb8;border-radius:8px}
 @media(max-width:700px){.g.b3{grid-template-columns:1fr}.ttl h2{font-size:22px}.ttl em{display:none}}</style>"""
+
+# finishing layer: orbiting edge light, glowing streams and drawn neon icons instead of emoji
+FX = """<style>@property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
+.p{position:relative}.p::after{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2px;pointer-events:none;background:conic-gradient(from var(--a),transparent 0 68%,var(--c,#4f8cff) 82%,#fff 87%,transparent 93%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ring 6s linear infinite}
+@keyframes ring{to{--a:360deg}}
+h4{display:flex;align-items:center;gap:8px}h4::before{content:"";width:4px;height:16px;border-radius:4px;background:var(--c,#4f8cff);box-shadow:0 0 10px var(--c,#4f8cff)}
+.ttl h2{background:linear-gradient(90deg,#fff 20%,#7fe9ff,#c79bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.big{text-shadow:0 0 14px var(--c,#4f8cff)}.hero path.f{filter:drop-shadow(0 0 5px #7fd8ff)}.hero{background:radial-gradient(ellipse at 50% 55%,#3f63ff4d,#7a2fd022 40%,transparent 66%)}
+.ic svg,.ttl i svg{width:60%;height:60%;display:block}.ttl i{width:58px;height:58px;display:grid;place-items:center;border-radius:16px;border:1.5px solid #a97bff;background:#140d3d;box-shadow:0 0 18px #8b5cff,inset 0 0 14px #8b5cff66}
+@media(prefers-reduced-motion:reduce){.p::after{display:none}}</style>
+<script>(()=>{const I={doc:"M6 3h9l4 4v14H6zM15 3v4h4M9 11h7M9 15h7",money:"M5 6c0-4 14-4 14 0s-14 4-14 0v12c0 4 14 4 14 0V6M5 12c0 4 14 4 14 0",bank:"M3 9l9-5 9 5M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18",
+shield:"M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8 12l3 3 5-6",lock:"M6 11h12v10H6zM8 11V8a4 4 0 018 0v3M12 15v3",scale:"M12 4v16M7 20h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z",stop:"M12 3l10 18H2zM12 10v5M12 17.5v.5",
+clock:"M3 12a9 9 0 1018 0 9 9 0 10-18 0M12 7v5l4 3",card:"M3 6h18v12H3zM3 10h18M7 15h4",user:"M8 8a4 4 0 108 0 4 4 0 10-8 0M4 21c1-8 15-8 16 0",build:"M5 21V4h10v17M15 9h4v12M3 21h18M8 8h4M8 12h4M8 16h4",
+bolt:"M13 2L4 14h7l-1 8 10-13h-7z",chip:"M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",web:"M12 3l8 5v8l-8 5-8-5V8zM12 3v18M4 8l16 8M20 8L4 16",chart:"M4 4v16h16M7 15l4-5 3 3 5-7",
+search:"M4 10a6 6 0 1012 0 6 6 0 10-12 0M15 15l6 6",layers:"M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",chat:"M4 5h16v11H10l-5 4v-4H4zM8 10h8",check:"M5 12l5 5 9-11",gear:"M9 4h6v4h4v6h-4v6H9v-6H5V8h4z"};
+const E={"📄":"doc","💰":"money","🏦":"bank","🛡":"shield","💚":"shield","🔒":"lock","⚖":"scale","⚠":"stop","⛔":"stop","💥":"stop","🕒":"clock","💳":"card","👤":"user","🏢":"build","⚡":"bolt","🧠":"chip","🤖":"chip","🕸":"web","📈":"chart","🔍":"search","🧬":"layers","💬":"chat","✓":"check","🧩":"gear","©":"doc","💠":"gear"};
+const key=e=>E[e.textContent.trim().replace("\uFE0F","")],NS="http://www.w3.org/2000/svg";
+document.querySelectorAll("svg text").forEach(x=>{const k=key(x);if(!k)return;const s=parseFloat(x.getAttribute("font-size")||24)*1.15,g=document.createElementNS(NS,"path");
+g.setAttribute("d",I[k]);g.setAttribute("transform",`translate(${(+x.getAttribute("x")||0)-s/2} ${(+x.getAttribute("y")||0)-s*.82}) scale(${s/24})`);
+g.style.cssText="fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #9fe8ff)";x.replaceWith(g)});
+document.querySelectorAll(".ic,.ttl i").forEach(x=>{const k=key(x);if(k)x.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${I[k]}"/></svg>`})})()</script>"""
 
 def title(icon, name, text, pill=""):
     return f'<div class="ttl"><i>{icon}</i><div><h2>{name}</h2><small>{text}</small></div>' + (f"<em>{escape(pill)}</em>" if pill else "") + "</div>"
@@ -405,11 +432,11 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background:li
 # the frame grows to fit its content, so stacked phone layouts are not cut off
 # shrink on desktop so a whole page fits the window; phones stack and scroll
 FIT = """<script>const fit=()=>{try{const b=document.body;b.style.zoom=1;const h=b.offsetHeight;if(!h)return;
-const z=parent.innerWidth>700?1:1;b.style.zoom=z;frameElement.style.height=Math.ceil((h+16)*z)+'px'}catch(e){}};
+const z=parent.innerWidth>700?Math.max(.72,Math.min(1,(parent.innerHeight-frameElement.getBoundingClientRect().top-12)/(h+16))):1;b.style.zoom=z;frameElement.style.height=Math.ceil((h+16)*z)+'px'}catch(e){}};
 addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,300)</script>"""
 
 def scene(body, height, cosmic=True):
-    components.html(CSS + (GLASS if cosmic else "") + body + FIT + (TILT if cosmic else ""), height=height, scrolling=True)
+    components.html(CSS + (GLASS if cosmic else "") + body + FIT + (TILT + FX if cosmic else ""), height=height, scrolling=True)
 
 def box(inner, c="#4f8cff", title=""):
     return f'<div class="p" style="--c:{c}">' + (f"<h4>{title}</h4>" if title else "") + inner + "</div>"
@@ -433,10 +460,10 @@ def constellation_view(user, doc, clauses, links):
         angle = 2 * math.pi * i / max(total, 1) - math.pi / 2
         ring = 1 if total <= 10 or i % 2 == 0 else .66
         pos[c["id"]] = (450 + 370 * ring * math.cos(angle), 235 + 178 * ring * math.sin(angle))
-        items.append({"id": c["id"], "title": c["title"], "level": c.get("level", "Low"), "text": c.get("explanation") or c["text"][:400]})
+        items.append({"id": c["id"], "title": c["title"], "level": c.get("level", "Low"), "score": c.get("score", 0), "text": c.get("explanation") or c["text"][:400]})
     colour = {"High": "#ff5c8a", "Medium": "#ffc83d", "Low": "#2ef2a0"}
     icons = (("terminat", "⛔"), ("pay|fee|rent", "💰"), ("liabil|indemn", "🛡️"), ("confidential", "🔒"), ("disput|arbitrat|law", "⚖️"), ("property", "©️"))
-    body = art_defs() + platform3d(450, 385)
+    body = art_defs() + '<g transform="translate(90 68) scale(.8)">' + platform3d(450, 340) + '</g>'
     for rx, ry, tilt, c, s in ((370, 178, 0, "#8b5cff", 26), (300, 105, -14, "#2ee6f0", 19), (300, 105, 14, "#ff6be8", 23)):
         orbit = f"M{450 - rx} 235a{rx} {ry} 0 1 0 {2 * rx} 0a{rx} {ry} 0 1 0 {-2 * rx} 0"
         body += (f'<g transform="rotate({tilt} 450 235)"><path d="{orbit}" fill="none" stroke="{c}" stroke-opacity=".45"/>'
@@ -448,7 +475,7 @@ def constellation_view(user, doc, clauses, links):
     for l in links:
         (x1, y1), (x2, y2) = pos[l["a"]], pos[l["b"]]
         body += f'<g class="e" data-a="{escape(l["a"])}" data-b="{escape(l["b"])}">' + flow(f"M{x1:.0f} {y1:.0f}Q450 235 {x2:.0f} {y2:.0f}", "#ff5c8a" if l["kind"] == "conflicts" else "#2ee6f0") + "</g>"
-    body += document3d(450, 228)
+    body += document3d(450, 218)
     for c in clauses:
         x, y = pos[c["id"]]
         col = colour[c.get("level", "Low")]
@@ -473,11 +500,12 @@ def constellation_view(user, doc, clauses, links):
     name = next((n for d, n, _ in store.docs(user) if d == doc), "")
     scene(title("🕸️", "Constellation", "Map hidden dependencies, clause clusters and conflict hotspots.", name and f"Contract: {name}")
           + f'<div class="g m"><div><div class="bt"><button data-v="Graph">Graph</button><button data-v="Matrix">Matrix</button><button data-v="Table">Table</button><span></span><button data-z=".15">+</button><button data-z="-.15">−</button></div>'
-          + f'<div id=Graph class="v" style="overflow:auto"><div class="hero"><svg style="--h:430px" viewBox="0 0 900 480">{body}</svg></div></div><div id=Matrix class="v p sc" style="display:none;max-height:430px"></div><div id=Table class="v p sc" style="display:none;max-height:430px"></div></div>'
+          + f'<div id=Graph class="v" style="overflow:auto"><div class="hero"><svg style="--h:350px" viewBox="0 0 900 480">{body}</svg></div></div><div id=Matrix class="v p sc" style="display:none;max-height:430px"></div><div id=Table class="v p sc" style="display:none;max-height:430px"></div></div>'
           + '<div>' + box('<div id=d class=sc style="max-height:215px"></div>', "#4f8cff", "Clause details") + '<div style=height:8px></div>' + box('<div id=rel class=sc></div>', "#b26bff", "Related clauses") + '</div></div>'
-          + '<div class="g b3">' + box(f'<div class="g t" style="margin:0;text-align:center">{stats}</div>', "#4f8cff", "Graph insights")
+          + '<div class="g b4">' + box(f'<div class="g t" style="margin:0;text-align:center">{stats}</div>', "#4f8cff", "Graph insights")
           + box(f'<div style="display:flex;gap:12px;align-items:center">{ring}<div style="flex:1">{legend}</div></div>', "#2ee6f0", "Risk distribution")
-          + box(f'<div style="display:flex;gap:6px">{chips}</div>', "#b26bff", "Cluster view") + '</div>'
+          + box(f'<div style="display:flex;gap:6px">{chips}</div>', "#b26bff", "Cluster view")
+          + box('<div class="heat">' + "".join(f'<i style="--c:{colour[c.get("level", "Low")]}" title="{escape(c["title"])}"></i>' for c in clauses) + '</div>', "#ff5c8a", "Risk heatmap") + '</div>'
           + box('<div id=fl style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"></div>', "#8b5cff", "Dependency flow")
           + "<style>.bt{display:flex;gap:6px}.bt span{flex:1}button{background:#0b1545;color:#fff;border:1px solid #6d7dff88;border-radius:9px;padding:5px 12px;cursor:pointer}button.on{background:#5b2fd0;box-shadow:0 0 12px #8b5cff}</style>"
           + f'<script>const N={js(items)},L={js(links)},H={js(colour)},$=s=>document.querySelectorAll(s);'
@@ -485,7 +513,7 @@ def constellation_view(user, doc, clauses, links):
 function pick(id){const n=N.find(x=>x.id==id),rel=L.filter(l=>l.a==id||l.b==id),near=new Set(rel.flatMap(l=>[l.a,l.b])).add(id);
 $('.n').forEach(g=>g.classList.toggle('dim',!near.has(g.dataset.id)));$('.e').forEach(g=>g.classList.toggle('dim',g.dataset.a!=id&&g.dataset.b!=id));
 const d=document.getElementById('d'),r=document.getElementById('rel');d.textContent='';r.textContent='';
-el('span',n.level+' risk',d,'tag').style.setProperty('--t',H[n.level]);el('b',n.title,d);el('p',n.text,d).style.fontSize='13px';
+el('span',n.level+' risk',d,'tag').style.setProperty('--t',H[n.level]);el('b',n.title,d);const m=el('div','',d,'bar');el('i','',m).style.cssText='--c:'+H[n.level]+';--w:'+n.score*10+'%';el('p',n.text,d).style.fontSize='13px';
 const dep=rel.filter(l=>l.kind!='topic').length;
 [['Linked clauses',rel.length],['Dependency',dep>1?'High':dep?'Some':'None found'],['Cluster',n.cluster]].forEach(([k,v])=>{const w=el('div','',d,'row');el('span',k,w);el('b',v,w)});
 rel.forEach(l=>{const o=l.a==id?l.b:l.a,row=el('div','',r,'r');row.title=l.reason;el('span',N.find(x=>x.id==o).title,row);el('b','›',row);row.onclick=()=>pick(o)});
@@ -498,7 +526,7 @@ tb('Matrix',[['',...N.map((x,i)=>i+1)],...N.map((a,i)=>[(i+1)+'. '+a.title,...N.
 tb('Table',[['Clause','Risk','Cluster','Links'],...N.map(n=>[n.title,n.level,n.cluster,L.filter(l=>l.a==n.id||l.b==n.id).length])]);
 const view=v=>{$('.v').forEach(e=>e.style.display=e.id==v?'':'none');$('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v==v))};
 $('[data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));view('Graph');
-let z=1;$('[data-z]').forEach(b=>b.onclick=()=>{z=Math.max(1,Math.min(1.75,z+ +b.dataset.z));const h=document.querySelector('.hero');h.style.width=z*100+'%';h.querySelector('svg').style.maxHeight=430*z+'px';document.getElementById('Graph').style.maxHeight='440px'});
+let z=1;$('[data-z]').forEach(b=>b.onclick=()=>{z=Math.max(1,Math.min(1.75,z+ +b.dataset.z));const h=document.querySelector('.hero');h.style.width=z*100+'%';h.querySelector('svg').style.maxHeight=350*z+'px';document.getElementById('Graph').style.maxHeight='440px'});
 $('.n').forEach(g=>g.onclick=()=>pick(g.dataset.id));if(N.length)pick(N[0].id)</script>""", 860, cosmic=True)
 
 def money_scene(sections, rows, chart, days, cards):
@@ -533,10 +561,11 @@ def money_scene(sections, rows, chart, days, cards):
     path = "M" + "L".join(f"{x:.0f} {y:.0f}" for x, y in pts)
     curve_art = (f'<path d="{path}L370 110H30Z" fill="#b26bff" opacity=".2"/>' + flow(path, C[1])
                  + "".join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="5" fill="#fff"/><text x="{x:.0f}" y="128" fill="#aebbd8" font-size="12">{d}d</text>' for (x, y), d in zip(pts, spans)))
-    extra = ('<div class="g m">' + box(f'<div style="display:flex;gap:6px;flex-wrap:wrap">{whatif}</div>', "#4f8cff", "What-if analysis")
-             + box(f"<svg style='--h:110px' viewBox='0 0 400 135'>{curve_art}</svg>", "#b26bff", "Exposure against delay") + "</div>") if daily else ""
+    extra = box(f'<div style="display:flex;gap:6px;flex-wrap:wrap">{whatif}</div>', "#4f8cff", "What-if analysis") if daily else ""
+    sim = "".join(f'<div class="row"><span>{n}</span><b>{v}</b></div>' for n, v in (("Delay", f"{days} days"), ("Daily charge", rs(daily)), ("Total exposure", rs(cards[3][1]))))
+    side = box(sim, "#4f8cff", "Scenario simulator") + (('<div style="height:10px"></div>' + box(f"<svg viewBox='0 0 400 135'>{curve_art}</svg>", "#b26bff", "Exposure forecast")) if daily else "")
     src = [{"k": r["kind"], "s": r["source"]} for r in rows]
-    scene(f'<div class="g k">{tops}</div><div class="g hero"><svg style="--h:380px" viewBox="0 0 900 400">{body}</svg></div>'
+    scene(f'<div class="g k">{tops}</div><div class="g s"><div class="hero"><svg style="--h:330px" viewBox="0 0 900 400">{body}</svg></div><div>{side}</div></div>'
           + '<div class="g m" style="grid-template-columns:var(--cols)">'
           + box(f'<div class="tl">{steps}</div><div class="sc" style="max-height:54px"><small id="src">Contract order, not due dates. Click a figure to see its wording.</small></div>', "#8b5cff", "Payment timeline")
           + box(f'<div style="display:flex;gap:12px;align-items:center">{ring}<div style="flex:1">{keys}</div></div>', "#b26bff", f"Exposure breakdown ({days} days late)") + "</div>"
