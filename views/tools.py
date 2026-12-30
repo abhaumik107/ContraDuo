@@ -1107,4 +1107,3 @@ const fit=()=>{const h=D.offsetHeight;if(h){const H=(h+10)+'px';frameElement.sty
         st.button("sky", key="cr_sky", on_click=ui.go, args=("Constellation",))
         for i, (t, _) in enumerate(reviews_):
             st.button(str(i), key=f"cr_pick{i}", on_click=ui.open_review, args=(t,))
-```[cite: 10]
