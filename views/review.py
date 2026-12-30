@@ -119,6 +119,8 @@ def render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab):
             links = deep + [x for x in links if frozenset((x["a"], x["b"])) not in pairs]
             st.caption(f"AI found {sum(x['kind'] == 'conflicts' for x in deep)} possible conflicts and "
                        f"{sum(x['kind'] == 'depends' for x in deep)} dependencies. Check each against the wording.")
+        from views.tools import constellation_view
+        constellation_view(user, s["doc_id"], clauses, links)
         ui.constellation(clauses, links)
     with export_tab:
         if not done:
@@ -132,3 +134,4 @@ def render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab):
         if not report.exists():  # a review approved before the switch to PDF
             export(s["name"], s["clauses"], store.sections(user, s["doc_id"]), report)
         export_tab.download_button("Download redlined PDF", report.read_bytes(), "contraduo_review.pdf", "application/pdf")
+
