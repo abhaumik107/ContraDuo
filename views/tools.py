@@ -202,6 +202,7 @@ def cosmos_css():
             f'{a} [data-testid="stMain"] [data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"]>style:only-child){{position:absolute}}'
             f'{a} [data-testid="stMain"] .block-container{{padding-top:0!important}}{a} [data-testid="stTabs"] [data-baseweb="tab-border"]{{display:none}}{a} [data-testid="stTabs"] [role="tabpanel"]{{padding-top:0!important}}'
             f'{a} .st-key-askbox{{background:#080d2b;border:1.5px solid #8b5cff;border-radius:16px;padding:12px;box-shadow:0 0 16px #8b5cff66}}{a} .st-key-askbox [data-testid="stForm"]{{border:0!important;box-shadow:none!important;padding:0}}'
+            f'@media(max-width:700px){{{a} [data-testid="stMain"] .block-container{{padding-top:3.6rem!important;padding-left:.6rem!important;padding-right:.6rem!important;overflow-x:hidden!important}}}}'
             f'@media(prefers-reduced-motion:reduce){{{a}::before,{a}::after{{animation:none!important}}}}</style>')
 
 # inside the iframes: no grid or fill, so the page backdrop shows through; glassy panels
@@ -225,7 +226,30 @@ h4{margin-bottom:6px}.ttl{margin-bottom:6px}.ttl h2{font-size:28px}.ic{width:42p
 .g.s{grid-template-columns:3fr 1fr}.dim{opacity:.55}.off{opacity:.1;pointer-events:none}#net{cursor:grab;touch-action:pan-y;user-select:none}.n{transition:opacity .3s,filter .2s}.n:hover{filter:brightness(1.35) drop-shadow(0 0 12px currentColor)}.heat i{cursor:pointer;transition:transform .2s}.heat i:hover{transform:scale(1.15)}.heat i.sel{outline:3px solid #fff}.lg{align-items:center;margin-top:6px}.lg button{color:var(--t);opacity:.4}.lg button.on{opacity:1;background:#0b1545;box-shadow:0 0 8px var(--t)}.ch{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:12px;background:#0d1650}.bar{margin:1px 0 4px}.g.b4 .p .p{padding:8px 4px;font-size:13px;min-width:0}.g.b4{grid-template-columns:1fr 1.2fr 1fr 1.2fr}.heat{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.heat i{height:24px;border-radius:5px;background:var(--c);box-shadow:0 0 8px var(--c)}
 @media(max-width:900px){.g.s,.g.b4{grid-template-columns:1fr}}svg text{text-rendering:geometricPrecision}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#4a5bb8;border-radius:8px}
-@media(max-width:700px){.g.b3{grid-template-columns:1fr}.ttl h2{font-size:22px}.ttl em{display:none}}</style>"""
+@media(max-width:700px){
+  /* Clear floating hamburger button */
+  .ttl{padding-top:34px;flex-wrap:wrap;align-items:flex-start}
+  .ttl h2{font-size:22px}
+  .ttl em{display:none}
+  .g.b3{grid-template-columns:1fr}
+  /* Let Constellation toolbars and legend wrap cleanly */
+  .bt{flex-wrap:wrap!important;gap:6px!important}
+  .bt span{display:none}
+  .bt button{padding:5px 10px;font-size:13px}
+  .bt.lg small{width:100%;margin-top:4px;line-height:1.35}
+  /* Prevent KPI cards (e.g. Rs. 4,200,000) from clipping */
+  .kp{gap:8px;min-width:0}
+  .kp .ic{width:36px;height:36px;font-size:16px}
+  .kp>div{min-width:0}
+  .big{font-size:clamp(14px,4.5vw,18px)!important;overflow-wrap:anywhere}
+  /* Prevent Scenario simulator & Clause details clipping */
+  .row,.r{min-width:0;overflow-wrap:anywhere}
+  .tag{float:none;display:inline-block;margin-bottom:6px}
+  /* Make Performance tables scroll horizontally instead of squishing "Run 2" */
+  table{display:block;width:100%;overflow-x:auto;white-space:nowrap}
+  /* Remove vertical gap inside Hybrid RAG diagram on phone */
+  .hero svg{max-height:none!important}
+}</style>"""
 
 # finishing layer: orbiting edge light, glowing streams and drawn neon icons instead of emoji
 FX = """<style>@property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
@@ -438,7 +462,16 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background:li
 .n{cursor:pointer;transition:opacity .3s}.dim{opacity:.55}.r{display:flex;justify-content:space-between;gap:8px;padding:4px 2px;border-bottom:1px solid #ffffff14;font-size:13px;cursor:pointer}
 .bar{height:8px;border-radius:9px;background:#ffffff14;margin:4px 0 10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c);width:var(--w);animation:w 1.2s ease-out}@keyframes w{from{width:0}}
 .wave{height:18px;margin:-4px 0 2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='34'%3E%3Cpath d='M0 17Q50-8 100 17T200 17' fill='none' stroke='%232ee6f0' opacity='.7'/%3E%3Cpath d='M0 17Q50 40 100 17T200 17' fill='none' stroke='%23b26bff'/%3E%3C/svg%3E");animation:v 5s linear infinite}@keyframes v{to{background-position:200px 0}}
-@media(max-width:700px){.k{grid-template-columns:1fr 1fr}.m,.t{grid-template-columns:1fr}.big{font-size:18px}}
+@media(max-width:700px){
+  .k{grid-template-columns:1fr 1fr}
+  .m,.t{grid-template-columns:1fr}
+  .big{font-size:clamp(14px,4.5vw,18px)}
+  .tl{-webkit-overflow-scrolling:touch;padding-bottom:6px}
+  .tl>div{flex:0 0 112px}
+}
+@media(max-width:420px){
+  .k{grid-template-columns:1fr}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>"""
 # the frame grows to fit its content, so stacked phone layouts are not cut off
@@ -685,7 +718,7 @@ def rag_scene(chat, sections, ask_box):
     rows = "".join(f'<tr><td>{n}</td><td><b>S{i}</b> {escape(sections[i][:55])}</td><td>{found(i):.0f}%</td></tr>' for n, i in enumerate(top, 1))
     scene(title("🤖", "Hybrid RAG", "Retrieve, fuse, reason and answer. Answers cite sections of your contract.")
           + f"<div class=\"hero\"><svg style='--h:310px' viewBox='0 0 1000 340'>{body}</svg></div>"
-          + '<i class="nofit"></i>', 420)
+          + '<i class="nofit"></i>', 290)
     ask_box()
     scene('<i class="nofit"></i><div class="g m">' + box(f'<div style="height:150px;overflow:auto;white-space:pre-wrap">{escape(reply)}</div>', "#b26bff", "Answer")
           + box(f'<div style="height:150px;overflow:auto">{evidence or "<small>No cited sections yet.</small>"}</div>', "#4f8cff", "Evidence and citations") + "</div>"
@@ -825,236 +858,4 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
     count = {k: sum(c["level"] == k for c in clauses) for k in LEVELS}
     score, top = _score(clauses), ordered[0]["score"]
     label, tone = (("Looks Healthy", "#2ef2a0") if score >= 67 else ("Needs Work", "#ffa928") if score >= 40 else ("Risky as Written", "#ff4d79"))
-    conflicts = sum(x["kind"] == "conflicts" for x in links) if ai_ran else "–"
-    done = bool(report)
-
-    # header
-    head_ = (_text(214, 24, "›  ›", 17, "#c9d4ff") + _text(248, 24, "Clause Review", 15) +
-             '<g filter="url(#glow)"><rect x="223" y="46" width="36" height="46" rx="6" fill="#2a1470" stroke="#c06bff" stroke-width="3"/>'
-             '<rect x="232" y="41" width="18" height="10" rx="3" fill="#8b4dff" stroke="#e3b0ff"/></g>' + _icon(229, 58, "M2 2h18M2 9h9M2 16h7", "#e9d5ff") +
-             '<circle cx="250" cy="80" r="9" fill="#2a1470" stroke="#fff" stroke-width="2.5"/><path d="M256 87l10 10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
-             _text(290, 68, "Clause Review", 34, weight=800) + _text(291, 92, "AI-powered clause analysis, risk scoring and review progress.", 15, "#dbe3ff"))
-    ribbons = "".join(f'<path d="M{520 + i * 9} -20C{700 + i * 6} {30 + i * 4} {760} {120 - i * 3} {900} {84 - i * 2}S{1080} {-10 + i * 5} {1240 - i * 5} -20" fill="none" stroke="url(#rib)" stroke-width="{3 if i % 3 == 0 else 1}" opacity="{.75 - i * .08}"/>' for i in range(8))
-    short = name if len(name) <= 20 else name[:19] + "…"
-    bar = (_card(1115, 27, 316, 45, "#5d7cff", 22) + _icon(1135, 40, "M2 0h10l5 5v15H2zM6 9h7M6 13h7", "#8fe9ff") +
-           _text(1167, 53, f"Contract: {short}", 15) + _icon(1400, 46, "M0 0l7 7 7-7"))
-    for i, (act, d, tip) in enumerate((("dl", "M10 2v11M5 9l5 5 5-5M3 18h14", "Download"), ("share", "M14 4a3 3 0 106 0 3 3 0 10-6 0M0 11a3 3 0 106 0 3 3 0 10-6 0M14 18a3 3 0 106 0 3 3 0 10-6 0M6 10l8-5M6 13l8 4", "Copy link"), ("full", "M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5", "Full screen"))):
-        x = 1447 + i * 47
-        bar += f'<g class="hit" data-act="{act}"><title>{tip}</title>{_card(x, 29, 36, 37, "#5d7cff", 10)}{_icon(x + 8, 37, d)}</g>'
-
-    # pipeline
-    icons = {"ingest": "M2 0h14l8 8v26H2zM7 14h12M7 20h12M7 26h8", "extract": "M3 6a5 5 0 1010 0 5 5 0 10-10 0M3 28a5 5 0 1010 0 5 5 0 10-10 0M12 10l20 18M12 24L32 6",
-             "research": "M18 0l18 9-18 9L0 9zM0 18l18 9 18-9M0 27l18 9 18-9", "negotiate": "M0 10l9-6 9 5 9-5 9 6-4 14-9 9-5-3-5 3-9-9zM18 9l-7 9 5 3 6-5 9 9",
-             "critic": "M5 12h26v20H5zM18 12V4M15 4h6M11 20h1M24 20h1M13 26h10M0 18v8M36 18v8", "human": "M11 9a7 7 0 1014 0 7 7 0 10-14 0M4 34c1-18 27-18 28 0z",
-             "finalise": "M18 0l16 9v18l-16 9-16-9V9zM2 9l16 9 16-9M18 18v18"}
-    tints = {"ingest": "#58c8ff", "extract": "#b26bff", "research": "#8b7bff", "negotiate": "#ffc14d", "critic": "#ffb84d", "human": "#ff6be8", "finalise": "#b88bff"}
-    xs = (325, 524, 720, 924, 1120, 1311, 1493)
-    # its own opaque deck, so the background never shows through the pipeline
-    pipe = ('<rect x="214" y="105" width="1364" height="116" rx="22" fill="#050a22" stroke="url(#line)" stroke-width="3" filter="url(#edge)"/>'
-            '<path d="M325 135H1493" stroke="#2a3160" stroke-width="8" stroke-linecap="round"/>')
-    for k, (x, (key, text)) in enumerate(zip(xs, ui.STAGES.items())):
-        state = status.get(key, "Pending")
-        colour = {"Completed": "#2ef2a0", "Running": "#38e8ff", "Failed": "#ff4d79"}.get(state, "#7f89b8")
-        if k and state != "Pending":  # the rail lights up as far as the review has reached
-            pipe += f'<path d="M{xs[k - 1] + 27} 135H{x - 27}" stroke="{colour}" stroke-width="8" filter="url(#glow)"/>'
-        if state == "Running":
-            pipe += f'<circle cx="{x}" cy="135" r="33" fill="none" stroke="{colour}" stroke-width="3" class="pulse"/>'
-        ring_ = "#8a93c4" if state == "Pending" else colour
-        pipe += (f'<circle cx="{x}" cy="135" r="26" fill="#111a48" stroke="{ring_}" stroke-width="3.5" filter="url(#glow)"/>'
-                 + _icon(x - 13, 123, icons[key], "#fff" if state != "Pending" else "#aab4e0", .72, 3.6))
-        if state in ("Completed", "Failed"):
-            mark = "M-4 0l3 3 6-6" if state == "Completed" else "M-3 -3l6 6M3 -3l-6 6"
-            pipe += f'<circle cx="{x + 23}" cy="153" r="9" fill="{colour}" stroke="#050a22" stroke-width="2"/>{_icon(x + 23, 153, mark, "#04130c", 1, 2.8)}'
-        shown = f"{state}, {times[key]:.1f}s" if key in times else state
-        pipe += _text(x, 187, {"extract": "Clause Extraction", "ingest": "PDF Ingestion", "human": "Human Review"}.get(key, text), 17, "#fff", 800, "middle")
-        pipe += _text(x, 210, shown, 14.5, colour if state != "Pending" else "#c3cbf0", 700, "middle")
-
-    # score cards
-    def ring(cx, cy, r, value, colour, width, track="#26304f"):
-        return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{track}" stroke-width="{width}"/>'
-                f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{colour}" stroke-width="{width}" pathLength="100" stroke-dasharray="{value} 100" transform="rotate(-90 {cx} {cy})" filter="url(#glow)" class="draw"/>')
-    info = lambda x, y, tip: f'<g><title>{tip}</title><circle cx="{x}" cy="{y}" r="9" fill="transparent" stroke="#c9d4ff" stroke-width="1.5"/>{_text(x, y + 4.5, "i", 13, "#c9d4ff", 700, "middle")}</g>'
-    health_ = (_card(214, 241, 507, 169, '#ff9f2e', tint='amber') + '<ellipse cx="331" cy="402" rx="108" ry="17" fill="none" stroke="#4f8cff" stroke-width="3" filter="url(#glow)"/><ellipse cx="331" cy="402" rx="80" ry="11" fill="none" stroke="#b26bff" stroke-width="2"/>'
-               '<circle cx="332" cy="329" r="86" fill="none" stroke="#3c7bff" stroke-width="3" filter="url(#glow)" opacity=".8"/>' + ring(332, 329, 68, score, tone, 14, "#2b55c8") +
-               _text(332, 328, score, 40, weight=800, anchor="middle") + _text(332, 356, "/ 100", 18, weight=700, anchor="middle") +
-               _text(455, 296, label, 30, tone, 800) + _text(456, 325, "Health score out of 100, from the AI", 14, "#e3e9ff") +
-               _text(456, 343, f"scores of {n} reviewed clauses.", 14, "#e3e9ff") + info(692, 269, "100 minus 10 times the average clause risk") +
-               '<path d="M463 396C490 394 495 375 514 375S540 392 566 391S600 378 622 381S650 390 692 380V398H463Z" fill="#2f6bff" opacity=".28"/>'
-               '<path d="M463 396C490 394 495 375 514 375S540 392 566 391S600 378 622 381S650 390 692 380" fill="none" stroke="#58c8ff" stroke-width="2"/>')
-    high_ = (_card(739, 241, 226, 169, '#ffd93d', tint='gold') + ring(819, 325, 52, top * 10, "#ffd93d", 13, "#8b8f9c") + _text(819, 332, f"{top}/10", 23, "#ffe27a", 800, "middle") +
-             _text(887, 321, "Highest", 13, weight=700) + _text(887, 342, "clause risk", 13, weight=700) + info(938, 268, "The single riskiest clause"))
-    counts_ = _card(978, 241, 213, 169, '#ff4fa3', tint='pink')
-    for i, (level, icon) in enumerate((("High", "M11 1l10 18H1zM11 8v5M11 16v.5"), ("Medium", "M11 1l10 18H1zM11 8v5M11 16v.5"), ("Low", "M11 1l9 3v6c0 6-4 9-9 11-5-2-9-5-9-11V4zM7 10l3 3 5-6"))):
-        y, c = 254 + i * 49.5, LEVELS[level]
-        counts_ += (f'<g class="hit" data-level="{level}">{_card(986, y, 193, 42, c, 9, "url(#card)")}{_icon(996, y + 10, icon, c, 1.1, 2)}'
-                    f'{_text(1033, y + 27, level + " risk", 14.5, weight=700)}{_text(1166, y + 28, count[level], 21, c, 800, "end")}</g>')
-
-    def spin(cx, cy, r, colour, dash, seconds, turn=360, width=2):
-        return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{colour}" stroke-width="{width}" stroke-dasharray="{dash}" opacity=".85" pointer-events="none">'
-                f'<animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy}" to="{turn} {cx} {cy}" dur="{seconds}s" repeatCount="indefinite"/></circle>')
-    health_ += spin(332, 329, 90, "#ff7be9", "60 500", 6, width=3)
-    high_ += spin(819, 325, 63, "#ffd93d", "2 9", 12)
-
-    health_ += _hud_tag(214, 241, 507, "VITALS", "#ffb04d")
-    high_ += _hud_tag(739, 241, 226, "PEAK THREAT", "#ffd93d")
-    counts_ += _hud_tag(978, 241, 213, "THREAT MATRIX", "#ff6bb5")
-
-    # contract artwork
-    page = "M1327 262L1445 236L1412 402L1292 392Z"
-    art = ('<ellipse cx="1388" cy="408" rx="172" ry="30" fill="none" stroke="#7a4dff" stroke-width="3" filter="url(#glow)"/><ellipse cx="1388" cy="402" rx="128" ry="21" fill="#1b0f55" stroke="#c06bff" stroke-width="2"/><ellipse cx="1388" cy="398" rx="82" ry="12" fill="none" stroke="#58c8ff" stroke-width="2"/>')
-    for x, y, w_ in ((1256, 262, 54), (1221, 318, 70), (1486, 258, 48), (1500, 305, 58)):
-        art += f'<g class="float" opacity=".8"><path d="M{x} {y + 9}l{w_} -12v36l-{w_} 11z" fill="#14307a" stroke="#4fb4ff"/>' + "".join(f'<path d="M{x + 9} {y + 18 + k * 8}l{w_ - 18} -4" stroke="#9fdcff" stroke-width="2.5"/>' for k in range(3)) + "</g>"
-    art += ('<g class="float">' + "".join(f'<path d="{page}" transform="translate({d} {-d / 3})" fill="#2a1c8c" stroke="#a97bff"/>' for d in (21, 14, 7)) +
-            f'<path d="{page}" fill="url(#paper)" stroke="#cfe4ff" stroke-width="2.5" filter="url(#glow)"/>' +
-            _text(1340, 279, "CONTRACT", 15, weight=800, extra='transform="rotate(-10 1340 279)"') + _text(1338, 297, "ANALYSIS", 15, weight=800, extra='transform="rotate(-10 1338 297)"') +
-            "".join(f'<path d="M{1327 - i * 4} {318 + i * 16}l{(74, 84, 66, 76)[i]} -10" stroke="#dbe9ff" stroke-width="4" stroke-linecap="round"/>' for i in range(4)) +
-            '<circle cx="1411" cy="362" r="28" fill="#3fb6ff55" stroke="#e8f4ff" stroke-width="6" filter="url(#glow)"/><path d="M1431 383l24 26" stroke="#c9a6ff" stroke-width="11" stroke-linecap="round"/></g>')
-
-    # risk chart
-    step = min(30.7, 306.6 / n)
-    chart = _card(214, 434, 909, 399, '#39c6ff', tint='cyan') + ('<rect x="236" y="447" width="23" height="25" rx="5" fill="#3d1d8c" stroke="#c06bff" stroke-width="2"/>' + _icon(241, 454, "M2 2h9M2 7h9M2 12h6", "#fff", 1, 1.6)) + _text(274, 467, "Clause risk score (0–10)", 18, weight=800) + info(522, 461, "Click a bar to open that clause below")
-    for k in range(11):
-        x = 423 + k * 60.7
-        chart += f'<path d="M{x} 488V797" stroke="#ffffff14"/><path d="M{x} 797v5" stroke="#aab4d8"/>{_text(x, 819, k, 13, "#dbe3ff", anchor="middle")}'
-    chart += '<path d="M423 797H1030" stroke="#aab4d8" stroke-width="1.5"/>'
-    for i, c in enumerate(ordered):
-        y, colour, w_ = 488 + i * step, LEVELS[c["level"]], c["score"] * 61.1
-        label_ = f"{c['id']} {c['title']}"
-        label_ = label_ if len(label_) <= 23 else label_[:22] + "…"
-        mid, h = y + step / 2, min(19, step - 5)
-        chart += (f'<g class="hit bar" data-clause="{escape(c["title"])}"><title>{escape(c["title"])}: {c["score"]}/10. Click to open</title>'
-                  f'<rect x="214" y="{y}" width="900" height="{step}" fill="transparent"/>' + _text(404, mid + 5, label_, 13.5, anchor="end") +
-                  f'<rect x="423" y="{mid - h / 2}" width="{w_:.0f}" height="{h}" rx="4" fill="url(#b{c["level"]})" stroke="{colour}" filter="url(#glow)" class="grow"/>' +
-                  _text(423 + w_ + 13, mid + 5, f"{c['score']:.1f}", 15, weight=800) +
-                  f'<rect x="1037" y="{mid - min(11, step / 2 - 1)}" width="62" height="{min(22, step - 2)}" rx="6" fill="{colour}22" stroke="{colour}"/>' +
-                  _text(1068, mid + 4.5, c["level"], 12.5, colour, 700, "middle") + "</g>")
-
-    # insights
-    notes = [(f"{ordered[0]['title']} ({ordered[0]['id']})", f" is the riskiest clause ({top:.1f}/10).")]
-    if n > 1:
-        second = ordered[1]
-        notes.append((f"{second['title']} ({second['id']})", f" is next, {second['level'].lower()} risk ({second['score']:.1f}/10)."))
-    notes += [("", f"{count['High']} high-risk and {count['Medium']} medium-risk clauses need attention."), ("", f"Overall health score: {score}/100 ({label}).")]
-    rows = "".join(f'<div><i></i><p><b>{escape(b)}</b>{escape(t)}</p></div>' for b, t in notes)
-    insights = (_card(1148, 456, 423, 172, '#2ef2c0', tint='teal') + '<circle cx="1182" cy="480" r="12" fill="none" stroke="#4fe3ff" stroke-width="3" filter="url(#glow)"/><circle cx="1182" cy="480" r="4" fill="#4fe3ff"/>' +
-                _text(1210, 486, "Key insights", 19, weight=800) + f'<foreignObject x="1170" y="503" width="390" height="120"><div xmlns="http://www.w3.org/1999/xhtml" class="notes">{rows}</div></foreignObject>')
-
-    # quick actions
-    actions = _card(1148, 642, 423, 192, '#d45bff', tint='violet') + _icon(1172, 653, "M10 0L1 14h6l-2 10 11-15h-6z", "#c06bff", 1, 2) + _text(1208, 671, "Quick actions", 18, weight=800)
-    for i, (act, text, c, fill, icon) in enumerate((("high", f"Review high-risk ({count['High']})", "#ff4d9d", "#4a0f3f", "M3 15l1-4 9-9 3 3-9 9zM2 18h15"),
-                                                    ("template", "Compare with template", "#4f9dff", "#0b2466", "M2 2h15v15H2zM6 8h7M6 12h7"),
-                                                    ("redline", "Download report" if done else "Generate redlines", "#a76bff", "#2a0f66", "M3 15l1-4 9-9 3 3-9 9zM9 18h8"))):
-        y = 690 + i * 47.5
-        actions += (f'<g class="hit" data-act="{act}">{_card(1169, y, 383, 36, c, 9, fill)}<g transform="translate(560 0)"></g>'
-                    f'<foreignObject x="1169" y="{y}" width="383" height="36"><div xmlns="http://www.w3.org/1999/xhtml" class="qa"><svg viewBox="0 0 19 20" width="17" height="18">{_icon(0, 0, icon)}</svg>{escape(text)}</div></foreignObject></g>')
-
-    # bottom stats
-    stats = _card(214, 852, 750, 108, '#4f8cff', tint='blue')
-    for i, (value, text, c, icon, x, tip) in enumerate(((n, "Total clauses", "#58c8ff", "M16 0l16 8-16 8L0 8zM0 16l16 8 16-8M0 24l16 8 16-8", 273, "Reviewed clauses"),
-            (len(links), "Relationships", "#7fb4ff", "M14 22l12-12M12 14l-8 8a8 8 0 0011 11l8-8M28 22l8-8A8 8 0 0025 3l-8 8", 460, "Cross-references and shared topics"),
-            (len(_topics(clauses)), "Clusters", "#b06bff", "M11 6a6 6 0 1012 0 6 6 0 10-12 0M1 27a5 5 0 1010 0 5 5 0 10-10 0M23 27a5 5 0 1010 0 5 5 0 10-10 0M14 11L8 23M20 11l6 12M11 27h12", 645, "Clause topic groups"),
-            (conflicts, "Conflicts", "#ff4d6d", "M18 1l17 31H1zM18 12v9M18 26v1", 827, "Found by the AI check in Constellation" if ai_ran else "Not checked yet. Click to run the AI check in Constellation"))):
-        stats += (f'<g class="hit" data-act="sky"><title>{tip}</title><rect x="{x - 8}" y="862" width="150" height="86" fill="transparent"/><g filter="url(#glow)">{_icon(x, 873, icon, c, 1, 3)}</g>'
-                  f'{_text(x + 54, 899, value, 26, c if text == "Conflicts" else "#fff", 800)}{_text(x + 40, 937, text, 15, "#e3e9ff", anchor="middle")}</g>')
-    for x in (408, 593, 773):
-        stats += f'<path d="M{x} 876v62" stroke="#ffffff22"/>'
-    past = (runs or [score])[-8:]
-    lo, hi = min(past), max(past)
-    pts = [(1032 + i * 307 / max(len(past) - 1, 1), 915 if hi == lo else 930 - 44 * (v - lo) / (hi - lo)) for i, v in enumerate(past)]
-    if len(pts) == 1:
-        pts = [(1032, pts[0][1]), (1339, pts[0][1])]
-    path = "M" + "L".join(f"{x:.0f} {y:.0f}" for x, y in pts)
-    change = past[-1] - past[-2] if len(past) > 1 else 0
-    trend = (_card(981, 852, 590, 108, '#ff6be8', tint='pink') + _text(1024, 881, "Risk trend", 15, weight=800) + f'<path d="{path}L1339 948H1032Z" fill="#8b2cff" opacity=".2"/><path d="{path}" fill="none" stroke="#c46bff" stroke-width="3" filter="url(#glow)"/>' +
-             "".join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="4" fill="#f0d8ff"><title>Health {v}</title></circle>' for (x, y), v in zip(pts, past)) +
-             '<path d="M1376 872v68" stroke="#ffffff22"/>' + _text(1453, 909, score, 37, "#ffd24d", 800, "middle") + _text(1505, 906, "↑" if change > 0 else "↓" if change < 0 else "→", 32, anchor="middle") +
-             _text(1470, 938, "Current score", 15, "#e3e9ff", anchor="middle"))
-
-    chart += _hud_tag(214, 434, 909, "RISK SCANNER // ONLINE", "#4fd2ff")
-    insights += _hud_tag(1148, 456, 423, "AI INTEL", "#2ef2c0")
-    actions += _hud_tag(1148, 642, 423, "COMMAND DECK", "#e07bff")
-    stats += _hud_tag(214, 852, 750, "TELEMETRY", "#7fb0ff")
-    trend += _hud_tag(981, 852, 590, "SIGNAL TRACE", "#ff8cee")
-
-    defs = ('<svg width="0" height="0" style="position:absolute"><defs>'
-            '<linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#111a4d"/><stop offset="1" stop-color="#090b2a"/></linearGradient>'
-            '<linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5fd0ff"/><stop offset=".5" stop-color="#3a55e0"/><stop offset="1" stop-color="#7a2fd0"/></linearGradient>'
-            '<linearGradient id="rib" gradientUnits="userSpaceOnUse" x1="200" y1="0" x2="1580" y2="0"><stop stop-color="#19d3ff"/><stop offset=".45" stop-color="#7a4dff"/><stop offset="1" stop-color="#e14bd8"/></linearGradient>'
-            '<linearGradient id="line" gradientUnits="userSpaceOnUse" x1="250" y1="0" x2="1462" y2="0"><stop stop-color="#2ef2a0"/><stop offset=".25" stop-color="#22e6ff"/><stop offset=".5" stop-color="#6d8bff"/><stop offset=".7" stop-color="#d45bff"/><stop offset=".85" stop-color="#ff5ca8"/><stop offset="1" stop-color="#5a5f8a"/></linearGradient>'
-            + "".join(f'<linearGradient id="b{k}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient>'
-                      for k, a, b in (("High", "#ff7aa8", "#e8265c"), ("Medium", "#ffd25a", "#f28c00"), ("Low", "#6dffb0", "#12c977"))) +
-            "".join(f'<linearGradient id="t{k}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="{v}"/><stop offset=".6" stop-color="#0b0d33"/><stop offset="1" stop-color="{v}"/></linearGradient>' for k, v in TINT_STOPS.items()) +
-            '<linearGradient id="holoText" gradientUnits="userSpaceOnUse" x1="290" x2="530" y1="0" y2="0" spreadMethod="reflect"><stop stop-color="#fff"/><stop offset=".5" stop-color="#7ff0ff"/><stop offset="1" stop-color="#e29bff"/>'
-            '<animate attributeName="x1" values="290;770" dur="4s" repeatCount="indefinite"/><animate attributeName="x2" values="530;1010" dur="4s" repeatCount="indefinite"/></linearGradient>'
-            '<linearGradient id="shine"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".75" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></linearGradient>'
-            '<linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#4fb4ff" stop-opacity=".55"/><stop offset="1" stop-color="#4fb4ff" stop-opacity="0"/></linearGradient>'
-            '<filter id="glow" filterUnits="userSpaceOnUse" x="150" y="-40" width="1500" height="1060"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
-            '<filter id="edge" filterUnits="userSpaceOnUse" x="150" y="-40" width="1500" height="1060"><feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#6a4dff" flood-opacity=".55"/></filter>'
-            '</defs></svg>')
-    css = """<style>*{box-sizing:border-box}body{margin:0;background:transparent;color:#fff;font-family:'Segoe UI',Roboto,'Source Sans 3','Source Sans Pro',system-ui,sans-serif}
-.d{position:relative;width:100%;aspect-ratio:1391/966}.pn{position:absolute}.pn>svg{width:100%;height:100%;display:block;overflow:visible}
-.hit{cursor:pointer}.hit:hover{filter:brightness(1.35)}#pick{position:absolute;left:66.14%;top:2.8%;width:22.7%;height:4.66%;opacity:0;cursor:pointer;font-size:15px}#pick option{color:#000}
-.notes div{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px;font-size:14.5px;font-weight:600;line-height:1.25}.notes i{width:9px;height:9px;flex:none;margin-top:4px;border-radius:50%;background:#2ef2c0;box-shadow:0 0 8px #2ef2c0}.notes p{margin:0;color:#e3e9ff}.notes b{color:#fff}
-.qa{height:36px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:800}
-.pulse{animation:p 1.6s ease-in-out infinite alternate}@keyframes p{to{opacity:.15}}.float{animation:fl 3.5s ease-in-out infinite alternate}@keyframes fl{to{transform:translateY(-6px)}}
-.grow{transform-box:fill-box;transform-origin:left;animation:g 1s ease-out}@keyframes g{from{transform:scaleX(0)}}
-#toast{position:fixed;right:12px;top:80px;background:#1a1460;border:1px solid #8b5cff;border-radius:10px;padding:8px 14px;font-size:14px;display:none}
-@media(max-width:700px){.d{aspect-ratio:auto;display:flex;flex-direction:column;gap:10px}.pn{position:static;width:100%!important;height:auto!important;order:5}.pn>svg{height:auto}
-.hd{order:0;margin-top:34px}.tb{order:1}.pipe{overflow-x:auto;order:2}.pipe>svg{width:820px}.hl{order:3}.hi{width:62%!important}.cn{order:4;width:62%!important}.art,.rb{display:none}.ch{overflow-x:auto}.ch>svg{width:620px}.st{overflow-x:auto}.st>svg{width:560px}#pick{position:static;width:100%;height:36px;opacity:1;background:#0b1240;color:#fff;border:1px solid #5d7cff;border-radius:10px;order:1}.tb{display:none}}
-.comet{stroke-dasharray:90 910;animation:comet 5s linear infinite;pointer-events:none;filter:drop-shadow(0 0 4px #9fe8ff)}@keyframes comet{to{stroke-dashoffset:-1000}}
-#net{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.hd text[font-size="34"]{fill:url(#holoText);filter:drop-shadow(0 0 8px #7a5cff)}
-.corner{animation:blink 2.2s ease-in-out infinite alternate}@keyframes blink{to{opacity:.35}}
-.d::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(30% 22% at 18% 34%,#ff8a2b2e,transparent),radial-gradient(28% 30% at 42% 66%,#19c8ff30,transparent),radial-gradient(26% 24% at 88% 28%,#ff3fd036,transparent),radial-gradient(24% 20% at 86% 78%,#21f0b026,transparent);animation:aurora 7s ease-in-out infinite alternate}@keyframes aurora{to{filter:hue-rotate(45deg)}}
-.hit{transition:filter .2s}.qa{letter-spacing:.3px}.hit:active{opacity:.7}
-@media(max-width:700px){#net{display:none}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>"""
-    options = "".join(f'<option value="{i}"{" selected" if t == current else ""}>{escape(str(label_))}</option>' for i, (t, label_) in enumerate(reviews_))
-    body = (_panel("rb", 195, 0, 1391, 120, ribbons) + _panel("hd", 205, 0, 600, 104, head_) + _panel("tb", 1105, 20, 481, 58, bar) +
-            _panel("pipe", 205, 104, 1381, 118, pipe) + _panel("hl", 210, 236, 515, 190, health_) + _panel("hi", 735, 236, 234, 180, high_) +
-            _panel("cn", 974, 236, 221, 180, counts_) + _panel("art", 1205, 228, 381, 218, art) + _panel("ch", 208, 428, 921, 411, chart) +
-            _panel("ki", 1142, 450, 435, 184, insights) + _panel("qk", 1142, 636, 435, 204, actions) + _panel("st", 208, 846, 762, 120, stats) + _panel("tr", 975, 846, 602, 120, trend))
-    pdf = report or draft_redline(name, tuple((c["title"], c["level"], c["score"], c["text"], c["counter_clause"]) for c in ordered))
-    summary = "Clause,Level,Score\n" + "".join(f'"{c["id"]} {c["title"].replace(chr(34), chr(39))}",{c["level"]},{c["score"]}\n' for c in ordered)
-    files = {"dl": ["data:text/csv;charset=utf-8;base64," + base64.b64encode(summary.encode("utf-8-sig")).decode(), "clause_risk.csv"],
-             "redline": ["data:application/pdf;base64," + base64.b64encode(pdf).decode(), "contraduo_review.pdf" if done else "contraduo_draft_redline.pdf"]}
-    script = f"<script>const F={js(files)};" + """const P=()=>parent.document;
-const press=k=>P().querySelector('.st-key-'+k+' button')?.click();
-const toast=t=>{const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)};
-const save=k=>{const a=document.createElement('a');[a.href,a.download]=F[k];document.body.append(a);a.click();a.remove()};
-function open_(match){const s=[...P().querySelectorAll('.st-key-cr_below [data-testid="stExpander"] summary')].filter(x=>match(x.textContent));
-s.forEach(x=>{if(!x.parentElement.open)x.click()});s[0]?.scrollIntoView({behavior:'smooth',block:'start'});if(!s.length)toast('No matching clause.')}
-document.querySelectorAll('.hit').forEach(e=>e.onclick=()=>{const a=e.dataset.act;
-if(e.dataset.clause)return open_(t=>t.trim().endsWith(e.dataset.clause));
-if(e.dataset.level)return open_(t=>t.includes(e.dataset.level+' '));
-if(a=='high')return open_(t=>t.includes('High '));if(a=='template')return press('cr_template');if(a=='sky')return press('cr_sky');
-if(a=='dl'||a=='redline')return save(a);
-if(a=='share'){const url=parent.location.href;(parent.navigator.clipboard?.writeText(url)||Promise.reject()).then(()=>toast('Link copied. It opens for your account only.'),()=>toast('Copy the link from the address bar.'));return}
-if(a=='full'){const d=P();d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen().catch(()=>toast('Press F11 for full screen.'))}});
-document.getElementById('pick').onchange=e=>press('cr_pick'+e.target.value);
-const still=matchMedia('(prefers-reduced-motion:reduce)').matches,D=document.querySelector('.d'),NS='http://www.w3.org/2000/svg';
-if(still)document.querySelectorAll('svg').forEach(x=>x.pauseAnimations&&x.pauseAnimations());else{
-// a comet of light circling every card
-document.querySelectorAll('rect[filter="url(#edge)"]').forEach((r,i)=>{const c=r.cloneNode();c.removeAttribute('filter');c.setAttribute('fill','none');
-c.setAttribute('stroke',['#4fe3ff','#ff7be9','#b9a3ff'][i%3]);c.setAttribute('stroke-width','2.6');c.setAttribute('pathLength','1000');c.setAttribute('class','comet');c.style.animationDelay=(-i*.7)+'s';r.after(c)});
-// drifting particles with links between close ones, plus a scan line
-const cv=document.createElement('canvas');cv.id='net';D.prepend(cv);const g=cv.getContext('2d'); // behind the cards
-
-const pts=Array.from({length:60},()=>[Math.random(),Math.random(),(Math.random()-.5)*.0005,-.0002-Math.random()*.0006]);
-(function draw(){const w=cv.clientWidth,h=cv.clientHeight;if(w){if(cv.width!=w){cv.width=w;cv.height=h}g.clearRect(0,0,w,h);
-pts.forEach((p,i)=>{p[0]=(p[0]+p[2]+1)%1;p[1]=(p[1]+p[3]+1)%1;const x=p[0]*w,y=p[1]*h;g.fillStyle=i%3?'#7fe9ff':'#d79bff';g.globalAlpha=.7;g.beginPath();g.arc(x,y,1.1+i%3*.6,0,7);g.fill();
-for(let j=i+1;j<pts.length;j++){const X=pts[j][0]*w,Y=pts[j][1]*h,d=Math.hypot(X-x,Y-y);if(d<95){g.globalAlpha=.25*(1-d/95);g.strokeStyle='#8fb8ff';g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}}})}requestAnimationFrame(draw)})();
-// scores count up from zero
-document.querySelectorAll('.hl text,.st text,.tr text,.cn text').forEach(t=>{const v=t.textContent,n=+v;if(!/^[0-9]+$/.test(v)||+t.getAttribute('font-size')<21)return;const t0=performance.now();
-(function step(now){const k=Math.min(1,(now-t0)/1400);t.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)})(t0)})}
-const fit=()=>{const h=D.offsetHeight;if(h){const H=(h+10)+'px';frameElement.style.height=H;const w=frameElement.closest('[data-testid="stElementContainer"]');if(w){w.style.height='auto';w.style.flexBasis='auto';frameElement.parentElement.style.height=H}}};new ResizeObserver(fit).observe(document.querySelector('.d'));fit()</script>"""
-    ui.html(cosmos_css() + DASH_PAGE)
-    if st.session_state.get("nav") == "Clause review":  # deeper violet backdrop, on this page only
-        ui.html(DASH_BACKDROP)
-        ui.html(_scenery())
-    components.html(css + defs + f'<div class="d">{body}<select id="pick" aria-label="Contract">{options}</select></div><div id="toast"></div>' + script, height=880, scrolling=False)
-    with st.container(key="cr_hidden"):  # the drawing presses these, so navigation stays inside Streamlit
-        st.button("template", key="cr_template", on_click=ui.go, args=("Compliance",))
-        st.button("sky", key="cr_sky", on_click=ui.go, args=("Constellation",))
-        for i, (t, _) in enumerate(reviews_):
-            st.button(str(i), key=f"cr_pick{i}", on_click=ui.open_review, args=(t,))
+    conflicts = sum(x["kind"] == "conflicts" for x in links) if ai_ran else
