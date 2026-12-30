@@ -16,15 +16,18 @@ def require_user():
         signup = os.environ.get("ALLOW_SIGNUP", "1") == "1"
         screen = st.empty()
         with screen.container(key="signin"):
-            art, panel = st.columns([1, 1], gap="large", vertical_alignment="center")
+            art, panel = st.columns([1.9, 1], gap="large", vertical_alignment="center")
             with art:
                 styles.signin_art()
             with panel:
                 with st.form("auth"):
-                    st.markdown('<h3>Welcome</h3><p class="mute">Sign in or create your account.</p>', unsafe_allow_html=True)
-                    name = st.text_input("Username")
-                    password = st.text_input("Password", type="password")
-                    sign_in = st.form_submit_button("Sign in", width="stretch")
+                    st.markdown('<h3>Sign in to ContraDuo</h3><p class="mute">Your AI partner for contract intelligence.</p>', unsafe_allow_html=True)
+                    name = st.text_input("Username", placeholder="Enter your username", icon=":material/person:", autocomplete="username")
+                    password = st.text_input("Password", type="password", placeholder="Enter your password", icon=":material/lock:",
+                                             autocomplete="current-password")
+                    remember = st.checkbox("Remember me", value=True)
+                    sign_in = st.form_submit_button("Sign in", type="primary", width="stretch")
+                    st.markdown('<p class="mute si-new">New to ContraDuo? Enter a username and a password of 10+ characters above.</p>', unsafe_allow_html=True)
                     create = st.form_submit_button("Create account", disabled=not signup, width="stretch")
                 if create:
                     if error := store.register(name, password):
@@ -35,6 +38,7 @@ def require_user():
                     if found := store.login(name, password):
                         st.session_state["user"] = found
                         st.session_state["token"] = store.start_session(found)
+                        st.session_state["remember"] = remember
                         screen.empty()  # take the form off the page before the dashboard loads
                         st.rerun()
                     st.error("Wrong username or password, or the account is locked for a few minutes.")
@@ -43,5 +47,7 @@ def require_user():
 
 def keep_signed_in():
     if (token := st.session_state.get("token")) and st.context.cookies.get(COOKIE) != token:
-        st.html(f'<script>document.cookie="{COOKIE}={token}; Max-Age={store.SESSION_DAYS * 86400}; Path=/; SameSite=Strict"'
+        # without "Remember me" the cookie has no Max-Age, so it ends with the browser session
+        age = f"; Max-Age={store.SESSION_DAYS * 86400}" if st.session_state.get("remember", True) else ""
+        st.html(f'<script>document.cookie="{COOKIE}={token}{age}; Path=/; SameSite=Strict"'
                 '+(location.protocol==="https:"?"; Secure":"")</script>', unsafe_allow_javascript=True)
