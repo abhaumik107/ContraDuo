@@ -1,31 +1,75 @@
-"""Sidebar navigation."""
-from llm_config import check_providers
-from ui.common import TABS
-from ui.common import go
-from ui.common import html
-from ui.common import nav
+"""ContraDuo entry point: page setup, sign-in, navigation and the tabs."""
+import importlib
+import os
+import time
+from pathlib import Path
 import streamlit as st
+import performance
+import retriever as store
+import ui
+import ui.theme
+from agents.graph import build_graph
+from views import authentication, dashboard, new_contract, review as review_view, tools
 
-def sidebar():
-    with st.sidebar:
-        html('<div class="logo">🔗 <b class="tri">ContraDuo</b></div>')
-        for t in TABS[:3]:
-            nav(t, f"s{t}")
-        with st.expander("Intelligence", expanded=True):
-            for t in ("Constellation", "Money map", "Compliance", "Performance"):
-                nav(t, f"s{t}")
-        with st.expander("Agents", expanded=True):
-            for n, (label, t) in enumerate([("Negotiation Agent", "Negotiation Agent"), ("Independent Critic", "Independent Critic"), ("Hybrid RAG", "Ask your contract")]):
-                st.button(label, key=f"ag{n}", icon=f":material/{('handshake','balance','layers')[n]}:", on_click=go, args=(t,), width="stretch")
-        with st.expander("Tools", expanded=True):
-            for t in ("Ask your contract", "Safe share", "Export"):
-                nav(t, f"t{t}")
-        ready = all(v == "configured" for v in check_providers().values())
-        html(f'<div class="status"><b style="color:{"#2ef2d0" if ready else "#ffb14a"}">●</b> <b>System Status</b><br>'
-             f'{"Models configured" if ready else "Check model keys"}<div>RAG + Agents + HITL →</div></div>')
-        # on phones the drawer covers the page, so close it once a destination is picked
-        st.html("""<script>
-if(!window.contraduoDrawer){window.contraduoDrawer=true;document.addEventListener("click",e=>{
-if(window.innerWidth<=768&&e.target.closest('[data-testid="stSidebar"] .stButton button'))
-setTimeout(()=>document.querySelector('[data-testid="stSidebarCollapseButton"] button')?.click(),120);},true);}
-</script>""", unsafe_allow_javascript=True)
+# show every date and time in IST (the server runs on UTC; Windows keeps its own clock)
+if hasattr(time, "tzset"):
+    os.environ["TZ"] = "IST-05:30"
+    time.tzset()
+
+st.set_page_config("ContraDuo", "⚖️", layout="wide", initial_sidebar_state="auto")
+graph = st.cache_resource(build_graph)()
+# lighter tiranga bands for the ContraDuo name, on the sign-in page too
+st.markdown("<style>html body .stApp .tri.tri.tri,html body .stApp .tri.tri.tri span{background:linear-gradient(90deg,"
+            "#ff9f40 8%,#ffbe7d 32%,#fff 50%,#9be8b4 68%,#4cc77e 92%)!important;"
+            "-webkit-background-clip:text!important;background-clip:text!important}</style>", unsafe_allow_html=True)
+user = authentication.require_user()
+
+if "goto" in st.session_state:
+    st.session_state["nav"] = st.session_state.pop("goto")
+if "notice" in st.session_state:
+    st.toast(st.session_state.pop("notice"))
+
+authentication.keep_signed_in()
+# Streamlit keeps the old sign-in form on screen, faded, until the new page finishes loading. Hide it.
+st.markdown("<style>.st-key-signin{display:none!important}</style>", unsafe_allow_html=True)
+saved_reviews = ui.shell(graph, user)
+# Re-read the phone styles from disk, so a redeploy can't keep serving an old cached copy
+@st.cache_resource(max_entries=1)
+def phone_css(changed):
+    return importlib.reload(ui.theme).MOBILE
+
+
+st.markdown(phone_css(Path(ui.theme.__file__).stat().st_mtime), unsafe_allow_html=True)
+st.sidebar.caption("Build: mobile-2")  # shows which code the live app is running
+overview, new, review, sky_tab, money_tab, compliance_tab, ask_tab, safe_tab, perf_tab, export_tab, neg_tab, critic_tab = st.tabs(
+    ui.TABS, key="nav", on_change="rerun")
+
+# review id in the URL lets a refresh reopen it, but only for its owner
+tid = st.query_params.get("review")
+if tid and not store.owns(user, tid):
+    tid = None
+# drawn first, so Overview shows up without waiting for the other tabs
+with overview:
+    dashboard.render(saved_reviews)
+with new:
+    tid = new_contract.render(graph, user, tid)
+with ask_tab:
+    tools.ask(user)
+with money_tab:
+    tools.money(user)
+with compliance_tab:
+    tools.compliance(user)
+with safe_tab:
+    tools.safe_share(user)
+
+config = {"configurable": {"thread_id": tid}}
+snap = graph.get_state(config) if tid else None
+s = snap.values if snap else {}
+m = performance.summary(s.get("perf", []))
+with neg_tab:
+    tools.negotiation_page(s.get("clauses", []))
+with critic_tab:
+    tools.critic_page(s.get("clauses", []))
+with perf_tab:
+    tools.performance_page(m, s.get("clauses", []))
+review_view.render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab)
