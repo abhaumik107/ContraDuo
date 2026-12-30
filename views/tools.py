@@ -697,20 +697,20 @@ def rag_scene(chat, sections, ask_box):
 LEVELS = {"High": "#ff4d79", "Medium": "#ffb22e", "Low": "#2ef2a0"}
 TOPIC_GROUPS = (("Termination", "terminat"), ("Payment", "pay|fee|rent|deposit"), ("Liability", "liabil|indemn"), ("Disputes", "disput|arbitrat|law"))
 DASH_PAGE = """<style>
+.stApp.stApp .st-key-cr_below [data-testid="stExpander"] summary p{font-size:1.08rem!important;font-weight:700!important;color:#fff!important}
+.stApp.stApp .st-key-cr_below [data-testid="stMarkdownContainer"] p,.stApp.stApp .st-key-cr_below [data-testid="stMarkdownContainer"] li,.stApp.stApp .st-key-cr_below label p{font-size:1.02rem!important}
+.stApp.stApp .st-key-cr_below [data-testid="stCaptionContainer"] p{font-size:.98rem!important;color:#d3dcff!important}
+.stApp.stApp .st-key-cr_below textarea,.stApp.stApp .st-key-cr_below .doc{font-size:1.05rem!important;line-height:1.6!important;color:#fff!important}
+.stApp.stApp .st-key-cr_below button p{font-size:1.02rem!important;font-weight:700!important}
 @media(min-width:901px){html body .stApp.stApp .stMain .block-container{padding-top:.4rem!important}}
 .st-key-cr_hidden{display:none!important}
 .stApp .st-key-cr_below [data-testid="stExpander"]{background:#0a0f2e!important;border:1px solid #5b4bd6!important;border-radius:14px!important;box-shadow:0 0 14px #6a4dff33!important}
 .stApp .st-key-cr_below textarea{background:#070b22!important}
-.hud{position:relative;overflow:hidden;padding:16px 18px;border-radius:18px;border:2px solid #b65cff;background:linear-gradient(120deg,#1b0f55,#0b1b52 45%,#3a0d4f);box-shadow:0 0 22px #b65cff77,inset 0 0 30px #22e6ff22}
-.hud .top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.hud small{display:block;color:#c9d6ff;font-size:.75rem}
-.hud .lv{width:62px;height:66px;flex:none;display:grid;place-content:center;text-align:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,#ffd93d,#ff5ca8 55%,#7a4dff)}.hud .lv b{font-size:1.5rem;line-height:1;color:#fff}.hud .lv small{color:#fff;font-size:.55rem;letter-spacing:1px}
-.hud .who{flex:1;min-width:160px}.hud .who em{font-style:normal;font-weight:800;font-size:1.5rem;background:linear-gradient(90deg,#7ff6ff,#ffb3f4,#ffe27a,#7ff6ff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:crFlow 5s linear infinite}
-.hud .xp b{font-size:1.8rem;color:#ffe27a;text-shadow:0 0 14px #ffb22e}.hud .xp{text-align:right}
-.hud .cells{display:flex;gap:5px;margin:12px 0 10px}.hud .cells i{flex:1;height:16px;transform:skewX(-20deg);border-radius:3px;border:1.5px solid var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}.hud .cells i.on{background:var(--c);box-shadow:0 0 14px var(--c);animation:pop .5s ease-out}@keyframes pop{from{transform:skewX(-20deg) scaleY(2)}}
-.hud .badges{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.hud .badges span{padding:4px 11px;border-radius:20px;font-size:.8rem;border:1px solid #6b72a8;color:#8f97c4;filter:grayscale(1)}.hud .badges span.won{filter:none;color:#fff;border-color:#ffd93d;background:linear-gradient(90deg,#7a3bd6,#c2367f);box-shadow:0 0 12px #ffd93d88;animation:pop2 .6s ease-out}@keyframes pop2{from{scale:1.4}}.hud .badges .count{margin-left:auto;filter:none;color:#fff;border-color:#4fe3ff;font-weight:800}
-.hud{clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}.hud .who small,.hud .xp small,.hud .badges{font-family:monospace;letter-spacing:.6px}
-.stApp .st-key-cr_below summary p{font-family:monospace;letter-spacing:.5px}
-.hud.done{border-color:#2ef2a0;box-shadow:0 0 30px #2ef2a0aa}
+.console{padding:16px 20px;border-radius:14px;border:2px solid #39c6ff;background:#070c2a;box-shadow:0 0 18px #39c6ff66}
+.console .top{display:flex;justify-content:space-between;align-items:center;gap:16px}.console em{display:block;font-style:normal;font-weight:800;font-size:.9rem;letter-spacing:2px;color:#6fe4ff}
+.console span{font-size:1.1rem;color:#fff}.console b{font-size:2rem;color:#fff;text-shadow:0 0 12px #39c6ff}
+.console .cells{display:flex;gap:5px;margin-top:12px}.console .cells i{flex:1;height:12px;border-radius:3px;border:1.5px solid var(--c)}.console .cells i.on{background:var(--c);box-shadow:0 0 10px var(--c)}
+.console.done{border-color:#2ef2a0;box-shadow:0 0 22px #2ef2a088}
 .stApp [class*="st-key-cl_High"]{--k:#ff4d79}.stApp [class*="st-key-cl_Medium"]{--k:#ffb22e}.stApp [class*="st-key-cl_Low"]{--k:#2ef2a0}
 .stApp.stApp .st-key-cr_below [class*="st-key-cl_"] [data-testid="stExpander"]{border:1.5px solid var(--k)!important;background:linear-gradient(90deg,color-mix(in srgb,var(--k) 22%,#0a0f2e),#0a0f2e 55%)!important;box-shadow:0 0 14px color-mix(in srgb,var(--k) 45%,transparent)!important}
 .stApp.stApp .st-key-cr_below .st-key-all_Approve button{background:linear-gradient(100deg,#046b4a,#12c977,#0a7f8c,#046b4a)!important;background-size:300% 100%!important;border-color:#2ef2a0!important}
@@ -760,6 +760,8 @@ html body .stApp [data-testid="stSidebar"]{background:linear-gradient(180deg,#06
 </style>"""
 
 def _text(x, y, s, size=15, fill="#fff", weight=400, anchor="start", extra=""):
+    if size < 17:  # small print is enlarged and thickened so it stays readable when the drawing is scaled down
+        size, weight = size + 1, max(weight, 600)
     return f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" font-weight="{weight}" text-anchor="{anchor}" {extra}>{escape(str(s))}</text>'
 
 def _card(x, y, w, h, c="#4b5bd6", r=16, fill="url(#card)", tint=None):
@@ -771,10 +773,10 @@ def _card(x, y, w, h, c="#4b5bd6", r=16, fill="url(#card)", tint=None):
 
 def _hud_tag(x, y, w, text, c):
     """A call-sign plate and tick marks sitting on a card's top border."""
-    width = len(text) * 7.4 + 22
+    width = len(text) * 8.4 + 24
     left = x + w - width - 34
     return (f'<path d="M{left} {y}l8 -9h{width - 16}l8 9l-8 7h-{width - 16}z" fill="#070a26" stroke="{c}" stroke-width="1.5" filter="url(#glow)"/>'
-            + _text(left + width / 2, y + 3.5, text, 9.5, c, 700, "middle", 'font-family="monospace" letter-spacing="1.6"')
+            + _text(left + width / 2, y + 4, text, 10.5, "#fff", 800, "middle", 'letter-spacing="1"')
             + "".join(f'<path d="M{x + 22 + i * 7} {y + 4}v{7 if i % 4 == 0 else 4}" stroke="{c}" stroke-width="1.2" opacity=".65"/>' for i in range(9)))
 
 TINT_STOPS = {"amber": "#3a2150", "gold": "#35284a", "pink": "#3d1250", "cyan": "#0b2b5e", "teal": "#073b4c", "violet": "#2d1268", "blue": "#10245f"}
@@ -807,24 +809,14 @@ def draft_redline(name, rows):
         d.line_of(new, color=(0, 128, 0))
     return bytes(d.output())
 
-RANKS = ((0, "Cadet"), (25, "Analyst"), (50, "Negotiator"), (75, "Commander"), (100, "Legal Legend"))
-
-def game_hud(clauses, decided):
-    """Mission panel. XP and badges only reflect which clauses have a decision; riskier ones are worth more."""
-    total = sum(c["score"] * 10 for c in clauses)
-    xp = sum(c["score"] * 10 for c in clauses if c["id"] in decided)
-    pct = round(100 * len(decided) / len(clauses))
-    level, rank = next((i + 1, name) for i, (need, name) in reversed(list(enumerate(RANKS))) if pct >= need)
-    high = [c for c in clauses if c["level"] == "High"]
-    badges = (("⚡", "First strike", bool(decided)), ("🛡️", "Halfway hero", pct >= 50),
-              ("🐉", "Boss slayer" if high else "No bosses", all(c["id"] in decided for c in high)), ("🏆", "Mission complete", pct == 100))
+def decision_console(clauses, decided):
+    """How many clauses have a decision, one segment per clause in its risk colour."""
+    done = len(decided) == len(clauses)
     cells = "".join(f'<i class="{"on" if c["id"] in decided else ""}" style="--c:{LEVELS[c["level"]]}" title="{escape(c["title"])}"></i>'
                     for c in sorted(clauses, key=lambda c: -c["score"]))
-    chips = "".join(f'<span class="{"won" if won else ""}">{icon} {name}</span>' for icon, name, won in badges)
-    message = "All decided. Ready for final approval." if pct == 100 else "Decide each clause to unlock final approval."
-    ui.html(f'<div class="hud{" done" if pct == 100 else ""}"><div class="top"><div class="lv"><b>{level}</b><small>LEVEL</small></div>'
-            f'<div class="who"><em>{rank}</em><small>{message}</small></div><div class="xp"><b>{xp}</b><small>/ {total} XP</small></div></div>'
-            f'<div class="cells">{cells}</div><div class="badges">{chips}<span class="count">{len(decided)}/{len(clauses)}</span></div></div><div style="height:14px"></div>')
+    message = "All clauses decided. Ready for final approval." if done else "Decide each clause to unlock final approval."
+    ui.html(f'<div class="console{" done" if done else ""}"><div class="top"><div><em>DECISION CONSOLE</em><span>{message}</span></div>'
+            f'<b class="count">{len(decided)}/{len(clauses)}</b></div><div class="cells">{cells}</div></div><div style="height:14px"></div>')
 
 def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_, current, report=None):
     """The top of Clause review. runs: earlier health scores; reviews_: [(id, name)] for the selector."""
@@ -843,7 +835,7 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
              '<circle cx="250" cy="80" r="9" fill="#2a1470" stroke="#fff" stroke-width="2.5"/><path d="M256 87l10 10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
              _text(290, 68, "Clause Review", 34, weight=800) + _text(291, 92, "AI-powered clause analysis, risk scoring and review progress.", 15, "#dbe3ff"))
     ribbons = "".join(f'<path d="M{520 + i * 9} -20C{700 + i * 6} {30 + i * 4} {760} {120 - i * 3} {900} {84 - i * 2}S{1080} {-10 + i * 5} {1240 - i * 5} -20" fill="none" stroke="url(#rib)" stroke-width="{3 if i % 3 == 0 else 1}" opacity="{.75 - i * .08}"/>' for i in range(8))
-    short = name if len(name) <= 24 else name[:23] + "…"
+    short = name if len(name) <= 20 else name[:19] + "…"
     bar = (_card(1115, 27, 316, 45, "#5d7cff", 22) + _icon(1135, 40, "M2 0h10l5 5v15H2zM6 9h7M6 13h7", "#8fe9ff") +
            _text(1167, 53, f"Contract: {short}", 15) + _icon(1400, 46, "M0 0l7 7 7-7"))
     for i, (act, d, tip) in enumerate((("dl", "M10 2v11M5 9l5 5 5-5M3 18h14", "Download"), ("share", "M14 4a3 3 0 106 0 3 3 0 10-6 0M0 11a3 3 0 106 0 3 3 0 10-6 0M14 18a3 3 0 106 0 3 3 0 10-6 0M6 10l8-5M6 13l8 4", "Copy link"), ("full", "M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5", "Full screen"))):
@@ -857,20 +849,25 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
              "finalise": "M18 0l16 9v18l-16 9-16-9V9zM2 9l16 9 16-9M18 18v18"}
     tints = {"ingest": "#58c8ff", "extract": "#b26bff", "research": "#8b7bff", "negotiate": "#ffc14d", "critic": "#ffb84d", "human": "#ff6be8", "finalise": "#b88bff"}
     xs = (325, 524, 720, 924, 1120, 1311, 1493)
-    pipe = ('<path d="M250 141C215 160 215 205 270 213H1520C1580 208 1580 160 1535 143" fill="none" stroke="url(#rib)" stroke-width="3" filter="url(#glow)"/>'
-            '<path d="M250 137H1462" stroke="url(#line)" stroke-width="5" filter="url(#glow)"/>')
-    for x, (key, text) in zip(xs, ui.STAGES.items()):
+    # its own opaque deck, so the background never shows through the pipeline
+    pipe = ('<rect x="214" y="105" width="1364" height="116" rx="22" fill="#050a22" stroke="url(#line)" stroke-width="3" filter="url(#edge)"/>'
+            '<path d="M325 135H1493" stroke="#2a3160" stroke-width="8" stroke-linecap="round"/>')
+    for k, (x, (key, text)) in enumerate(zip(xs, ui.STAGES.items())):
         state = status.get(key, "Pending")
-        colour = {"Completed": "#2ef2c0", "Running": "#4fe3ff", "Failed": "#ff4d79"}.get(state, "#aab4d8")
+        colour = {"Completed": "#2ef2a0", "Running": "#38e8ff", "Failed": "#ff4d79"}.get(state, "#7f89b8")
+        if k and state != "Pending":  # the rail lights up as far as the review has reached
+            pipe += f'<path d="M{xs[k - 1] + 27} 135H{x - 27}" stroke="{colour}" stroke-width="8" filter="url(#glow)"/>'
         if state == "Running":
-            pipe += f'<circle cx="{x}" cy="132" r="28" fill="none" stroke="#c06bff" stroke-width="2" class="pulse"/>'
-        pipe += f'<g filter="url(#glow)" opacity="{1 if state != "Pending" else .7}"><rect x="{x - 24}" y="108" width="48" height="48" fill="transparent"/>{_icon(x - 18, 112, icons[key], tints[key], 1, 3)}</g>'
-        if key != "finalise":
-            mark = "M-4 0l3 3 6-6" if state == "Completed" else "M-1 0h2"
-            pipe += f'<circle cx="{x + 42}" cy="138" r="10" fill="#08102e" stroke="{colour}" stroke-width="2.5" filter="url(#glow)"/>{_icon(x + 42, 138, mark, colour, 1, 2.4)}'
+            pipe += f'<circle cx="{x}" cy="135" r="33" fill="none" stroke="{colour}" stroke-width="3" class="pulse"/>'
+        ring_ = "#8a93c4" if state == "Pending" else colour
+        pipe += (f'<circle cx="{x}" cy="135" r="26" fill="#111a48" stroke="{ring_}" stroke-width="3.5" filter="url(#glow)"/>'
+                 + _icon(x - 13, 123, icons[key], "#fff" if state != "Pending" else "#aab4e0", .72, 3.6))
+        if state in ("Completed", "Failed"):
+            mark = "M-4 0l3 3 6-6" if state == "Completed" else "M-3 -3l6 6M3 -3l-6 6"
+            pipe += f'<circle cx="{x + 23}" cy="153" r="9" fill="{colour}" stroke="#050a22" stroke-width="2"/>{_icon(x + 23, 153, mark, "#04130c", 1, 2.8)}'
         shown = f"{state}, {times[key]:.1f}s" if key in times else state
-        pipe += _text(x + 1, 175, {"extract": "Clause Extraction", "ingest": "PDF Ingestion", "human": "Human Review"}.get(key, text), 14.5, weight=700, anchor="middle")
-        pipe += _text(x + 1, 199, ("✔ " if state == "Completed" else "") + shown, 13.5, colour, anchor="middle")
+        pipe += _text(x, 187, {"extract": "Clause Extraction", "ingest": "PDF Ingestion", "human": "Human Review"}.get(key, text), 17, "#fff", 800, "middle")
+        pipe += _text(x, 210, shown, 14.5, colour if state != "Pending" else "#c3cbf0", 700, "middle")
 
     # score cards
     def ring(cx, cy, r, value, colour, width, track="#26304f"):
@@ -881,11 +878,11 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
                '<circle cx="332" cy="329" r="86" fill="none" stroke="#3c7bff" stroke-width="3" filter="url(#glow)" opacity=".8"/>' + ring(332, 329, 68, score, tone, 14, "#2b55c8") +
                _text(332, 328, score, 40, weight=800, anchor="middle") + _text(332, 356, "/ 100", 18, weight=700, anchor="middle") +
                _text(455, 296, label, 30, tone, 800) + _text(456, 325, "Health score out of 100, from the AI", 14, "#e3e9ff") +
-               _text(456, 343, f"risk scores of the {n} reviewed clauses.", 14, "#e3e9ff") + info(692, 269, "100 minus 10 times the average clause risk") +
+               _text(456, 343, f"scores of {n} reviewed clauses.", 14, "#e3e9ff") + info(692, 269, "100 minus 10 times the average clause risk") +
                '<path d="M463 396C490 394 495 375 514 375S540 392 566 391S600 378 622 381S650 390 692 380V398H463Z" fill="#2f6bff" opacity=".28"/>'
                '<path d="M463 396C490 394 495 375 514 375S540 392 566 391S600 378 622 381S650 390 692 380" fill="none" stroke="#58c8ff" stroke-width="2"/>')
     high_ = (_card(739, 241, 226, 169, '#ffd93d', tint='gold') + ring(819, 325, 52, top * 10, "#ffd93d", 13, "#8b8f9c") + _text(819, 332, f"{top}/10", 23, "#ffe27a", 800, "middle") +
-             _text(888, 321, "Highest", 14.5, weight=700) + _text(888, 342, "clause risk", 14.5, weight=700) + info(938, 268, "The single riskiest clause"))
+             _text(887, 321, "Highest", 13, weight=700) + _text(887, 342, "clause risk", 13, weight=700) + info(938, 268, "The single riskiest clause"))
     counts_ = _card(978, 241, 213, 169, '#ff4fa3', tint='pink')
     for i, (level, icon) in enumerate((("High", "M11 1l10 18H1zM11 8v5M11 16v.5"), ("Medium", "M11 1l10 18H1zM11 8v5M11 16v.5"), ("Low", "M11 1l9 3v6c0 6-4 9-9 11-5-2-9-5-9-11V4zM7 10l3 3 5-6"))):
         y, c = 254 + i * 49.5, LEVELS[level]
@@ -915,7 +912,7 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
 
     # risk chart
     step = min(30.7, 306.6 / n)
-    chart = _card(214, 434, 909, 399, '#39c6ff', tint='cyan') + ('<rect x="236" y="447" width="23" height="25" rx="5" fill="#3d1d8c" stroke="#c06bff" stroke-width="2"/>' + _icon(241, 454, "M2 2h9M2 7h9M2 12h6", "#fff", 1, 1.6)) + _text(274, 467, "Clause risk score (0–10)", 18, weight=800) + info(499, 461, "Click a bar to open that clause below")
+    chart = _card(214, 434, 909, 399, '#39c6ff', tint='cyan') + ('<rect x="236" y="447" width="23" height="25" rx="5" fill="#3d1d8c" stroke="#c06bff" stroke-width="2"/>' + _icon(241, 454, "M2 2h9M2 7h9M2 12h6", "#fff", 1, 1.6)) + _text(274, 467, "Clause risk score (0–10)", 18, weight=800) + info(522, 461, "Click a bar to open that clause below")
     for k in range(11):
         x = 423 + k * 60.7
         chart += f'<path d="M{x} 488V797" stroke="#ffffff14"/><path d="M{x} 797v5" stroke="#aab4d8"/>{_text(x, 819, k, 13, "#dbe3ff", anchor="middle")}'
@@ -923,7 +920,7 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
     for i, c in enumerate(ordered):
         y, colour, w_ = 488 + i * step, LEVELS[c["level"]], c["score"] * 61.1
         label_ = f"{c['id']} {c['title']}"
-        label_ = label_ if len(label_) <= 28 else label_[:27] + "…"
+        label_ = label_ if len(label_) <= 23 else label_[:22] + "…"
         mid, h = y + step / 2, min(19, step - 5)
         chart += (f'<g class="hit bar" data-clause="{escape(c["title"])}"><title>{escape(c["title"])}: {c["score"]}/10. Click to open</title>'
                   f'<rect x="214" y="{y}" width="900" height="{step}" fill="transparent"/>' + _text(404, mid + 5, label_, 13.5, anchor="end") +
@@ -994,11 +991,11 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
             '<filter id="glow" filterUnits="userSpaceOnUse" x="150" y="-40" width="1500" height="1060"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
             '<filter id="edge" filterUnits="userSpaceOnUse" x="150" y="-40" width="1500" height="1060"><feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#6a4dff" flood-opacity=".55"/></filter>'
             '</defs></svg>')
-    css = """<style>*{box-sizing:border-box}body{margin:0;background:transparent;color:#fff;font-family:'Source Sans 3','Source Sans Pro','Nunito Sans',system-ui,sans-serif}
+    css = """<style>*{box-sizing:border-box}body{margin:0;background:transparent;color:#fff;font-family:'Segoe UI',Roboto,'Source Sans 3','Source Sans Pro',system-ui,sans-serif}
 .d{position:relative;width:100%;aspect-ratio:1391/966}.pn{position:absolute}.pn>svg{width:100%;height:100%;display:block;overflow:visible}
 .hit{cursor:pointer}.hit:hover{filter:brightness(1.35)}#pick{position:absolute;left:66.14%;top:2.8%;width:22.7%;height:4.66%;opacity:0;cursor:pointer;font-size:15px}#pick option{color:#000}
-.notes div{display:flex;gap:11px;align-items:flex-start;margin-bottom:9px;font-size:13.5px;line-height:1.3}.notes i{width:9px;height:9px;flex:none;margin-top:4px;border-radius:50%;background:#2ef2c0;box-shadow:0 0 8px #2ef2c0}.notes p{margin:0;color:#e3e9ff}.notes b{color:#fff}
-.qa{height:36px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14.5px;font-weight:800}
+.notes div{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px;font-size:14.5px;font-weight:600;line-height:1.25}.notes i{width:9px;height:9px;flex:none;margin-top:4px;border-radius:50%;background:#2ef2c0;box-shadow:0 0 8px #2ef2c0}.notes p{margin:0;color:#e3e9ff}.notes b{color:#fff}
+.qa{height:36px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:800}
 .pulse{animation:p 1.6s ease-in-out infinite alternate}@keyframes p{to{opacity:.15}}.float{animation:fl 3.5s ease-in-out infinite alternate}@keyframes fl{to{transform:translateY(-6px)}}
 .grow{transform-box:fill-box;transform-origin:left;animation:g 1s ease-out}@keyframes g{from{transform:scaleX(0)}}
 #toast{position:fixed;right:12px;top:80px;background:#1a1460;border:1px solid #8b5cff;border-radius:10px;padding:8px 14px;font-size:14px;display:none}
