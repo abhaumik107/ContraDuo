@@ -1,8 +1,11 @@
 """Money map, Compliance, Ask your contract, Safe share and Performance."""
 import base64
+import json
+import math
 import os
 import re
 import streamlit as st
+import streamlit.components.v1 as components
 import retriever as store
 import ui
 from analysis.checklist import TYPES, check
@@ -88,13 +91,14 @@ def ask(user):
                 st.text(sections[i])
 
 def money(user):
-    head("Money Map", "Payment flows, obligations and money at risk in your contract")
-    ui.html('<i class="fx-money" aria-hidden="true"></i>')
+    title, pick, late = st.columns([2, 1.2, 1.2])
+    with title:
+        head("Money Map", "Payment flows and exposure")
     mine = {d: n for d, n, _ in store.docs(user)}
     if not mine:
         st.info("Upload a contract to see its money map.")
     else:
-        doc = st.selectbox("Contract", list(mine), format_func=mine.get, key="money_doc")
+        doc = pick.selectbox("Contract", list(mine), format_func=mine.get, key="money_doc")
         rows, unlimited = money_map(store.sections(user, doc))
         if unlimited:
             st.warning("No upper limit: this contract states unlimited liability. " + unlimited[0])
@@ -102,7 +106,7 @@ def money(user):
             st.info("No rupee amounts (Rs., ₹ or INR) were found.")
         else:
             daily = sum(r["amount"] for r in rows if r["per_day"])
-            days = st.slider("What if things run late by this many days?", 0, 180, 30) if daily else 0
+            days = late.slider("What if things run late by this many days?", 0, 180, 30) if daily else 0
             total = lambda kind: sum(r["amount"] for r in rows if r["kind"] == kind and not r["per_day"])
             payment = max((r["amount"] for r in rows if r["kind"] == "Payment"), default=0)
             exposure = daily * days + total("Penalty") + total("Damages") + total("Deposit")
@@ -111,17 +115,12 @@ def money(user):
                 chart[r["kind"]] = chart.get(r["kind"], 0) + r["amount"] * (days if r["per_day"] else 1)
             rs = lambda v: f"Rs. {v:,.0f}"
             flows = [(k, rs(v)) for k, v in chart.items()] + ([("Per day of delay", rs(daily))] if daily else [])
-            deck(money_flow(flows, rs(sum(chart.values()))),
-                 tiles([("Largest payment stated", rs(payment)), ("Figures found", len(rows)), ("Delay charges", rs(daily * days)),
-                        ("Amount at risk" + (" (plus no limit)" if unlimited else ""), rs(exposure))]),
-                 donut("Financial overview", chart, "Rs. "),
-                 '<div class="box"><small>Money trail, in contract order</small>',
-                 line([(r["kind"] + (" per day" if r["per_day"] else ""), rs(r["amount"])) for r in rows]), '</div>')
-            st.caption("Worked out from the figures written in the contract. At risk adds delay charges, penalties, damages "
-                       "and deposits. It does not know which side pays or detect caps, so read the lines below.")
-            for r in rows:
-                with st.expander(f"{r['kind']}: Rs. {r['amount']:,.0f}" + (" per day" if r["per_day"] else "")):
-                    st.text(r["source"])
+            money_scene(store.sections(user, doc), rows, chart, days, [("Largest payment", payment), ("Deposits", total("Deposit")),
+                        ("Delay charges", daily * days), ("Amount at risk" + (" + no limit" if unlimited else ""), exposure)])
+            with st.expander("All figures and their wording"):
+                st.caption("At risk adds delay charges, penalties, damages and deposits. It does not know which side pays or detect caps.")
+                for r in rows:
+                    st.text(f"{r['kind']}: Rs. {r['amount']:,.0f}" + (" per day" if r["per_day"] else "") + f"\n{r['source']}")
 
 def compliance(user):
     mine = {d: n for d, n, _ in store.docs(user)}
@@ -164,20 +163,12 @@ def safe_share(user):
         right.caption("What the model receives (start of contract)")
         right.text(safe[:2500])
 
-def performance_page(m, clauses=()):
-    head("Performance", "Measured timings and model calls for this review")
-    ui.html('<i class="fx-perf" aria-hidden="true"></i>')
+def performance_page(m, clauses=(), runs=()):
     if not m["total"]:
+        head("Performance", "Track contract quality, system speed and agent effectiveness")
         st.info("Timings appear after a review runs.")
         return
-    success = f"{100 * (m['calls'] - m['failed']) / m['calls']:.0f}%" if m["calls"] else "–"
-    stages = {ui.STAGES.get(k, k): v for k, v in m["nodes"].items()}
-    deck(tiles([("Processing time", f"{m['total']:.1f}s"), ("Avg. LLM response", f"{m['avg_llm']:.2f}s"),
-                ("LLM requests", m["calls"]), ("Requests succeeded", success)]),
-         f'<div class="two">{risk_gauge(clauses)}{trend(stages)}</div>',
-         f'<div class="two"><div class="box">{meters(stages)}</div>{donut("Requests by provider", m["providers"], "") if m["providers"] else ""}</div>',
-         hub([("Embedding", f"{m['embedding']:.2f}s"), ("Retrieval", f"{m['retrieval']:.3f}s"), ("Retries", m["retries"]),
-              ("Failed calls", m["failed"])], "Pipeline", f"{len(stages)} steps"))
+    performance_scene(m, clauses, runs)
 
 C = ("#2ee6f0", "#b26bff", "#ffc83d", "#2ef2a0", "#ff5c8a", "#4f8cff")
 
@@ -207,17 +198,6 @@ def scored(clauses):
     if not rows:
         st.info("Run or open a review first.")
     return rows, sum(c["score"] for c in rows) / len(rows) if rows else 0
-
-def constellation_view(user, doc, clauses, links):
-    head("Constellation", "How clauses, risks and payments connect")
-    rows = [c for c in clauses if "score" in c]
-    avg = sum(c["score"] for c in rows) / len(rows) if rows else 0
-    count = lambda kind: sum(x["kind"] == kind for x in links)
-    deck(network([("Clauses", len(clauses)), ("Payments", len(money_map(store.sections(user, doc))[0])),
-                  ("Dependencies", count("depends")), ("High risk", sum(c["level"] == "High" for c in rows)),
-                  ("Conflicts", count("conflicts")), ("Shared topics", count("topic"))], f"{avg:.1f}/10 risk"),
-         line([("Links found", len(links)), ("Linked clauses", len({x[k] for x in links for k in "ab"})),
-               ("Overall risk", "High" if avg >= 7 else "Moderate" if avg >= 4 else "Low")]))
 
 def negotiation_page(clauses):
     head("Negotiation Agent", "Counter-clauses drafted for the open review")
@@ -277,37 +257,6 @@ def orb(x, y, label, value):
             f'<text x="{x}" y="{y - 10}" fill="#b9c8df" font-size="15">{label}</text>'
             f'<text x="{x}" y="{y + 20}" fill="#fff" font-size="23" font-weight="bold">{escape(str(value))}</text>')
 
-def money_flow(flows, total):
-    h = max(360, 90 * len(flows))
-    body = ""
-    for i, (name, value) in enumerate(flows):
-        y = h * (i + .5) / len(flows)
-        body += curve(f"M350 {h / 2} C500 {h / 2} 500 {y} 655 {y}", C[i % 6]) + pill(750, y, name, value, C[i % 6])
-    body += curve(f"M150 {h / 2} L270 {h / 2}", C[3]) + pill(95, h / 2, "Source", "Contract text", C[3], 150)
-    return svg(860, h, body + orb(300, h / 2, "Total of figures", total))
-
-def network(items, value):
-    spots = ((450, 55), (750, 140), (750, 340), (450, 430), (150, 340), (150, 140))
-    body = '<ellipse cx="450" cy="240" rx="330" ry="150" fill="none" stroke="#b26bff" opacity=".35" class="f"/>'
-    for i, ((x, y), _) in enumerate(zip(spots, items)):
-        nx, ny = spots[(i + 1) % 6]
-        body += f'<path d="M{x} {y} Q450 240 {nx} {ny}" fill="none" stroke="#4f8cff" opacity=".3"/>'
-        body += curve(f"M450 240 Q{(x + 450) / 2 + 60} {(y + 240) / 2 - 40} {x} {y}", C[i])
-    body += orb(450, 225, "Contract", value)
-    return svg(900, 510, body + "".join(pill(x, y, n, v, C[i]) for i, ((x, y), (n, v)) in enumerate(zip(spots, items))))
-
-def trend(stages):
-    total, run = sum(stages.values()) or 1, 0
-    pts = []
-    for i, (name, v) in enumerate(stages.items()):
-        run += v
-        pts.append((70 + i * 460 / max(len(stages) - 1, 1), 230 - 170 * run / total, name, run))
-    d = f"M{pts[0][0]} {pts[0][1]}" + "".join(f" C{(a[0] + b[0]) / 2} {a[1]} {(a[0] + b[0]) / 2} {b[1]} {b[0]} {b[1]}" for a, b in zip(pts, pts[1:]))
-    body = f'<path d="{d} L{pts[-1][0]} 240 L{pts[0][0]} 240Z" fill="#2ee6f0" opacity=".12"/>' + curve(d, C[0], len(pts) > 1)
-    for x, y, name, run in pts:
-        body += f'<circle cx="{x}" cy="{y}" r="6" fill="#fff"/><text x="{x}" y="{y - 14}" fill="#fff" font-size="13">{run:.1f}s</text><text x="{x}" y="262" fill="#b9c8df" font-size="11">{escape(name[:16])}</text>'
-    return svg(600, 280, body + '<text x="300" y="24" fill="#fff" font-size="16">Time built up across steps</text>')
-
 def gauge(value, top, title, label):
     ends = ("#ff5c8a", "#2ef2a0") if top == 100 else ("#2ef2a0", "#ff5c8a")
     arc = "M60 190 A140 140 0 0 1 340 190"
@@ -335,8 +284,155 @@ def finding(c):
             f'<p>{escape(c["explanation"])}</p><small>Suggested fix</small><p>{escape(c["counter_clause"])}</p>'
             f'<small>Critic: {escape(c.get("feedback", "No verdict yet."))}</small></div>')
 
-def risk_gauge(clauses):
-    rows = [c["score"] for c in clauses if "score" in c]
-    avg = round(sum(rows) / len(rows), 1) if rows else 0
-    label = "Not scored" if not rows else "High" if avg >= 7 else "Moderate" if avg >= 4 else "Low"
-    return gauge(avg, 10, "Overall risk", label)
+CSS = """<style>
+*{box-sizing:border-box}body{margin:0;padding:6px;font-family:system-ui,sans-serif;color:#eaf2ff;background:#050a1c radial-gradient(circle at 50% 0,#22185a,transparent 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(#4f8cff12 1px,transparent 1px),linear-gradient(90deg,#4f8cff12 1px,transparent 1px);background-size:34px 34px}
+.g{display:grid;gap:8px;margin-bottom:8px;position:relative}.k{grid-template-columns:repeat(4,1fr)}.m{grid-template-columns:2.3fr 1fr}.t{grid-template-columns:repeat(3,1fr)}
+.p{min-width:0;padding:8px 10px;border-radius:14px;border:1px solid var(--c,#4f8cff);background:linear-gradient(150deg,color-mix(in srgb,var(--c,#4f8cff) 17%,#0a1433cc),#060c22dd);box-shadow:0 0 14px color-mix(in srgb,var(--c,#4f8cff) 35%,transparent),inset 0 1px #fff2;transition:transform .2s}
+.p:hover{transform:translateY(-2px)}h4{margin:0 0 4px;font-size:14px}.sc{max-height:150px;overflow:auto}small{color:#aebbd8}.big{display:block;font-size:20px;font-weight:800}svg{width:100%;height:auto;max-height:var(--h,none);display:block;text-anchor:middle}
+.f{stroke-dasharray:9 9;animation:f 1s linear infinite}@keyframes f{to{stroke-dashoffset:-18}}
+.spin{transform-box:fill-box;transform-origin:center;animation:s 40s linear infinite}@keyframes s{to{stroke-dashoffset:-600}}
+.pulse{animation:u 2.4s ease-in-out infinite alternate}@keyframes u{to{filter:drop-shadow(0 0 14px currentColor)}}
+.n{cursor:pointer;transition:opacity .3s}.dim{opacity:.22}.r{display:flex;justify-content:space-between;gap:8px;padding:4px 2px;border-bottom:1px solid #ffffff14;font-size:13px;cursor:pointer}
+.bar{height:8px;border-radius:9px;background:#ffffff14;margin:4px 0 10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c);width:var(--w);animation:w 1.2s ease-out}@keyframes w{from{width:0}}
+.wave{height:18px;margin:-4px 0 2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='34'%3E%3Cpath d='M0 17Q50-8 100 17T200 17' fill='none' stroke='%232ee6f0' opacity='.7'/%3E%3Cpath d='M0 17Q50 40 100 17T200 17' fill='none' stroke='%23b26bff'/%3E%3C/svg%3E");animation:v 5s linear infinite}@keyframes v{to{background-position:200px 0}}
+@media(max-width:700px){.k{grid-template-columns:1fr 1fr}.m,.t{grid-template-columns:1fr}.big{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>"""
+# the frame grows to fit its content, so stacked phone layouts are not cut off
+# shrink on desktop so a whole page fits the window; phones stack and scroll
+FIT = """<script>const fit=()=>{try{const b=document.body;b.style.zoom=1;const h=b.offsetHeight;if(!h)return;
+const z=parent.innerWidth>700?Math.max(.65,Math.min(1,(parent.innerHeight-90)/(h+16))):1;b.style.zoom=z;frameElement.style.height=Math.ceil((h+16)*z)+'px'}catch(e){}};
+addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,300)</script>"""
+
+def scene(body, height):
+    components.html(CSS + body + FIT, height=height, scrolling=True)
+
+def box(inner, c="#4f8cff", title=""):
+    return f'<div class="p" style="--c:{c}">' + (f"<h4>{title}</h4>" if title else "") + inner + "</div>"
+
+def kpis(items):
+    return '<div class="g k">' + "".join(box(f'<span class="big">{escape(str(v))}</span><small>{n}</small>', C[i % 6]) for i, (n, v) in enumerate(items)) + "</div>"
+
+def flow(d, c):
+    return (f'<path d="{d}" fill="none" stroke="{c}" stroke-width="9" opacity=".16"/><path class="f" d="{d}" fill="none" stroke="{c}" stroke-width="2.5"/>'
+            f'<circle r="4.5" fill="#fff"><animateMotion dur="2.6s" repeatCount="indefinite" path="{d}"/></circle>')
+
+def platform(x, y):
+    return "".join(f'<ellipse class="f spin" cx="{x}" cy="{y}" rx="{r}" ry="{r / 4}" fill="none" stroke="{c}"/>' for r, c in ((75, C[0]), (110, C[5]), (145, C[1])))
+
+def js(data):
+    return json.dumps(data).replace("<", "\\u003c")
+
+def constellation_view(user, doc, clauses, links):
+    total, items, pos = len(clauses), [], {}
+    for i, c in enumerate(clauses):
+        angle = 2 * math.pi * i / max(total, 1) - math.pi / 2
+        ring = 1 if total <= 10 or i % 2 == 0 else .66
+        pos[c["id"]] = (450 + 370 * ring * math.cos(angle), 230 + 178 * ring * math.sin(angle))
+        items.append({"id": c["id"], "title": c["title"], "level": c.get("level", "Low"), "text": c.get("explanation") or c["text"][:400]})
+    colour = {"High": "#ff5c8a", "Medium": "#ffc83d", "Low": "#2ef2a0"}
+    icons = (("terminat", "⛔"), ("pay|fee|rent", "💰"), ("liabil|indemn", "🛡️"), ("confidential", "🔒"), ("disput|arbitrat|law", "⚖️"), ("property", "©️"))
+    body = platform(450, 350) + '<circle class="f spin" cx="450" cy="230" r="135" fill="none" stroke="#b26bff" opacity=".5"/>'
+    body += "".join(f'<circle class="pulse" cx="{(i * 137) % 900}" cy="{(i * 89) % 490}" r="2" fill="{C[i % 6]}" color="{C[i % 6]}"/>' for i in range(40))
+    for x, y in pos.values():
+        body += f'<path d="M450 230L{x:.0f} {y:.0f}" stroke="#4f8cff" opacity=".25"/>'
+    for l in links:
+        (x1, y1), (x2, y2) = pos[l["a"]], pos[l["b"]]
+        body += f'<g class="e" data-a="{escape(l["a"])}" data-b="{escape(l["b"])}">' + flow(f"M{x1:.0f} {y1:.0f}Q450 230 {x2:.0f} {y2:.0f}", "#ff5c8a" if l["kind"] == "conflicts" else "#2ee6f0") + "</g>"
+    body += '<g class="pulse" color="#4f8cff"><circle cx="450" cy="230" r="55" fill="#14307a" stroke="#9cc0ff" stroke-width="3"/><text x="450" y="247" font-size="46">📄</text></g>'
+    for c in clauses:
+        x, y = pos[c["id"]]
+        col = colour[c.get("level", "Low")]
+        icon = next((i for p, i in icons if re.search(p, c["title"], re.I)), "🧩")
+        body += (f'<g class="n" data-id="{escape(c["id"])}" color="{col}" transform="translate({x:.0f} {y:.0f})"><g class="pulse"><circle r="42" fill="#0b1535" stroke="{col}" stroke-width="3"/>'
+                 f'<text y="3" font-size="24">{icon}</text><text y="60" fill="#fff" font-size="15">{escape(c["title"][:22])}</text></g></g>')
+    share = {k: sum(c.get("level") == k for c in clauses) * 100 / max(total, 1) for k in colour}
+    bar = '<div class="bar" style="height:16px;display:flex">' + "".join(f'<b style="width:{v}%;background:{colour[k]}"></b>' for k, v in share.items()) + "</div>"
+    bar += " ".join(f'<small>● {k} {v:.0f}%</small>' for k, v in share.items())
+    scene(f'<div class="g m">{box(f"<svg style=\'--h:390px\' viewBox=\'0 0 900 480\'>{body}</svg>", "#b26bff")}<div>{box("<div id=d class=sc></div>", "#4f8cff", "Clause details")}<div style=height:8px></div>{box("<div id=rel class=sc></div>", "#b26bff", "Related clauses")}</div></div>'
+          + '<div class="g m">' + box(f'<span class="big">{total} clauses, {len(links)} links, {sum(l["kind"] == "conflicts" for l in links)} conflicts</span><small>From this review</small>', "#2ee6f0", "Graph insights")
+          + box(bar, "#ffc83d", "Risk distribution") + "</div>"
+          + f'<script>const N={js(items)},L={js(links)},$=s=>document.querySelectorAll(s);'
+          + """const el=(t,x,p)=>{const e=document.createElement(t);e.textContent=x;p.append(e);return e};
+function pick(id){const n=N.find(x=>x.id==id),rel=L.filter(l=>l.a==id||l.b==id),near=new Set(rel.flatMap(l=>[l.a,l.b])).add(id);
+$('.n').forEach(g=>g.classList.toggle('dim',!near.has(g.dataset.id)));$('.e').forEach(g=>g.classList.toggle('dim',g.dataset.a!=id&&g.dataset.b!=id));
+const d=document.getElementById('d'),r=document.getElementById('rel');d.textContent='';r.textContent='';
+el('b',n.title,d);el('p',n.level+' risk. '+rel.length+' linked',d);el('small',n.text,d);
+rel.forEach(l=>{const o=l.a==id?l.b:l.a,row=el('div','',r);row.className='r';el('span',N.find(x=>x.id==o).title+': '+l.reason,row);el('b','›',row);row.onclick=()=>pick(o)});
+if(!rel.length)el('small','No links found for this clause.',r)}
+$('.n').forEach(g=>g.onclick=()=>pick(g.dataset.id));if(N.length)pick(N[0].id)</script>""", 540)
+
+def money_scene(sections, rows, chart, days, cards):
+    rs = lambda v: f"Rs. {v:,.0f}"
+    parties = ("Licensor", "Licensee") if re.search("licensor", " ".join(sections), re.I) else ("First party", "Second party")
+    colours = dict(zip(chart, (C[3], C[1], C[2], C[0], C[4], C[5])))
+    total = sum(chart.values()) or 1
+    def card(x, y, title, sub, c, key=""):
+        return (f'<g class="n pulse" color="{c}" data-k="{key}"><rect x="{x}" y="{y - 34}" width="210" height="68" rx="16" fill="#0b1535" stroke="{c}" stroke-width="2.5"/>'
+                f'<text x="{x + 105}" y="{y - 6}" fill="#fff" font-size="18" font-weight="bold">{title}</text><text x="{x + 105}" y="{y + 19}" fill="{c}" font-size="17">{sub}</text></g>')
+    body = platform(450, 330) + flow("M230 110C300 110 300 200 385 200", C[0]) + flow("M230 290C300 290 300 220 385 220", C[5])
+    body += card(20, 110, parties[0], "👤 party", C[0]) + card(20, 290, parties[1], "👤 party", C[5])
+    for i, (kind, value) in enumerate(chart.items()):
+        y = 400 * (i + .5) / len(chart)
+        body += flow(f"M515 210C600 210 590 {y:.0f} 670 {y:.0f}", colours[kind]) + card(670, y, kind, f"{rs(value)} ({100 * value / total:.0f}%)", colours[kind], kind)
+    body += ('<g class="pulse" color="#4f8cff" transform="rotate(8 450 200)"><rect x="385" y="110" width="130" height="180" rx="12" fill="#14307a" stroke="#9cc0ff" stroke-width="3"/>'
+             '<text x="450" y="140" fill="#fff" font-weight="bold">CONTRACT</text>' + "".join(f'<path d="M405 {y}h90" stroke="#9cc0ff" stroke-width="4"/>' for y in range(165, 270, 22)) + "</g>")
+    steps = "".join(f'<div class="p n" data-k="{r["kind"]}" style="--c:{colours[r["kind"]]};flex:1 0 120px;text-align:center"><small>Step {i + 1}: {r["kind"]}</small><span class="big">{rs(r["amount"])}</span><small>{"per day" if r["per_day"] else ""}</small></div>' for i, r in enumerate(rows))
+    at, stops, keys = 0, [], ""
+    for kind, value in chart.items():
+        stops.append(f"{colours[kind]} {at}% {at + 100 * value / total}%")
+        at += 100 * value / total
+        keys += f'<small>{kind}: {rs(value)}</small><div class="bar" style="--c:{colours[kind]};--w:{100 * value / total}%"><i></i></div>'
+    ring = f'<div style="width:120px;height:120px;flex:none;border-radius:50%;background:radial-gradient(#08102b 58%,transparent 60%),conic-gradient({",".join(stops)});display:grid;place-items:center"><b>{rs(total)}</b></div>'
+    src = [{"k": r["kind"], "s": r["source"]} for r in rows]
+    scene(kpis([(n, rs(v)) for n, v in cards]) + '<div class="g">' + box(f"<svg style='--h:270px' viewBox='0 0 900 400'>{body}</svg>", "#2ee6f0")
+          + "</div>"
+          + '<div class="g m">' + box(f'<div style="display:flex;gap:8px;overflow-x:auto">{steps}</div><div class="sc" style="max-height:54px"><small id="src">Contract order, not due dates. Click a figure to see its wording.</small></div>', "#4f8cff", "Payment timeline")
+          + box(f'<div style="display:flex;gap:10px;align-items:center">{ring}<div style="flex:1">{keys}</div></div>', "#b26bff", f"Breakdown ({days} days late)") + "</div>"
+          + f'<script>const S={js(src)};document.querySelectorAll("[data-k]").forEach(e=>e.onclick=()=>{{const k=e.dataset.k;if(!k)return;document.getElementById("src").textContent=S.filter(x=>x.k==k).map(x=>x.s).join("  |  ");'
+          + 'document.querySelectorAll("[data-k]").forEach(o=>o.classList.toggle("dim",o.dataset.k!=k&&o.dataset.k!=""))})</script>', 600)
+
+def health_of(clauses):
+    scores = [c["score"] for c in clauses if "score" in c]
+    return round(100 - (sum(scores) / len(scores) - 1) * 100 / 9) if scores else None
+
+def performance_scene(m, clauses, runs):
+    ui.html(DECK_CSS)
+    ui.html('<div class="deck"><h3>Performance</h3></div>')
+    health = health_of(clauses)
+    success = f"{100 * (m['calls'] - m['failed']) / m['calls']:.0f}%" if m["calls"] else "–"
+    past = []
+    for _, s, _ in sorted(runs, key=lambda r: r[2]):
+        score = health_of(s.get("clauses", []))
+        if score is not None:
+            past.append((s.get("name", "contract"), score, sum(r["s"] for r in s.get("perf", []) if r["kind"] == "node")))
+    past = past[-5:]
+    pts = [(60 + i * 480 / max(len(past) - 1, 1), 220 - 1.8 * p[1], p[1]) for i, p in enumerate(past)]
+    line = "".join(f'<path d="M40 {220 - 1.8 * v}H560" stroke="#ffffff18"/><text x="18" y="{224 - 1.8 * v}" fill="#aebbd8" font-size="12">{v}</text>' for v in (0, 25, 50, 75, 100))
+    if pts:
+        d = f"M{pts[0][0]} {pts[0][1]}" + "".join(f"C{(a[0] + b[0]) / 2} {a[1]} {(a[0] + b[0]) / 2} {b[1]} {b[0]} {b[1]}" for a, b in zip(pts, pts[1:]))
+        line += f'<path d="{d}L{pts[-1][0]} 220H{pts[0][0]}Z" fill="#b26bff" opacity=".2"/>' + (flow(d, C[0]) if len(pts) > 1 else "")
+        line += "".join(f'<g class="pulse" color="#2ee6f0"><circle cx="{x}" cy="{y}" r="6" fill="#fff"/></g><text x="{x}" y="{y - 13}" fill="#fff">{v}</text><text x="{x}" y="244" fill="#aebbd8" font-size="12">Run {i + 1}</text>' for i, (x, y, v) in enumerate(pts))
+    stages = {ui.STAGES.get(k, k): v for k, v in m["nodes"].items()}
+    total, at, stops, keys, shares = m["total"] or 1, 0, [], "", ""
+    for i, (name, v) in enumerate(stages.items()):
+        share = 100 * v / total
+        stops.append(f"{C[i % 6]} {at}% {at + share}%")
+        at += share
+        keys += f'<div class="r"><span style="color:{C[i % 6]}">● {escape(name)}</span><b>{share:.0f}%</b></div>'
+        shares += f'<small>{escape(name)}: {v:.1f}s</small><div class="bar" style="--c:{C[i % 6]};--w:{share}%"><i></i></div>'
+    ring = f'<div style="width:105px;height:105px;margin:0 auto;border-radius:50%;background:radial-gradient(#08102b 58%,transparent 60%),conic-gradient({",".join(stops)});display:grid;place-items:center;text-align:center"><b>{m["calls"]}<br>requests</b></div>'
+    rated = [c for c in clauses if "score" in c]
+    notes = [f"{sum(c['level'] == 'High' for c in rated)} of {len(rated)} clauses are high risk",
+             f"Critic passed {sum(bool(c.get('approved')) for c in rated)} of {len(rated)} drafts", f"{m['failed']} failed calls, {m['retries']} retries"]
+    if len(past) > 1:
+        notes.append(f"Health score is {past[-1][1] - past[-2][1]:+d} points against the previous run")
+    recent = "".join(f'<div class="r"><span>✅ Run {i + 1}: {escape(n)}</span><b>{h} | {s:.0f}s</b></div>' for i, (n, h, s) in reversed(list(enumerate(past))))
+    res = "".join(f'<div class="r"><span>{n}</span><b>{v}</b></div>' for n, v in (("⚡ Embedding", f"{m['embedding']:.2f}s"), ("🔎 Retrieval", f"{m['retrieval']:.3f}s")))
+    res += "".join(f'<div class="r"><span>🛰️ {escape(str(k))}</span><b>{v} calls</b></div>' for k, v in m["providers"].items())
+    scene('<div class="wave"></div>' + kpis([("Contract health score", health if health is not None else "–"), ("Processing time", f"{m['total']:.1f}s"),
+          ("Avg. LLM response", f"{m['avg_llm']:.2f}s"), ("Requests succeeded", success)])
+          + '<div class="g t">' + box(f"<svg style='--h:200px' viewBox='0 0 580 255'>{line}</svg>", "#2ee6f0", "Health score trend") + box(ring + f'<div class="sc" style="max-height:80px">{keys}</div>', "#b26bff", "Time by task")
+          + box(f'<div class="sc" style="max-height:190px">{shares}</div>', "#ffc83d", "Agent time") + "</div>" + '<div class="g t">' + box("".join(f'<div class="r">✅ {n}</div>' for n in notes), "#b26bff", "Quality insights")
+          + box(res, "#2ee6f0", "System activity") + box(f'<div class="sc" style="max-height:120px">{recent or "No scored runs yet."}</div>', "#4f8cff", "Recent runs") + "</div>", 900)
