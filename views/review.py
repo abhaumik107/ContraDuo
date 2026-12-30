@@ -103,10 +103,11 @@ def render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab):
                     redirect("Export", "Approved. Your report is ready to download.")
                 redirect("Clause review", "Your edited wording was re-checked. Read the critic's verdict and decide again.")
     with sky_tab:
-        st.subheader("Clause Constellation")
+        title, action = st.columns([2, 1])
+        title.subheader("Constellation")
         links = local_links(clauses)
         key = f"sky-{tid}"
-        if st.button("Find hidden dependencies and conflicts (uses one AI request)", disabled=key in st.session_state):
+        if action.button("Find hidden dependencies and conflicts (uses one AI request)", disabled=key in st.session_state):
             try:
                 with ui.working("Comparing your clauses…"), st.spinner("Reading the clauses against each other…"):
                     st.session_state[key] = ai_links(user, s["doc_id"], clauses)
@@ -121,7 +122,6 @@ def render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab):
                        f"{sum(x['kind'] == 'depends' for x in deep)} dependencies. Check each against the wording.")
         from views.tools import constellation_view
         constellation_view(user, s["doc_id"], clauses, links)
-        ui.constellation(clauses, links)
     with export_tab:
         if not done:
             st.info("Exports appear after final approval in Clause review.")
