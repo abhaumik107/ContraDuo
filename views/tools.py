@@ -63,8 +63,7 @@ def ask(user):
         st.info("Upload a contract and run a review first.")
         return
     doc = st.selectbox("Contract", list(mine), format_func=mine.get, key="ask_doc")
-    deck(pipeline())
-    st.caption("Short contracts are read in full. Long ones are searched first.")
+    rag_scene(store.chat(user, doc), store.sections(user, doc))
     with st.form("ask", clear_on_submit=True):
         question = st.text_input("Ask anything about this contract")
         sent = st.form_submit_button("Ask", type="primary")
@@ -78,17 +77,9 @@ def ask(user):
             st.rerun()
         except Exception as e:
             st.error(str(e))
-    chat = store.chat(user, doc)
-    for who, body in chat:
-        st.chat_message(who).write(body)
-    if chat:
-        sections = store.sections(user, doc)
-        cited = [int(x) for x in dict.fromkeys(re.findall(r"\bS(\d+)\b", chat[-1][1])) if int(x) < len(sections)]
-        if cited:
-            st.markdown("**Evidence and sources**")
-        for i in cited:
-            with st.expander(f"Section S{i}"):
-                st.text(sections[i])
+    with st.expander("Chat history"):
+        for who, body in store.chat(user, doc):
+            st.chat_message(who).write(body)
 
 def money(user):
     title, pick, late = st.columns([2, 1.2, 1.2])
@@ -224,13 +215,24 @@ def critic_page(clauses):
     if not rows:
         return
     health = round(100 - (avg - 1) * 100 / 9)
-    n = lambda level: sum(c["level"] == level for c in rows)
-    deck(line([("📄 Read contract", "Done"), ("🔍 Analyse clauses", len(rows)), ("⚖️ Critique", "Done"), ("✏️ Suggest fixes", len(rows))]),
-         f'<div class="two">{gauge(health, 100, "Contract health", "Needs attention" if health < 70 else "Looks fair")}',
-         tiles([("High risk", n("High")), ("Medium risk", n("Medium")), ("Low risk", n("Low")),
-                ("Drafts rejected", sum(not c.get("approved") for c in rows))]) + '</div>')
-    pick = st.radio("Key findings", ["All", "High", "Medium", "Low"], horizontal=True, key="crit_level")
-    deck(*(finding(c) for c in sorted(rows, key=lambda c: -c["score"]) if pick in ("All", c["level"])))
+    col = {"High": "#ff5c8a", "Medium": "#ffc83d", "Low": "#2ef2a0"}
+    rows = sorted(rows, key=lambda c: -c["score"])
+    data = [{"t": c["title"], "l": c["level"], "s": c["score"], "x": c["text"][:220], "e": c["explanation"], "fix": c["counter_clause"],
+             "v": ("Passed. " if c.get("approved") else "Not passed. ") + c.get("feedback", "")} for c in rows]
+    steps = "".join(box(f'<b>{i}</b> <small>{n}</small>', C[k]) for k, (i, n) in enumerate((("📄", "Contract read"), ("🔍", f"{len(rows)} clauses analysed"), ("⚖️", "Drafts criticised"), ("✏️", "Fixes suggested"))))
+    doc = "".join(f'<div class="ln n" data-i="{i}" style="--c:{col[c["level"]]}"><b>{escape(c["title"])}</b><div>{escape(c["text"][:90])}…</div></div>' for i, c in enumerate(rows))
+    ring = (f'<svg viewBox="0 0 200 200" style="--h:190px"><circle class="f spin" cx="100" cy="100" r="94" fill="none" stroke="#b26bff"/>'
+            f'<circle cx="100" cy="100" r="74" fill="none" stroke="#ffffff18" stroke-width="18"/><circle class="pulse" color="#2ee6f0" cx="100" cy="100" r="74" fill="none" stroke="#2ee6f0" stroke-width="18" pathLength="100" stroke-dasharray="{health} 100" transform="rotate(-90 100 100)"/>'
+            f'<text x="100" y="108" fill="#fff" font-size="44" font-weight="bold">{health}</text><text x="100" y="132" fill="#aebbd8" font-size="13">health / 100</text></svg>')
+    for level, c in col.items():
+        n = sum(r["level"] == level for r in rows)
+        ring += f'<small>{level} risk: {n}</small><div class="bar" style="--c:{c};--w:{100 * n / len(rows)}%"><i></i></div>'
+    scene('<style>.ln{border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:8px;padding:8px;margin-bottom:7px;font-size:12px;color:#c5d2ee}.ln b{color:#fff;font-size:13px}.ln.on{box-shadow:0 0 14px var(--c);opacity:1}.tall{height:430px;overflow:auto}.w{grid-template-columns:1.1fr .8fr 1.3fr}@media(max-width:700px){.w{grid-template-columns:1fr}}</style>'
+          + f'<div class="g k">{steps}</div><div class="g w">' + box(f'<div class="tall">{doc}</div>', "#4f8cff", "Flagged clauses (click one)") + box(f'<div class="tall">{ring}</div>', "#b26bff", "Contract health")
+          + box('<div class="tall" id="d"></div>', "#2ee6f0", "Inspection") + "</div>"
+          + f'<script>const D={js(data)};' + """const q=[...document.querySelectorAll('.ln')];function pick(i){const c=D[i],d=document.getElementById('d');d.textContent='';q.forEach((e,k)=>e.classList.toggle('on',k==i));
+for(const [h,x,col] of [[c.t+' ('+c.l+', '+c.s+'/10)',c.x,'#4f8cff'],['Problem',c.e,'#ff5c8a'],['Suggested fix',c.fix,'#2ef2a0'],['Critic verdict',c.v,'#ffc83d']]){const b=document.createElement('div');b.className='ln';b.style.setProperty('--c',col);const s=document.createElement('b'),p=document.createElement('div');s.textContent=h;p.textContent=x;b.append(s,p);d.append(b)}}
+q.forEach(e=>e.onclick=()=>pick(+e.dataset.i));pick(0)</script>""", 560)
     st.button("Apply in Clause review", key="crit_go", type="primary", on_click=ui.go, args=("Clause review",))
 
 def svg(w, h, body):
@@ -266,15 +268,6 @@ def gauge(value, top, title, label):
                f'<text x="200" y="165" fill="#fff" font-size="44" font-weight="bold">{value:g}</text><text x="200" y="190" fill="#b9c8df">out of {top}</text>'
                f'<text x="200" y="30" fill="#fff" font-size="18">{title}</text><text x="200" y="232" fill="#ffc83d" font-size="18">{label}</text>')
 
-def pipeline():
-    body = "".join(curve(d, c) for d, c in (("M150 140 C200 140 190 70 250 70", C[0]), ("M150 140 C200 140 190 210 250 210", C[1]),
-           ("M390 70 C440 70 420 140 470 140", C[0]), ("M390 210 C440 210 420 140 470 140", C[1]),
-           ("M590 140 L640 140", C[2]), ("M760 140 L800 140", C[3])))
-    for x, y, n, v, c, w in ((90, 140, "Your", "Query", C[5], 120), (320, 70, "Search", "Keywords", C[0], 140), (320, 210, "Search", "Meaning", C[1], 140),
-                             (530, 140, "Fuse", "RRF", C[2], 120), (700, 140, "Reason", "LLM", C[3], 120), (860, 140, "Cited", "Answer", C[4], 120)):
-        body += pill(x, y, n, v, c, w)
-    return svg(930, 280, body)
-
 def finding(c):
     colour = {"High": "#ff5c8a", "Medium": "#ffc83d", "Low": "#2ef2a0"}[c["level"]]
     verdict = "✔ Passed critic" if c.get("approved") else "✖ Not passed"
@@ -287,13 +280,13 @@ def finding(c):
 CSS = """<style>
 *{box-sizing:border-box}body{margin:0;padding:6px;font-family:system-ui,sans-serif;color:#eaf2ff;background:#050a1c radial-gradient(circle at 50% 0,#22185a,transparent 60%)}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(#4f8cff12 1px,transparent 1px),linear-gradient(90deg,#4f8cff12 1px,transparent 1px);background-size:34px 34px}
-.g{display:grid;gap:8px;margin-bottom:8px;position:relative}.k{grid-template-columns:repeat(4,1fr)}.m{grid-template-columns:2.3fr 1fr}.t{grid-template-columns:repeat(3,1fr)}
+.g{display:grid;gap:8px;margin-bottom:8px;position:relative}.k{grid-template-columns:repeat(4,1fr)}.m{grid-template-columns:2.3fr 1fr}.t{grid-template-columns:repeat(3,1fr)}@media(min-width:701px){.g.t[style*="--x"]{grid-template-columns:1.8fr 1fr 1fr}}
 .p{min-width:0;padding:8px 10px;border-radius:14px;border:1px solid var(--c,#4f8cff);background:linear-gradient(150deg,color-mix(in srgb,var(--c,#4f8cff) 17%,#0a1433cc),#060c22dd);box-shadow:0 0 14px color-mix(in srgb,var(--c,#4f8cff) 35%,transparent),inset 0 1px #fff2;transition:transform .2s}
 .p:hover{transform:translateY(-2px)}h4{margin:0 0 4px;font-size:14px}.sc{max-height:150px;overflow:auto}small{color:#aebbd8}.big{display:block;font-size:20px;font-weight:800}svg{width:100%;height:auto;max-height:var(--h,none);display:block;text-anchor:middle}
 .f{stroke-dasharray:9 9;animation:f 1s linear infinite}@keyframes f{to{stroke-dashoffset:-18}}
 .spin{transform-box:fill-box;transform-origin:center;animation:s 40s linear infinite}@keyframes s{to{stroke-dashoffset:-600}}
 .pulse{animation:u 2.4s ease-in-out infinite alternate}@keyframes u{to{filter:drop-shadow(0 0 14px currentColor)}}
-.n{cursor:pointer;transition:opacity .3s}.dim{opacity:.22}.r{display:flex;justify-content:space-between;gap:8px;padding:4px 2px;border-bottom:1px solid #ffffff14;font-size:13px;cursor:pointer}
+.n{cursor:pointer;transition:opacity .3s}.dim{opacity:.55}.r{display:flex;justify-content:space-between;gap:8px;padding:4px 2px;border-bottom:1px solid #ffffff14;font-size:13px;cursor:pointer}
 .bar{height:8px;border-radius:9px;background:#ffffff14;margin:4px 0 10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c);width:var(--w);animation:w 1.2s ease-out}@keyframes w{from{width:0}}
 .wave{height:18px;margin:-4px 0 2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='34'%3E%3Cpath d='M0 17Q50-8 100 17T200 17' fill='none' stroke='%232ee6f0' opacity='.7'/%3E%3Cpath d='M0 17Q50 40 100 17T200 17' fill='none' stroke='%23b26bff'/%3E%3C/svg%3E");animation:v 5s linear infinite}@keyframes v{to{background-position:200px 0}}
 @media(max-width:700px){.k{grid-template-columns:1fr 1fr}.m,.t{grid-template-columns:1fr}.big{font-size:18px}}
@@ -340,18 +333,18 @@ def constellation_view(user, doc, clauses, links):
     for l in links:
         (x1, y1), (x2, y2) = pos[l["a"]], pos[l["b"]]
         body += f'<g class="e" data-a="{escape(l["a"])}" data-b="{escape(l["b"])}">' + flow(f"M{x1:.0f} {y1:.0f}Q450 230 {x2:.0f} {y2:.0f}", "#ff5c8a" if l["kind"] == "conflicts" else "#2ee6f0") + "</g>"
-    body += '<g class="pulse" color="#4f8cff"><circle cx="450" cy="230" r="55" fill="#14307a" stroke="#9cc0ff" stroke-width="3"/><text x="450" y="247" font-size="46">📄</text></g>'
+    body += '<g class="pulse" color="#4f8cff"><circle cx="450" cy="230" r="88" fill="#14307a" stroke="#9cc0ff" stroke-width="3"/><text x="450" y="256" font-size="76">📄</text></g>'
     for c in clauses:
         x, y = pos[c["id"]]
         col = colour[c.get("level", "Low")]
         icon = next((i for p, i in icons if re.search(p, c["title"], re.I)), "🧩")
-        body += (f'<g class="n" data-id="{escape(c["id"])}" color="{col}" transform="translate({x:.0f} {y:.0f})"><g class="pulse"><circle r="42" fill="#0b1535" stroke="{col}" stroke-width="3"/>'
-                 f'<text y="3" font-size="24">{icon}</text><text y="60" fill="#fff" font-size="15">{escape(c["title"][:22])}</text></g></g>')
+        body += (f'<g class="n" data-id="{escape(c["id"])}" color="{col}" transform="translate({x:.0f} {y:.0f})"><g class="pulse"><circle r="50" fill="#0b1535" stroke="{col}" stroke-width="3"/>'
+                 f'<text y="3" font-size="24">{icon}</text><text y="70" fill="#fff" font-size="18" font-weight="bold">{escape(c["title"][:22])}</text></g></g>')
     share = {k: sum(c.get("level") == k for c in clauses) * 100 / max(total, 1) for k in colour}
     bar = '<div class="bar" style="height:16px;display:flex">' + "".join(f'<b style="width:{v}%;background:{colour[k]}"></b>' for k, v in share.items()) + "</div>"
     bar += " ".join(f'<small>● {k} {v:.0f}%</small>' for k, v in share.items())
-    scene(f'<div class="g m">{box(f"<svg style=\'--h:390px\' viewBox=\'0 0 900 480\'>{body}</svg>", "#b26bff")}<div>{box("<div id=d class=sc></div>", "#4f8cff", "Clause details")}<div style=height:8px></div>{box("<div id=rel class=sc></div>", "#b26bff", "Related clauses")}</div></div>'
-          + '<div class="g m">' + box(f'<span class="big">{total} clauses, {len(links)} links, {sum(l["kind"] == "conflicts" for l in links)} conflicts</span><small>From this review</small>', "#2ee6f0", "Graph insights")
+    scene(f'<div class="g m">{box(f"<svg style=\'--h:390px\' viewBox=\'0 0 900 500\'>{body}</svg>", "#b26bff")}<div>{box("<div id=d class=sc></div>", "#4f8cff", "Clause details")}<div style=height:8px></div>{box("<div id=rel class=sc></div>", "#b26bff", "Related clauses")}</div></div>'
+          + '<div class="g m">' + box('<div class="g t" style="margin:0;text-align:center">' + "".join(f'<div><span class="big" style="font-size:32px;color:{C[i]}">{v}</span><small>{n}</small></div>' for i, (n, v) in enumerate((("Clauses", total), ("Relationships", len(links)), ("Conflicts", sum(l["kind"] == "conflicts" for l in links))))) + "</div>", "#2ee6f0", "Graph insights")
           + box(bar, "#ffc83d", "Risk distribution") + "</div>"
           + f'<script>const N={js(items)},L={js(links)},$=s=>document.querySelectorAll(s);'
           + """const el=(t,x,p)=>{const e=document.createElement(t);e.textContent=x;p.append(e);return e};
@@ -386,7 +379,7 @@ def money_scene(sections, rows, chart, days, cards):
         keys += f'<small>{kind}: {rs(value)}</small><div class="bar" style="--c:{colours[kind]};--w:{100 * value / total}%"><i></i></div>'
     ring = f'<div style="width:120px;height:120px;flex:none;border-radius:50%;background:radial-gradient(#08102b 58%,transparent 60%),conic-gradient({",".join(stops)});display:grid;place-items:center"><b>{rs(total)}</b></div>'
     src = [{"k": r["kind"], "s": r["source"]} for r in rows]
-    scene(kpis([(n, rs(v)) for n, v in cards]) + '<div class="g">' + box(f"<svg style='--h:270px' viewBox='0 0 900 400'>{body}</svg>", "#2ee6f0")
+    scene(kpis([(n, rs(v)) for n, v in cards]) + '<div class="g">' + box(f"<svg style='--h:370px' viewBox='0 0 900 400'>{body}</svg>", "#2ee6f0")
           + "</div>"
           + '<div class="g m">' + box(f'<div style="display:flex;gap:8px;overflow-x:auto">{steps}</div><div class="sc" style="max-height:54px"><small id="src">Contract order, not due dates. Click a figure to see its wording.</small></div>', "#4f8cff", "Payment timeline")
           + box(f'<div style="display:flex;gap:10px;align-items:center">{ring}<div style="flex:1">{keys}</div></div>', "#b26bff", f"Breakdown ({days} days late)") + "</div>"
@@ -433,6 +426,31 @@ def performance_scene(m, clauses, runs):
     res += "".join(f'<div class="r"><span>🛰️ {escape(str(k))}</span><b>{v} calls</b></div>' for k, v in m["providers"].items())
     scene('<div class="wave"></div>' + kpis([("Contract health score", health if health is not None else "–"), ("Processing time", f"{m['total']:.1f}s"),
           ("Avg. LLM response", f"{m['avg_llm']:.2f}s"), ("Requests succeeded", success)])
-          + '<div class="g t">' + box(f"<svg style='--h:200px' viewBox='0 0 580 255'>{line}</svg>", "#2ee6f0", "Health score trend") + box(ring + f'<div class="sc" style="max-height:80px">{keys}</div>', "#b26bff", "Time by task")
+          + '<div class="g t" style="--x:1">' + box(f"<svg style='--h:230px' viewBox='0 0 580 255'>{line}</svg>", "#2ee6f0", "Health score trend") + box(ring + f'<div class="sc" style="max-height:80px">{keys}</div>', "#b26bff", "Time by task")
           + box(f'<div class="sc" style="max-height:190px">{shares}</div>', "#ffc83d", "Agent time") + "</div>" + '<div class="g t">' + box("".join(f'<div class="r">✅ {n}</div>' for n in notes), "#b26bff", "Quality insights")
           + box(res, "#2ee6f0", "System activity") + box(f'<div class="sc" style="max-height:120px">{recent or "No scored runs yet."}</div>', "#4f8cff", "Recent runs") + "</div>", 900)
+
+def rag_scene(chat, sections):
+    question = next((b for r, b in reversed(chat) if r == "user"), "")
+    reply = chat[-1][1] if chat else "Ask a question below. The answer and its sources appear here."
+    cited = [int(x) for x in dict.fromkeys(re.findall(r"\bS(\d+)\b", reply)) if int(x) < len(sections)] if chat else []
+    words = set(re.findall(r"\w{4,}", question.lower()))
+    body = platform(560, 290)
+    for d, c in (("M190 190C240 190 230 80 280 80", C[0]), ("M190 190C240 190 230 300 280 300", C[1]), ("M430 80C480 80 440 190 480 190", C[0]),
+                 ("M430 300C480 300 440 190 480 190", C[1]), ("M640 190H730", C[3])):
+        body += flow(d, c)
+    for x, y, n, v, c in ((105, 190, "📄 Source", "Your contract", C[5]), (355, 80, "🔤 Path 1", "Keyword match", C[0]),
+                          (355, 300, "🧠 Path 2", "Meaning search", C[1]), (810, 190, "✨ LLM", "Cited answer", C[3])):
+        body += (f'<g class="pulse" color="{c}"><rect x="{x - 80}" y="{y - 40}" width="160" height="80" rx="18" fill="#0b1535" stroke="{c}" stroke-width="3"/>'
+                 f'<text x="{x}" y="{y - 8}" fill="#aebbd8" font-size="15">{n}</text><text x="{x}" y="{y + 18}" fill="#fff" font-size="17" font-weight="bold">{v}</text></g>')
+    body += ('<circle class="f spin" cx="560" cy="185" r="100" fill="none" stroke="#2ee6f0"/><g class="pulse" color="#b26bff"><circle cx="560" cy="185" r="80" fill="#1b2470" stroke="#b9a0ff" stroke-width="3"/>'
+             '<text x="560" y="178" fill="#fff" font-size="21" font-weight="bold">Hybrid RAG</text><text x="560" y="205" fill="#aebbd8" font-size="14">RRF fusion</text></g>')
+    evidence = ""
+    for i in cited:
+        share = 100 * len(words & set(re.findall(r"\w{4,}", sections[i].lower()))) / max(len(words), 1)
+        evidence += (f'<div class="p" style="--c:{C[i % 6]};margin-bottom:6px"><b>Section S{i}</b><br><small>{escape(sections[i][:150])}</small>'
+                     f'<div class="bar" style="--c:{C[i % 6]};--w:{share}%"><i></i></div><small>{share:.0f}% of question words found</small></div>')
+    scene(box(f"<svg style='--h:300px' viewBox='0 0 910 370'>{body}</svg>", "#2ee6f0") + '<div style="height:8px"></div><div class="g m">'
+          + box(f'<div style="height:200px;overflow:auto;white-space:pre-wrap">{escape(reply)}</div>', "#b26bff", escape(question) or "Answer")
+          + box(f'<div style="height:200px;overflow:auto">{evidence or "<small>No cited sections yet.</small>"}</div>', "#4f8cff", "Evidence")
+          + "</div><small>Short contracts are read in full. Long ones use both search paths.</small>", 600)
