@@ -62,6 +62,9 @@ with compliance_tab:
 with safe_tab:
     tools.safe_share(user)
 
+with review:
+    tid = new_contract.run_pending(graph, user) or tid
+
 config = {"configurable": {"thread_id": tid}}
 snap = graph.get_state(config) if tid else None
 s = snap.values if snap else {}
