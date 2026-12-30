@@ -44,8 +44,12 @@ st.sidebar.caption(f"Build: {tools.BUILD}")  # shows which code the live app is 
 overview, new, review, sky_tab, money_tab, compliance_tab, ask_tab, safe_tab, perf_tab, export_tab, neg_tab, critic_tab = st.tabs(
     ui.TABS, key="nav", on_change="rerun")
 
-# Only render heavy tab contents when that tab is active, preventing background iframes/scrollTo leaks
-active_nav = st.session_state.get("nav", ui.TABS[0])
+# Ensure nav is always a valid tab label, defaulting to Overview
+active_nav = st.session_state.get("nav") or ui.TABS[0]
+if active_nav not in ui.TABS:
+    active_nav = ui.TABS[0]
+    st.session_state["nav"] = active_nav
+
 (t_overview, t_new, t_review, t_sky, t_money, t_compliance,
  t_ask, t_safe, t_perf, t_export, t_neg, t_critic) = ui.TABS
 
@@ -89,4 +93,5 @@ with critic_tab:
 with perf_tab:
     if active_nav == t_perf:
         tools.performance_page(m, s.get("clauses", []), saved_reviews)
-review_view.render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab)
+if active_nav in (t_review, t_sky, t_export):
+    review_view.render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab)
