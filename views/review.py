@@ -7,6 +7,7 @@ import ui
 from analysis.constellation import ai_links, local_links
 from docx_exporter import export
 from views.common import redirect, run
+from views.tools import clause_dashboard, game_hud
 
 def never_started(graph, user, tid, config, review):
     """A review saved while the server was busy has no checkpoint, so offer to start it."""
@@ -20,6 +21,24 @@ def never_started(graph, user, tid, config, review):
             name = next(n for d, n, _ in store.docs(user) if d == doc)
             if run(graph, {"owner": user, "doc_id": doc, "name": name, "role": role, "stance": stance}, config):
                 st.rerun()
+
+def dashboard_top(graph, user, tid, s, m, status, clauses):
+    links, deep = local_links(clauses), st.session_state.get(f"sky-{tid}")
+    if deep is not None:
+        pairs = {frozenset((x["a"], x["b"])) for x in deep}
+        links = deep + [x for x in links if frozenset((x["a"], x["b"])) not in pairs]
+    past = [(i, v, when) for i, v, when in ui.reviews(graph, user)]
+    scored = [v["clauses"] for _, v, _ in sorted(past, key=lambda r: r[2]) if v.get("clauses") and all("score" in c for c in v["clauses"])]
+    runs = [round(100 - 10 * sum(c["score"] for c in x) / len(x)) for x in scored]
+    names = [(i, v.get("name", "Unnamed")) for i, v, _ in sorted(past, key=lambda r: -r[2])]
+    pdf = Path(s["docx"]).with_suffix(".pdf") if s.get("docx") else None
+    clause_dashboard(s.get("name", "contract"), clauses, status, m["nodes"], links, deep is not None, runs, names, tid,
+                     pdf.read_bytes() if pdf and pdf.exists() else None)
+
+def decide_all(keys, choice):
+    """Button callback: it runs before the radios are drawn, so it may set their values."""
+    for key in keys:
+        st.session_state[key] = choice
 
 def render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab):
     if tid and not s:
@@ -39,12 +58,9 @@ def render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab):
         st.stop()
     with review:
         done_nodes = {"ingest": "Completed"} | {k: "Completed" for k in m["nodes"]} | {"human": "Completed" if s.get("docx") else "Running"}
-        ui.timeline(done_nodes, m["nodes"])
         clauses = s["clauses"]
-        ui.health(clauses)
-        ui.cards([("Highest clause risk", f"{max(c['score'] for c in clauses)}/10")]
-                 + [(f"{level} risk", sum(c["level"] == level for c in clauses)) for level in ["High", "Medium", "Low"]])
-        st.bar_chart({"Risk score": {f"{c['id']} {c['title']}": c["score"] for c in clauses}}, horizontal=True, color="#ffc531")
+        dashboard_top(graph, user, tid, s, m, done_nodes, clauses)
+    with review, st.container(key="cr_below"):
         sections = store.sections(user, s["doc_id"])
         st.caption(f"{len(sections)} sections found, {len(clauses)} reviewed.")
         with st.expander("Sections NOT reviewed"):
@@ -58,8 +74,14 @@ def render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab):
             st.balloons()
         progress = st.empty()
         decisions = {}
+        if not done:
+            keys = [f"{tid}d{c['id']}" + (f"-{c['edits']}" if c.get("edits") else "") for c in clauses]  # same keys as the radios below
+            for col, (text, choice) in zip(st.columns(3), (("Approve all", "Approve"), ("Reject all", "Reject"), ("Clear all", None))):
+                col.button(text, key=f"all_{choice}", on_click=decide_all, args=(keys, choice), width="stretch")
+            st.caption("This sets every clause at once. You can still change any one of them before final approval.")
         for c in sorted(clauses, key=lambda c: -c["score"]):
-            with st.expander(f"{c['level']} {c['score']}/10 · {c['title']}"):
+            boss = {"High": "🐉 BOSS", "Medium": "⚔️ ELITE", "Low": "🛰️ SCOUT"}[c["level"]]
+            with st.container(key=f"cl_{c['level']}_{c['id']}"), st.expander(f"{boss} · {c['level']} {c['score']}/10 · {c['title']}"):
                 left, right = st.columns(2)
                 with left:
                     st.caption("Original wording")
@@ -91,7 +113,7 @@ def render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab):
                     decisions[c["id"]] = {"approve": choice == "Approve", "text": text}
 
         with progress.container():
-            ui.journey(len(decisions), len(clauses))
+            game_hud(clauses, set(decisions))
         edited = sum(decisions[c["id"]]["approve"] and decisions[c["id"]]["text"].split() != c["counter_clause"].split()
                      for c in clauses if c["id"] in decisions)
         if not done and edited:
