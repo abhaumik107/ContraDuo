@@ -18,6 +18,32 @@ def require_user():
         with screen.container(key="signin"):
             art, panel = st.columns([1.9, 1], gap="large", vertical_alignment="center")
             with art:
+                st.markdown(
+                    """
+                    <style>
+                    @media (min-width: 901px) {
+                        /* Center the globe artwork, lift it up, and make it bigger on laptop */
+                        .st-key-signin [data-testid="column"]:first-child > div {
+                            display: flex !important;
+                            flex-direction: column !important;
+                            align-items: center !important;
+                            justify-content: center !important;
+                            margin-top: -45px !important;
+                            overflow: visible !important;
+                        }
+                        .st-key-signin [data-testid="column"]:first-child svg,
+                        .st-key-signin [data-testid="column"]:first-child img,
+                        .st-key-signin [data-testid="column"]:first-child iframe {
+                            margin-left: auto !important;
+                            margin-right: auto !important;
+                            transform: scale(1.22) !important;
+                            transform-origin: center center !important;
+                        }
+                    }
+                    </style>
+                    """,
+                    unsafe_allow_html=True,
+                )
                 styles.signin_art()
             with panel:
                 with st.form("auth"):
