@@ -64,39 +64,10 @@ def render(graph, user, tid):
         start = st.button("Run Contract Review", key="nc_run", disabled=not (files or picked or sample), type="primary", width="stretch")
         if not (files or picked or sample):
             st.caption("Add or choose a contract to start.")
-    if start:  # progress shows here, full width under both panels
-        stage = st.empty()
-        try:
-            if files and sum(f.size for f in files) > 20 * 1024 * 1024:
-                raise ValueError("Upload is over 20 MB. Compress or split it.")
-            with ui.working("Reading and indexing your contract…"):
-                progress = st.empty()  # the pipeline sits below the two visuals
-                ui.timeline({"ingest": "Running"}, {}, progress)
-                try:
-                    with st.spinner("Reading and indexing the contract. The first run also loads the search model, which can take a few minutes…"):
-                        doc = store.ingest(user, *store.from_uploads(files)) if files else store.ingest(user, *sample) if sample else picked
-                finally:
-                    progress.empty()
-        except Exception as e:
-            ui.timeline({"ingest": "Failed"}, {}, stage)
-            st.error(str(e))
-            st.stop()
-        stage.empty()
-        found = store.find_review(user, doc, role, stance) if again == "Open the saved review" else None
-        if again == "Start from scratch":  # drop saved AI replies so the agents really run again; page scans are kept
-            store._run("delete from cache where owner=? and key not like 'ocr%'", (user,))
-        if found:
-            st.query_params["review"] = tid = found
-            redirect("Clause review", "Opened your saved review.")
-        else:
-            tid = uuid.uuid4().hex
-            store.add_review(tid, user, doc, role, stance)
-            st.query_params["review"] = tid
-            name = next(n for d, n, _ in store.docs(user) if d == doc)
-            if run(graph, {"owner": user, "doc_id": doc, "name": name, "role": role, "stance": stance},
-                   {"configurable": {"thread_id": tid}}):
-                redirect("Clause review", "Review ready. Approve or reject each clause.")
-            st.button("Go to Clause review to retry", on_click=ui.go, args=("Clause review",))
+    if start:  # hand over to Clause review, which shows the animations and the pipeline
+        st.session_state["pending"] = (files, picked, sample, role, stance, again)
+        st.session_state["goto"] = "Clause review"
+        st.rerun()
     target = picked
     if target and saved[target][1]:
         st.warning(f"{saved[target][1]} pages had no readable text (scanned?) and are not covered.")
@@ -114,4 +85,45 @@ def render(graph, user, tid):
                 st.write(f"Delete all {len(saved)} contracts and their records?")
                 if st.button("Yes, delete everything", key="del_all"):
                     remove_contracts(graph, user, list(saved))
+    return tid
+
+
+def run_pending(graph, user):
+    """Runs the review requested on New contract, inside the Clause review tab."""
+    if "pending" not in st.session_state:
+        return None
+    files, picked, sample, role, stance, again = st.session_state.pop("pending")
+    tid = None
+    stage = st.empty()
+    try:
+        if files and sum(f.size for f in files) > 20 * 1024 * 1024:
+            raise ValueError("Upload is over 20 MB. Compress or split it.")
+        with ui.working("Reading and indexing your contract…"):
+            progress = st.empty()  # the pipeline sits below the two visuals
+            ui.timeline({"ingest": "Running"}, {}, progress)
+            try:
+                with st.spinner("Reading and indexing the contract. The first run also loads the search model, which can take a few minutes…"):
+                    doc = store.ingest(user, *store.from_uploads(files)) if files else store.ingest(user, *sample) if sample else picked
+            finally:
+                progress.empty()
+    except Exception as e:
+        ui.timeline({"ingest": "Failed"}, {}, stage)
+        st.error(str(e))
+        st.stop()
+    stage.empty()
+    found = store.find_review(user, doc, role, stance) if again == "Open the saved review" else None
+    if again == "Start from scratch":  # drop saved AI replies so the agents really run again; page scans are kept
+        store._run("delete from cache where owner=? and key not like 'ocr%'", (user,))
+    if found:
+        st.query_params["review"] = tid = found
+        redirect("Clause review", "Opened your saved review.")
+    else:
+        tid = uuid.uuid4().hex
+        store.add_review(tid, user, doc, role, stance)
+        st.query_params["review"] = tid
+        name = next(n for d, n, _ in store.docs(user) if d == doc)
+        if run(graph, {"owner": user, "doc_id": doc, "name": name, "role": role, "stance": stance},
+               {"configurable": {"thread_id": tid}}):
+            redirect("Clause review", "Review ready. Approve or reject each clause.")
+        st.button("Go to Clause review to retry", on_click=ui.go, args=("Clause review",))
     return tid
