@@ -497,6 +497,9 @@ OVERVIEW_COLOR_CSS = """
 .nb>div.riskbg{background:linear-gradient(145deg,#2a1266,#4e1464 55%,#761c56)!important;border:1.5px solid #ff5fc8!important;box-shadow:0 0 16px #ff5fc866,inset 0 0 24px #ff5fc822!important}
 .nb>div.insights-panel{background:linear-gradient(145deg,#171458,#22125e 55%,#3a1266)!important;border:1.5px solid #b36bff!important;box-shadow:0 0 16px #b36bff66,inset 0 0 24px #b36bff22!important}
 .nb>div.recent-panel{background:linear-gradient(145deg,#0c3668,#1c1c66 55%,#44166e)!important;border:1.5px solid #5f9dff!important;box-shadow:0 0 16px #5f9dff66,inset 0 0 24px #5f9dff22!important}
+.nb>div.hero-cta{display:flex;align-items:center;justify-content:center;white-space:nowrap;background:#ffe14d!important;color:#0b0f33!important;border:3px solid #fff!important;border-radius:calc(14*var(--u))!important;box-shadow:0 6px 18px #000a,0 0 22px #ffe14dcc!important}
+.nb>div.hero-cta svg{stroke:#0b0f33!important;filter:none!important;margin-right:calc(4*var(--u))}
+.nb>div.hero-cta::after{display:none}
 @media(max-width:900px){.nb .hero-title{font-size:calc(38*var(--u))!important}.nb .hero-copy{background:linear-gradient(100deg,rgba(3,8,28,.84),rgba(5,10,34,.52))!important}}
 @media(prefers-reduced-motion:reduce){.nb .portal-img{animation:none!important}}
 """
@@ -573,7 +576,7 @@ def nebula_overview(past=None, totals=None):
         t(34, 135, "<span class='hero-title-accent'>Your Contracts.</span>", 42, "#fff", 800, "hero-title"),
         t(34, 181, "Turn complex legal text into clear risks, financial impact", 11.5, "#f4f8ff", 500, "hero-subtitle"),
         t(34, 197, "and actionable options, with AI agents.", 11.5, "#f4f8ff", 500, "hero-subtitle"),
-        box(34, 216, 240, 36, "☁ &nbsp;Analyse a Contract &nbsp;→", "pill hero-cta", "font-size:calc(13*var(--u));font-weight:700"),
+        box(521, 190, 300, 56, "☁ &nbsp;Analyse a Contract &nbsp;→", "pill hero-cta", "font-size:calc(19*var(--u));font-weight:800"),
 
         # Get Started card (top right)
         box(851, 48, 399, 212, f"<img src='{art('land')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;border-radius:calc(12*var(--u))'>", "c start-panel", "overflow:hidden"),
@@ -614,9 +617,12 @@ def nebula_overview(past=None, totals=None):
         t(892, 396, "Overall risk profile across your contracts.", 9.5, "#c7bfff"),
         box(880, 414, 222, 214, radar(clauses), "rdr"),
         box(1106, 434, 130, 54, f"<div style='text-align:center;padding-top:calc(6*var(--u))'><b style='font-size:calc(20*var(--u))'>{high + mid + low}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Total Risks</div></div>", "c"),
-        t(1108, 514, f"<span style='color:#ff4f8b'>●</span> High &nbsp;{high} ({hp}%)", 11, "#fff", 600),
-        t(1108, 542, f"<span style='color:#ffd23f'>●</span> Medium &nbsp;{mid} ({mp}%)", 11, "#fff", 600),
-        t(1108, 570, f"<span style='color:#2ef2b0'>●</span> Low &nbsp;{low} ({lp}%)", 11, "#fff", 600),
+        # large, solid legend pills so the three levels read at a glance
+        *[box(1098, y, 146, 32, f"<span>● {name}</span><span>{n} ({pct}%)</span>", "c risk-key",
+              f"background:{bg};border:2px solid {col};box-shadow:0 0 10px {col}aa")
+          for y, name, n, pct, col, bg in ((503, "High", high, hp, "#ff4f8b", "#8c1244"),
+                                           (541, "Med", mid, mp, "#ffd23f", "#6b4a00"),
+                                           (579, "Low", low, lp, "#2ef2b0", "#065a43"))],
 
         # Row 3 left: Contract Insights Engine
         box(12, 646, 825, 165, "", "c insights-panel"),
@@ -639,7 +645,7 @@ def nebula_overview(past=None, totals=None):
     h += [box(851, 646, 399, 165, "", "c recent-panel"), t(866, 655, "📄 &nbsp;Recent Agreements", 14, "#7de7ff", 700, "recent-heading"), t(1180, 658, "View All →", 11)]
     recent = sorted(past, key=lambda p: -p[2])[:3]
     hot = [
-        ("cta0", 34, 216, 240, 36, go, "New contract"),
+        ("cta0", 521, 190, 300, 56, go, "New contract"),
         ("nebgo", 470, 363, 396, 268, go, "Constellation"),
         ("nebup", 868, 128, 112, 108, go, "New contract"),
         ("nebres", 1124, 128, 112, 108, go, "Clause review"),
@@ -665,6 +671,7 @@ def nebula_overview(past=None, totals=None):
 .nb .step{{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:calc(9*var(--u))}}
 .nb .step i{{font:normal calc(24*var(--u)) system-ui}} .nb .step b{{font-size:calc(12*var(--u));margin:calc(3*var(--u)) 0}}
 .nb .line{{display:flex;align-items:center;justify-content:space-between;padding:0 calc(9*var(--u));font-size:calc(10*var(--u));white-space:nowrap;overflow:hidden}}
+.nb>div.risk-key{{display:flex;align-items:center;justify-content:space-between;padding:0 calc(9*var(--u));font-size:calc(14*var(--u));font-weight:800;color:#fff;white-space:nowrap;border-radius:calc(9*var(--u))}}
 .nb .ntab{{display:grid;place-items:center}}
 .nb em{{font-style:normal;font-weight:700}}
 {P} .stMain .st-key-topbar{{position:absolute;top:8px;right:8px;width:110px!important;z-index:30}}
