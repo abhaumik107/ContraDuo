@@ -273,8 +273,8 @@ def box(x, y, w, h, inner="", cls="c", style=""):
     """Place a block using the design's own pixel positions (main area is 1260 x 819)."""
     return (f'<div class="{cls}" style="left:{x/12.6}%;top:{y/8.19}%;width:{w/12.6}%;height:{h/8.19}%;{style}">{inner}</div>')
 
-def t(x, y, text, size=12, color="#fff", weight=400):
-    return (f'<div class="t" style="left:{x/12.6}%;top:{y/8.19}%;font-size:calc({size}*var(--u));'
+def t(x, y, text, size=12, color="#fff", weight=400, cls="t"):
+    return (f'<div class="t {cls}" style="left:{x/12.6}%;top:{y/8.19}%;font-size:calc({size}*var(--u));'
             f'color:{color};font-weight:{weight}">{text}</div>')
 
 def pick(name):
@@ -458,6 +458,42 @@ RADAR_CSS = """
 @media(prefers-reduced-motion:reduce){.nb .rdr *{animation:none!important}}
 """
 
+
+OVERVIEW_COLOR_CSS = """
+/* Hero readability: preserve the portal artwork while giving the copy a calm, high-contrast zone. */
+.nb .portal-card{isolation:isolate;background:#07132f!important;border:1px solid rgba(77,224,255,.72)!important;box-shadow:0 0 22px rgba(27,190,255,.18),0 0 38px rgba(196,75,255,.18)!important}
+.nb .portal-card>.portal-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 50%;z-index:0;filter:saturate(1.22) contrast(1.06)}
+.nb .portal-card::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(3,8,28,.97) 0%,rgba(5,12,38,.91) 30%,rgba(8,13,42,.67) 49%,rgba(8,13,42,.10) 78%,rgba(8,13,42,.04) 100%),linear-gradient(0deg,rgba(4,8,28,.30),transparent 48%)}
+.nb .portal-bloom{z-index:2;opacity:.65;background:radial-gradient(ellipse at 78% 45%,rgba(0,222,255,.20),transparent 28%),radial-gradient(ellipse at 62% 12%,rgba(255,67,183,.22),transparent 38%),radial-gradient(ellipse at 92% 85%,rgba(255,174,65,.18),transparent 34%)}
+.nb .portal-ring-outer,.nb .portal-ring-inner,.nb .portal-sheen{z-index:2}
+.nb .hero-copy{z-index:3!important;border:1px solid rgba(91,218,255,.18)!important;border-left:3px solid #43dcff!important;border-radius:12px!important;background:linear-gradient(110deg,rgba(3,8,29,.72),rgba(8,13,42,.40) 72%,transparent)!important;box-shadow:inset 0 0 28px rgba(0,210,255,.07)!important;backdrop-filter:blur(3px)}
+.nb .hero-eyebrow{z-index:4!important;color:#75eaff!important;letter-spacing:.13em;text-shadow:0 1px 10px #020817,0 0 12px #00cfff!important}
+.nb .hero-title{z-index:4!important;font-size:calc(42*var(--u))!important;line-height:1.02!important;letter-spacing:-.035em!important;color:#fff!important;text-shadow:0 3px 2px #030718,0 0 14px rgba(0,0,0,.95),0 0 24px rgba(40,210,255,.26)!important}
+.nb .hero-title-accent{display:inline-block;background:linear-gradient(92deg,#fff 0%,#9eeeff 28%,#d7a4ff 62%,#ff91d2 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important;filter:drop-shadow(0 2px 8px rgba(3,5,22,.95))}
+.nb .hero-subtitle{z-index:4!important;color:#f4f8ff!important;font-size:calc(12*var(--u))!important;font-weight:500!important;text-shadow:0 2px 8px #020817,0 0 12px #020817!important}
+.nb .hero-cta{z-index:5!important;border:1px solid #8cf3ff!important;background:linear-gradient(100deg,#087fbd,#6b35d7 52%,#d12e9e)!important;box-shadow:0 0 14px rgba(0,214,255,.38),0 0 25px rgba(202,54,232,.24)!important}
+.nb .hero-cta:hover{filter:brightness(1.16)}
+/* A richer colour identity for each dashboard destination. */
+.nb .snap-agreements{--accent:#42d8ff;border-color:#42d8ff99!important;background:linear-gradient(135deg,rgba(6,80,128,.42),rgba(12,17,54,.96))!important;box-shadow:inset 0 0 18px #16c8ff12,0 0 12px #16c8ff1c!important}
+.nb .snap-issues{--accent:#ff638e;border-color:#ff638eaa!important;background:linear-gradient(135deg,rgba(113,22,70,.40),rgba(20,12,48,.96))!important;box-shadow:inset 0 0 18px #ff638e12,0 0 12px #ff638e1c!important}
+.nb .snap-compliance{--accent:#3de6b1;border-color:#3de6b1aa!important;background:linear-gradient(135deg,rgba(8,95,83,.40),rgba(10,20,48,.96))!important;box-shadow:inset 0 0 18px #3de6b112,0 0 12px #3de6b11c!important}
+.nb .snap-exposure{--accent:#ffbd4a;border-color:#ffbd4aaa!important;background:linear-gradient(135deg,rgba(112,68,13,.42),rgba(22,16,49,.96))!important;box-shadow:inset 0 0 18px #ffbd4a12,0 0 12px #ffbd4a1c!important}
+.nb .snap-offers{--accent:#c18aff;border-color:#c18affaa!important;background:linear-gradient(135deg,rgba(76,34,125,.42),rgba(15,14,53,.96))!important;box-shadow:inset 0 0 18px #c18aff12,0 0 12px #c18aff1c!important}
+.nb .xray-panel{background:radial-gradient(circle at 10% 100%,rgba(0,210,255,.16),transparent 48%),linear-gradient(145deg,rgba(8,29,65,.96),rgba(15,10,49,.96))!important;border-color:#43dfff99!important;box-shadow:0 0 17px #19c9ff20!important}
+.nb .universe-panel{background:radial-gradient(circle at 50% 48%,rgba(176,83,255,.23),transparent 48%),radial-gradient(circle at 88% 10%,rgba(255,180,65,.14),transparent 34%),linear-gradient(145deg,rgba(23,13,67,.96),rgba(8,22,55,.96))!important;border-color:#bb7affaa!important;box-shadow:0 0 18px #a34bff24!important}
+.nb .risk-panel{background:radial-gradient(circle at 45% 48%,rgba(0,218,255,.16),transparent 45%),radial-gradient(circle at 90% 90%,rgba(255,66,157,.16),transparent 42%),linear-gradient(145deg,rgba(13,18,61,.97),rgba(22,9,54,.97))!important;border-color:#e16affaa!important;box-shadow:0 0 18px #d64cff25!important}
+.nb .insights-panel{background:radial-gradient(circle at 0% 100%,rgba(255,82,167,.12),transparent 45%),radial-gradient(circle at 100% 0%,rgba(0,218,255,.12),transparent 42%),linear-gradient(145deg,rgba(12,18,55,.97),rgba(30,12,62,.97))!important;border-color:#d06cffaa!important}
+.nb .recent-panel{background:radial-gradient(circle at 100% 0%,rgba(255,188,68,.13),transparent 45%),linear-gradient(145deg,rgba(12,24,55,.97),rgba(20,13,52,.97))!important;border-color:#5fcfff99!important}
+.nb .xray-heading{color:#69eaff!important;text-shadow:0 0 10px #00cfff55!important}
+.nb .universe-heading{color:#d8a5ff!important;text-shadow:0 0 10px #b45cff55!important}
+.nb .risk-heading{color:#ff9bc8!important;text-shadow:0 0 10px #ff4f9f55!important}
+.nb .insights-heading{color:#ffd27a!important;text-shadow:0 0 10px #ffb43f44!important}
+.nb .recent-heading{color:#7de7ff!important;text-shadow:0 0 10px #00cfff44!important}
+.nb .c:hover{filter:brightness(1.08)}
+@media(max-width:900px){.nb .hero-title{font-size:calc(38*var(--u))!important}.nb .hero-copy{background:linear-gradient(100deg,rgba(3,8,28,.84),rgba(5,10,34,.52))!important}}
+@media(prefers-reduced-motion:reduce){.nb .portal-img,.nb .portal-sheen,.nb .snap-energy::after{animation:none!important}}
+"""
+
 def nebula_overview(past=None, totals=None):
     """Full Nebula Overview canvas (1260 x 819) matching the target layout exactly."""
     past = past or []
@@ -526,12 +562,13 @@ def nebula_overview(past=None, totals=None):
             f"<img class='portal-img' src='{art('portal')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(12*var(--u))'>"
             f"<div class='portal-ring-outer'></div><div class='portal-ring-inner'></div><div class='portal-sheen'></div>",
             "c portal-card", "overflow:hidden"),
-        t(34, 72, "CONTRACT INTELLIGENCE PLATFORM", 9.5, "#6fd8ff", 700),
-        t(34, 92, "Understand", 38, "#fff", 800),
-        t(34, 134, "Your Contracts.", 38, "#e6dcff", 800),
-        t(34, 180, "Turn complex legal text into clear risks, financial impact", 11.5, "#dcd8ff", 400),
-        t(34, 196, "and actionable options, with AI agents.", 11.5, "#dcd8ff", 400),
-        box(34, 216, 240, 36, "☁ &nbsp;Analyse a Contract &nbsp;→", "pill", "font-size:calc(13*var(--u));font-weight:700"),
+        box(22, 61, 505, 178, "", "hero-copy", "pointer-events:none"),
+        t(34, 72, "CONTRACT INTELLIGENCE PLATFORM", 9.5, "#6fd8ff", 700, "hero-eyebrow"),
+        t(34, 91, "Understand", 42, "#fff", 800, "hero-title"),
+        t(34, 135, "<span class='hero-title-accent'>Your Contracts.</span>", 42, "#fff", 800, "hero-title"),
+        t(34, 181, "Turn complex legal text into clear risks, financial impact", 11.5, "#f4f8ff", 500, "hero-subtitle"),
+        t(34, 197, "and actionable options, with AI agents.", 11.5, "#f4f8ff", 500, "hero-subtitle"),
+        box(34, 216, 240, 36, "☁ &nbsp;Analyse a Contract &nbsp;→", "pill hero-cta", "font-size:calc(13*var(--u));font-weight:700"),
 
         # Get Started card (top right)
         box(851, 48, 399, 212, f"<img src='{art('land')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;border-radius:calc(12*var(--u))'>", "c", "overflow:hidden"),
@@ -548,27 +585,27 @@ def nebula_overview(past=None, totals=None):
         t(28, 290, "📊", 26),
         t(66, 294, "Intelligence Snapshot", 14, "#fff", 700),
         t(66, 314, "Your contracts at a glance.", 9.5, "#b9b0ff"),
-        box(274, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>📄</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{n_agreements}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Agreements</div></div></div>", "c"),
-        box(468, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>⚠️</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{n_issues}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Total Issues</div></div></div>", "c", "border-color:#ff4f8b88"),
-        box(662, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🛡️</span><div><b style='font-size:calc(18*var(--u))'>{compliance}%</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Compliance Score</div></div></div>", "c", "border-color:#2ef2b088"),
-        box(856, 286, 186, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🪙</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{exposure_str}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Financial Exposure</div></div></div>", "c", "border-color:#ffd23f88"),
-        box(1056, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🤝</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{offers}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Negotiation Offers</div></div></div>", "c", "border-color:#c45cff88"),
+        box(274, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>📄</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{n_agreements}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Agreements</div></div></div>", "c snap-metric snap-agreements"),
+        box(468, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>⚠️</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{n_issues}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Total Issues</div></div></div>", "c snap-metric snap-issues", "border-color:#ff4f8b88"),
+        box(662, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🛡️</span><div><b style='font-size:calc(18*var(--u))'>{compliance}%</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Compliance Score</div></div></div>", "c snap-metric snap-compliance", "border-color:#2ef2b088"),
+        box(856, 286, 186, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🪙</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{exposure_str}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Financial Exposure</div></div></div>", "c snap-metric snap-exposure", "border-color:#ffd23f88"),
+        box(1056, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🤝</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{offers}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Negotiation Offers</div></div></div>", "c snap-metric snap-offers", "border-color:#c45cff88"),
 
         # Row 2 left: AI Contract X-Ray
-        box(12, 363, 449, 268, "", "c", "z-index:0"),
-        t(26, 376, "🗂️ &nbsp;AI Contract X-Ray", 14, "#fff", 700),
+        box(12, 363, 449, 268, "", "c xray-panel", "z-index:0"),
+        t(26, 376, "🗂️ &nbsp;AI Contract X-Ray", 14, "#69eaff", 700, "xray-heading"),
         t(26, 396, "Clause-level view with risks, impact and action.", 9.5, "#c7bfff"),
         box(24, 426, 142, 182, f"<img src='{art('xray')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(10*var(--u))'>", "c", "overflow:hidden;z-index:2"),
         *xray_rows,
 
         # Row 2 center: Contract Universe
-        box(470, 363, 396, 268, f"<img src='{art('universe')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.32;border-radius:calc(12*var(--u))'>" + universe(), "c", "overflow:hidden"),
-        t(486, 376, "🤖 &nbsp;Contract Universe", 14, "#fff", 700),
+        box(470, 363, 396, 268, f"<img src='{art('universe')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.32;border-radius:calc(12*var(--u))'>" + universe(), "c universe-panel", "overflow:hidden"),
+        t(486, 376, "🤖 &nbsp;Contract Universe", 14, "#d8a5ff", 700, "universe-heading"),
         t(486, 396, "A dynamic map of how your contract terms connect.", 9.5, "#c7bfff"),
 
         # Row 2 right: Risk Distribution
-        box(876, 363, 374, 268, "", "c riskbg"),
-        t(892, 376, "🛡️ &nbsp;Risk Distribution", 14, "#fff", 700),
+        box(876, 363, 374, 268, "", "c risk-panel riskbg"),
+        t(892, 376, "🛡️ &nbsp;Risk Distribution", 14, "#ff9bc8", 700, "risk-heading"),
         t(892, 396, "Overall risk profile across your contracts.", 9.5, "#c7bfff"),
         box(880, 414, 222, 214, radar(clauses), "rdr"),
         box(1106, 434, 130, 54, f"<div style='text-align:center;padding-top:calc(6*var(--u))'><b style='font-size:calc(20*var(--u))'>{high + mid + low}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Total Risks</div></div>", "c"),
@@ -577,9 +614,9 @@ def nebula_overview(past=None, totals=None):
         t(1108, 570, f"<span style='color:#2ef2b0'>●</span> Low &nbsp;{low} ({lp}%)", 11, "#fff", 600),
 
         # Row 3 left: Contract Insights Engine
-        box(12, 646, 825, 165),
+        box(12, 646, 825, 165, "", "c insights-panel"),
         t(30, 657, "🧠", 30),
-        t(70, 656, "Contract Insights Engine", 15, weight=700),
+        t(70, 656, "Contract Insights Engine", 15, "#ffd27a", 700, "insights-heading"),
         t(70, 677, "Key takeaways, risks and action recommendations.", 9.5),
         box(347, 653, 452, 34),
         t(808, 658, "»", 18, "#9d8bff"),
@@ -594,7 +631,7 @@ def nebula_overview(past=None, totals=None):
             t(x + 62, 737, "<br>".join(map(escape, wrap(sub, 30)[:2])), 10.5),
             box(x + 222, 766, 24, 24, "→", "pill"),
         ]
-    h += [box(851, 646, 399, 165), t(866, 655, "📄 &nbsp;Recent Agreements", 14, weight=700), t(1180, 658, "View All →", 11)]
+    h += [box(851, 646, 399, 165, "", "c recent-panel"), t(866, 655, "📄 &nbsp;Recent Agreements", 14, "#7de7ff", 700, "recent-heading"), t(1180, 658, "View All →", 11)]
     recent = sorted(past, key=lambda p: -p[2])[:3]
     hot = [
         ("cta0", 34, 216, 240, 36, go, "New contract"),
@@ -611,7 +648,7 @@ def nebula_overview(past=None, totals=None):
         h.append(box(862, 684 + n * 40, 376, 34, f"<span>📄 {escape(str(v.get('name', 'Unnamed'))[:30])}</span>"
                      f"<em style='color:{P_}'>{issues} issues</em><span>{ago(made)}</span>", "c line"))
         hot.append((f"nebr{n}", 862, 684 + n * 40, 376, 34, open_review, tid))
-    css = [NEBULA_FX_CSS + RADAR_CSS + f"""{P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
+    css = [NEBULA_FX_CSS + RADAR_CSS + OVERVIEW_COLOR_CSS + f"""{P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
 {P} .st-key-board{{position:relative;container-type:inline-size;gap:0}}
 .nb{{--u:calc(100cqw/1260);position:relative;width:100%;aspect-ratio:1260/819;color:#fff;font-family:Poppins,system-ui;line-height:1.3}}
 .nb>div{{position:absolute;box-sizing:border-box;font-size:calc(11*var(--u))}} .nb .t{{white-space:nowrap}}
