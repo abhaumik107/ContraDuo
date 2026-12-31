@@ -259,5 +259,105 @@ def insight_cards(tab, past, clauses):
 
 
 def nebula_overview(past=None, totals=None):
-    """Compatibility entry point expected by ui/shell.py."""
-    return overview(past or [], totals or [])
+    """Full Nebula Overview canvas (1260 x 819) with all embedded artwork and click targets."""
+    past = past or []
+    clauses = [c for _, v, _ in past for c in v.get("clauses", []) if "level" in c]
+    levels = [c["level"] for c in clauses]
+    high = levels.count("High")
+    mid = levels.count("Medium")
+    low = levels.count("Low")
+    P_ = "#c45cff"
+
+    tab = st.session_state.get("insight", "Key Takeaways")
+    tabs = (("Key Takeaways", 350, 112), ("Risk Trends", 464, 92), ("Clause Patterns", 558, 108), ("Recommendations", 668, 128))
+
+    h = [
+        # Hero / Portal banner
+        box(9, 10, 828, 340, f"<img src='{art('portal')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(12*var(--u));opacity:.92'>", "c", "overflow:hidden"),
+        t(37, 46, "AI-POWERED CONTRACT INTELLIGENCE", 12, "#6fd8ff", 700),
+        t(37, 74, "ContraDuo", 64, "#fff", 800),
+        t(37, 152, "From complex contracts to clear decisions.", 16, "#e6dcff", 500),
+        box(37, 210, 345, 48, "📄 &nbsp;Launch Contract Review →", "pill big"),
+
+        # Right side quick actions / land artwork
+        box(848, 10, 402, 340, f"<img src='{art('land')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(12*var(--u));opacity:.45'>", "c", "overflow:hidden"),
+        box(848, 128, 108, 108, "<i>📄</i><b>Upload</b>New contract", "c step"),
+        box(986, 128, 108, 108, f"<i>📊</i><b>{len(past)}</b>Saved reviews", "c step"),
+        box(1123, 128, 108, 108, f"<i>⚠️</i><b>{high}</b>High risk", "c step"),
+
+        # Contract X-Ray bar
+        box(9, 363, 449, 50, f"<img src='{art('xray')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(12*var(--u));opacity:.55'>", "c", "overflow:hidden"),
+        t(26, 379, "⚠️ &nbsp;Contract X-Ray &nbsp;• &nbsp;Inspect Clauses →", 14, "#fff", 700),
+
+        # Risk Radar card
+        box(9, 424, 449, 210, "", "c"),
+        t(26, 438, "Risk Distribution", 15, weight=700),
+        t(26, 462, f"High: {high} &nbsp;• &nbsp;Med: {mid} &nbsp;• &nbsp;Low: {low}", 11, "#6fd8ff"),
+        box(236, 430, 200, 198, radar(high, mid, low), ""),
+
+        # Universe / Constellation card
+        box(470, 363, 396, 268, f"<img src='{art('universe')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;border-radius:calc(12*var(--u))'>" + universe(), "c", "overflow:hidden"),
+        t(486, 376, "AI Agent Constellation", 14, "#6fd8ff", 700),
+
+        # Contract Insights Engine
+        box(12, 646, 825, 165),
+        t(30, 657, "🧠", 30),
+        t(70, 656, "Contract Insights Engine", 15, weight=700),
+        t(70, 677, "Key takeaways, risks and action recommendations.", 9.5),
+        box(347, 653, 452, 34),
+        t(808, 658, "»", 18, "#9d8bff"),
+    ]
+    for name, x, w in tabs:
+        h.append(box(x, 656, w, 28, name, "pill" if name == tab else "ntab"))
+    for x, (col, ic, head, sub) in zip((26, 299, 572), insight_cards(tab, past, clauses)):
+        h += [
+            box(x, 699, 256, 100, "", "c", f"border-color:{col};background:linear-gradient(135deg,{col}30,#100c3acc)"),
+            t(x + 14, 718, ic, 32),
+            t(x + 62, 714, escape(head), 12, weight=700),
+            t(x + 62, 737, "<br>".join(map(escape, wrap(sub, 30)[:2])), 10.5),
+            box(x + 222, 766, 24, 24, "→", "pill"),
+        ]
+    h += [box(851, 646, 399, 165), t(866, 655, "📄 &nbsp;Recent Agreements", 14, weight=700), t(1180, 658, "View All →", 11)]
+    recent = sorted(past, key=lambda p: -p[2])[:3]
+    hot = [
+        ("cta0", 37, 210, 345, 48, go, "New contract"),
+        ("nebgo", 470, 363, 396, 268, go, "Constellation"),
+        ("nebup", 848, 128, 108, 108, go, "New contract"),
+        ("nebres", 1123, 128, 108, 108, go, "Clause review"),
+        ("nebxr", 9, 363, 449, 50, go, "Clause review"),
+        *[(f"nebt{n}", x, 656, w, 28, pick, name) for n, (name, x, w) in enumerate(tabs)],
+        *[(f"nebc{n}", x, 699, 256, 100, go, "Clause review") for n, x in enumerate((26, 299, 572))],
+        ("nebal", 1170, 652, 70, 28, go, "Clause review"),
+    ]
+    for n, (tid, v, made) in enumerate(recent):
+        issues = sum(c.get("level") in ("High", "Medium") for c in v.get("clauses", []))
+        h.append(box(862, 684 + n * 40, 376, 34, f"<span>📄 {escape(str(v.get('name', 'Unnamed'))[:30])}</span>"
+                     f"<em style='color:{P_}'>{issues} issues</em><span>{ago(made)}</span>", "c line"))
+        hot.append((f"nebr{n}", 862, 684 + n * 40, 376, 34, open_review, tid))
+    css = [f"""{P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
+{P} .st-key-board{{position:relative;container-type:inline-size;gap:0}}
+.nb{{--u:calc(100cqw/1260);position:relative;width:100%;aspect-ratio:1260/819;color:#fff;font-family:system-ui;line-height:1.3}}
+.nb>div{{position:absolute;box-sizing:border-box;font-size:calc(11*var(--u))}} .nb .t{{white-space:nowrap}}
+.nb .c{{border:1px solid #8a55ffaa;border-radius:calc(12*var(--u));background:#100c3acc;box-shadow:0 0 calc(14*var(--u)) #6d36ff55}}
+.nb .g{{background:linear-gradient(90deg,#fff,#c45cff 70%);-webkit-background-clip:text;color:transparent}}
+.nb .pill{{display:grid;place-items:center;border:2px solid #d9a0ff;border-radius:99px;background:linear-gradient(90deg,#5b1fd0,#b13cff);box-shadow:0 0 calc(18*var(--u)) #b13cff}}
+.nb .big{{font-size:calc(17*var(--u));font-weight:700}}
+.nb .step{{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:calc(9*var(--u))}}
+.nb .step i{{font:normal calc(24*var(--u)) system-ui}} .nb .step b{{font-size:calc(14*var(--u))}}
+.nb .line{{display:flex;align-items:center;justify-content:space-between;padding:0 calc(9*var(--u));font-size:calc(10*var(--u));white-space:nowrap;overflow:hidden}}
+.nb .ntab{{display:grid;place-items:center}}
+.nb em{{font-style:normal;font-weight:700}}
+{P} .stMain .st-key-topbar{{position:absolute;top:8px;right:8px;width:110px!important;z-index:30}}
+.st-key-topbar [data-testid="stColumn"]:first-child{{display:none}}"""]
+    for key, x, y, w, ht, *_ in hot:
+        css.append(f"{P} .st-key-board .st-key-h{key}{{position:absolute!important;left:{x/12.6}%;top:{y/8.19}%;width:{w/12.6}%!important;height:{ht/8.19}%;z-index:5}}"
+                   f"{P} .st-key-h{key} :is(div,button){{width:100%;height:100%;min-height:0!important}}"
+                   f"{P} .st-key-h{key} button{{background:transparent!important;border:0!important;box-shadow:none!important;color:transparent!important}}"
+                   f"{P} .st-key-h{key} button *{{opacity:0}}{P} .st-key-h{key} button:focus-visible{{outline:2px solid #fff!important}}")
+    html(f"<style>{''.join(css)}</style>")
+    with st.container(key="board"):
+        polish()
+        html(neon(f'<div class="nb">{"".join(h)}</div>'))
+        for key, x, y, w, ht, fn, arg in hot:
+            with st.container(key=f"h{key}"):
+                st.button(key, key=key, on_click=fn, args=(arg,))
