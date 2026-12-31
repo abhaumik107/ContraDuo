@@ -700,7 +700,7 @@ html body .stApp.stApp .stMain :is(.ticker,.section,.mcrumb){margin-top:0!import
 
 
 # ---- Extra effects + slow motion ----
-SLOW = 0.45  # speed of every animation and transition: 1 = normal, smaller = slower
+SLOW = 0.36  # speed of every animation and transition: 1 = normal, smaller = slower
 
 WOW_CSS = """<style>
 @property --wa{syntax:"<angle>";inherits:false;initial-value:0deg}
@@ -737,7 +737,9 @@ WOW_JS = """<script>
       try { if (f.contentDocument) docs.push(f.contentDocument); } catch (e) {}
     });
     docs.forEach(d => d.getAnimations().forEach(a => {
-      if (a.playbackRate !== SPEED) a.playbackRate = SPEED;
+      // loops run 20% calmer; hover and click transitions finish 20% sooner
+      const rate = a.transitionProperty ? 0.5625 : SPEED;
+      if (a.playbackRate !== rate) a.playbackRate = rate;
     }));
     requestAnimationFrame(slow);
   };
@@ -797,19 +799,6 @@ WOW_JS += """<script>
     const size = 2.2 * Math.hypot(r.width, r.height);
     light.style.cssText = `left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px;width:${size}px;height:${size}px`;
     setTimeout(() => box.remove(), 2000);
-  }, {passive: true});
-  // 3D tilt on cards
-  const cards = '.kpi,.panel,.sysbox,.insight,[class*="st-key-agent"] button,[class*="st-key-risk"],.st-key-recent';
-  let tilted = null;
-  const flat = () => { if (tilted) tilted.style.removeProperty("transform"); tilted = null; };
-  addEventListener("pointermove", e => {
-    const card = on && e.pointerType === "mouse" ? e.target.closest(cards) : null;
-    if (card !== tilted) flat();
-    if (!card) return;
-    tilted = card;
-    const r = card.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-    card.style.setProperty("transform", `perspective(800px) rotateX(${-y * 10}deg) rotateY(${x * 10}deg) scale(1.02)`, "important");
   }, {passive: true});
   // scroll progress bar
   document.addEventListener("scroll", e => {
@@ -911,6 +900,20 @@ WOW_CSS += """<style>
 .wow-ripple{position:fixed;overflow:hidden;pointer-events:none;z-index:999985}
 .wow-ripple i{position:absolute;border-radius:50%;background:radial-gradient(circle,#ffffff38,#8fb8ff24 45%,transparent 70%);animation:wowripple .5s ease-out forwards}
 @keyframes wowripple{from{scale:0}to{scale:1;opacity:0}}
+</style>"""
+
+# ---- Brighter Overview: two-colour panels over a vivid backdrop ----
+_PAIRS = [("portal-card", "#2f5bff", "#d61fd0"), ("snap-strip", "#6a2bff", "#0090c8"), ("snap-agreements", "#00b8ff", "#4f46ff"),
+          ("snap-issues", "#ff2e74", "#ff7a1f"), ("snap-compliance", "#00d97e", "#009fc2"), ("snap-exposure", "#ffac00", "#ff4d4d"),
+          ("snap-offers", "#b44dff", "#ff3da6"), ("xray-panel", "#0096ff", "#8a2bff"), ("universe-panel", "#7b2bff", "#00b3b8"),
+          ("risk-panel", "#ff2e93", "#6a2bff"), ("insights-panel", "#ff8a1f", "#c01fd6"), ("recent-panel", "#00b894", "#3d5bff")]
+_Y = _R + " .stMain"
+WOW_CSS += "<style>" + "".join(
+    f"{_Y} .{n}.{n}{{background-color:#140f45!important;border:1.5px solid {a}!important;box-shadow:0 0 18px {a}88!important;"
+    f"background-image:linear-gradient(140deg,{a}b0,{b}40 50%,{b}a8)!important}}" for n, a, b in _PAIRS) + f"""
+{_Y} .insight-card.insight-card{{filter:saturate(1.5) brightness(1.2)}}
+{_R}:has(.portal-card),{_R}:has(.portal-card) [data-testid="stAppViewContainer"]{{
+ background-color:#1a0b4a!important;background-image:radial-gradient(ellipse at 90% 0,#ff2bd699,transparent 45%),radial-gradient(ellipse at 15% 20%,#00c8ff77,transparent 45%),radial-gradient(ellipse at 20% 100%,#00e68a66,transparent 45%),radial-gradient(ellipse at 90% 95%,#ff8a1f77,transparent 45%)!important}}
 </style>"""
 
 # one <style> block: a second one on the same line makes Streamlit print the CSS as text
