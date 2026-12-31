@@ -20,9 +20,17 @@ HERO_ART = "data:image/webp;base64,UklGRhjhAABXRUJQVlA4IAzhAACw4AKdASrOAo8BPmEok
 def svg(body, box="0 0 24 24"):
     return 'url("data:image/svg+xml,' + quote(f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='{box}'>{body}</svg>") + '")'
 
+
+SB_FX_CSS = '''
+@keyframes sbPedestalPulse{0%,100%{opacity:.78;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes sbScanline{0%{transform:translateY(-100%)}100%{transform:translateY(260%)}}
+@keyframes sbNavEnter{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+@keyframes sbRipple{0%{opacity:.75;transform:scale(.4)}100%{opacity:0;transform:scale(2.1)}}
+'''
+
 def style():
     side = 'html body .stApp.stApp.stApp.stApp.stApp.stApp [data-testid="stSidebar"]'
-    css = [f"""
+    css = [SB_FX_CSS + f"""
 {side}{{
   background:linear-gradient(180deg,#090624 0%,#0c0733 55%,#07041c 100%)!important;
   border-right:1.5px solid #8a55ffaa!important;
@@ -37,14 +45,27 @@ def style():
   border-radius:18px;
   overflow:hidden;
 }}
+{side} [data-testid="stSidebarContent"]::before{{
+  content:"";
+  position:absolute;
+  left:0;right:0;top:0;
+  height:110px;
+  z-index:1;
+  pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(46,230,240,.10),transparent);
+  animation:sbScanline 8s linear infinite;
+}}
 {side} [data-testid="stSidebarContent"]::after{{
   content:"";
   position:absolute;
   left:0;right:0;bottom:0;
-  height:185px;
+  height:195px;
+  z-index:1;
   pointer-events:none;
+  transform-origin:50% 88%;
+  animation:sbPedestalPulse 5.5s ease-in-out infinite;
   background:
-    radial-gradient(ellipse 85% 36% at 50% 88%,#2ee6f055,#7b4dff33 55%,transparent 78%),
+    radial-gradient(ellipse 85% 36% at 50% 88%,#2ee6f066,#b13cff44 55%,transparent 78%),
     linear-gradient(180deg,transparent 0%,#07041c 92%);
 }}
 {side} [data-testid="stSidebarUserContent"]{{
@@ -81,6 +102,8 @@ def style():
 }}
 {side} .st-key-navpanel [data-testid="stVerticalBlock"]{{gap:.32rem!important}}
 {side} .st-key-navpanel button{{
+  position:relative;
+  overflow:hidden;
   width:100%;
   min-height:2.75rem;
   justify-content:flex-start;
@@ -90,7 +113,22 @@ def style():
   border-radius:12px!important;
   background:rgba(16,11,58,.68)!important;
   box-shadow:none!important;
+  animation:sbNavEnter .32s cubic-bezier(.22,1,.36,1) both;
   transition:border-color .2s,box-shadow .2s,transform .2s;
+}}
+{side} .st-key-navpanel [data-testid="stVerticalBlock"]>div:nth-child(2) button{{animation-delay:.03s}}
+{side} .st-key-navpanel [data-testid="stVerticalBlock"]>div:nth-child(3) button{{animation-delay:.06s}}
+{side} .st-key-navpanel [data-testid="stVerticalBlock"]>div:nth-child(4) button{{animation-delay:.09s}}
+{side} .st-key-navpanel [data-testid="stVerticalBlock"]>div:nth-child(5) button{{animation-delay:.12s}}
+{side} .st-key-navpanel [data-testid="stVerticalBlock"]>div:nth-child(6) button{{animation-delay:.15s}}
+{side} .st-key-navpanel button:active::after{{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:radial-gradient(circle,rgba(46,230,240,.45),rgba(196,92,255,.25) 55%,transparent 75%);
+  animation:sbRipple .45s ease-out forwards;
+  pointer-events:none;
 }}
 {side} .st-key-navpanel button:hover{{
   border-color:#c45cffaa!important;
@@ -116,8 +154,13 @@ def style():
 {side} .st-key-navpanel button[kind="primary"]{{
   border:1.5px solid #e7b8ff!important;
   border-radius:12px!important;
-  background:linear-gradient(90deg,#4e18c8 0%,#9b2eff 58%,#c45cff 100%)!important;
+  background:
+    linear-gradient(90deg,#4e18c8 0%,#9b2eff 58%,#c45cff 100%) padding-box,
+    conic-gradient(from 0deg,#2ee6f0,#c45cff,#ff4fd8,#2ee6f0) border-box!important;
   box-shadow:0 0 20px #b13cffcc,inset 0 0 12px #ffffff44!important;
+}}
+@media(prefers-reduced-motion:reduce){{
+  {side} *{{animation:none!important;transition:none!important}}
 }}
 {side} .st-key-navpanel button[kind="primary"]::before{{
   border-color:#fff;
