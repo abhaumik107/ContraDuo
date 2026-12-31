@@ -655,6 +655,17 @@ html body .stApp .st-key-signin [data-testid="stFormSubmitButton"] button{border
 </style>"""
 
 
+# Laptop: artwork slightly bigger and centred between the text and the form. Phones and tablets: the same artwork.
+SIGNIN_SAME_ART = """
+.si-lap .art{left:calc(47vw - min(33vw,62vh));bottom:7vh;width:min(66vw,124vh)}
+@media(max-width:900px),(max-width:1100px) and (orientation:portrait){
+html body .stApp .st-key-signin :is(.si-stage,.si-art){background:url(__ART__) center/104% auto no-repeat}
+html body .stApp .st-key-signin :is(.si-stage,.si-art)>*{display:none!important}
+}
+@media(max-width:640px){html body .stApp .st-key-signin .si-art{background-size:106% auto}}
+"""
+SIGNIN_LAPTOP_CSS = SIGNIN_LAPTOP_CSS.replace("</style>", SIGNIN_SAME_ART.replace("__ART__", SIGNIN_LAPTOP_ART) + "</style>")
+
 def signin_laptop():
     items = "".join(f'<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg><div><b>{t}</b><small>{line}</small></div></li>'
                     for t, line, d in SIGNIN_LAPTOP_ICONS)
