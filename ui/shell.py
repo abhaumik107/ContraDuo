@@ -30,6 +30,8 @@ from ui.theme import ROWS_CSS
 from ui.theme import SHOW_CSS
 from ui.theme import TOPBAR_CSS
 from ui.theme import VISUALS
+from ui.theme import WOW_CSS
+from ui.theme import WOW_JS
 import retriever as store
 import streamlit as st
 
@@ -42,6 +44,8 @@ def shell(graph, user):
     st.session_state["seen_tab"] = tab
     with st.container(key="fxlayer"):
         html(SHOW_CSS)
+        html(WOW_CSS)
+        st.html(WOW_JS, unsafe_allow_javascript=True)
         if changed:
             st.session_state["bursts"] = st.session_state.get("bursts", 0) + 1
             html(dissolve(st.session_state["bursts"]))
