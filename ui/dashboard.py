@@ -57,6 +57,11 @@ STATIONS = (("Intelligence", "insights", ("Constellation", "Money map", "Complia
             ("Tools", "construction", (("Ask Your Contract", "Ask your contract"), "Safe share", "Export")))
 
 CONSOLE_CSS = """<style>
+/* Top hero banner readability & color distinction */
+html body .stApp.stApp.stApp .stMain :is(.hero,.hero-banner,.banner,.st-key-banner) :is(h1,h2,.hero-title,.banner-title){color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;text-shadow:0 2px 14px rgba(0,0,0,.92),0 0 18px rgba(46,230,240,.42)!important}
+html body .stApp.stApp.stApp .stMain :is(.hero,.hero-banner,.banner,.st-key-banner) :is(p,.subtitle,.hero-sub,.lead){color:#ffd27d!important;-webkit-text-fill-color:#ffd27d!important;text-shadow:0 1px 10px rgba(0,0,0,.92)!important}
+html body .stApp.stApp.stApp .stMain :is(.hero,.hero-banner,.banner,.st-key-banner) :is(.kicker,.eyebrow,.badge,.tag){color:#4ef2ff!important;-webkit-text-fill-color:#4ef2ff!important;background:rgba(7,20,43,.85)!important;border:1px solid #4ef2ff88!important;padding:2px 8px;border-radius:999px}
+
 html body .stApp.stApp.stApp .stMain :is(.panel,.st-key-activity) h4,html body .stApp.stApp.stApp .stMain :is(.section h4,.sysbox h4),.mctitle{background:linear-gradient(90deg,#ff9933,#ffc078 30%,#fff 55%,#a8f0b8)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent}
 /* bottom row: nothing is cut off, the radar takes only the space left */
 @media(min-width:901px){html body .stApp.stApp.stApp.stApp .stMain .panel{display:flex;flex-direction:column;overflow:hidden}
