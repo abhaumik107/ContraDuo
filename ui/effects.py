@@ -480,7 +480,8 @@ INTRO_IMAGE = "data:image/webp;base64,UklGRj62AgBXRUJQVlA4IDK2AgAwgwqdASo/BoQDPp
 
 INTRO_JS = """<script>
 (() => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.getElementById("cf-intro")) return;
+  // phones often report reduced motion (battery or animation settings), so only desktop skips; tap closes it
+  if (matchMedia("(prefers-reduced-motion: reduce) and (pointer: fine)").matches || document.getElementById("cf-intro")) return;
   const c = document.createElement("canvas"), W = c.width = innerWidth, H = c.height = innerHeight, g = c.getContext("2d");
   c.id = "cf-intro";
   c.style.cssText = "position:fixed;inset:0;z-index:1000000;cursor:pointer;background:#02040d;transition:opacity .6s,scale .6s";
@@ -506,9 +507,9 @@ INTRO_JS = """<script>
       el.animate([{opacity: 0, translate: "0 24px"}, {opacity: 1, translate: "0 0"}], {duration: 220, delay: Math.min(i, 14) * 32, fill: "backwards"}));
   };
   c.onclick = end;
-  setTimeout(end, 5400);
-  const t0 = performance.now();
+  let t0;
   const frame = now => {
+    if (t0 === undefined) { t0 = now; setTimeout(end, 5400); }
     const t = (now - t0) / 1000;
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.fillStyle = "#02040d"; g.fillRect(0, 0, W, H);
     // the room opens out from the core, then the camera pushes in
@@ -613,17 +614,18 @@ def intro():
 # Coming back to Overview: a quantum portal, 2.5 seconds, that opens onto the dashboard
 PORTAL_JS = """<script>/* __TURN__ */
 (() => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.getElementById("cf-portal")) return;
+  // phones often report reduced motion (battery or animation settings), so only desktop skips; tap closes it
+  if (matchMedia("(prefers-reduced-motion: reduce) and (pointer: fine)").matches || document.getElementById("cf-portal")) return;
   const c = document.createElement("canvas"), W = c.width = innerWidth, H = c.height = innerHeight, g = c.getContext("2d");
   c.id = "cf-portal";
   c.style.cssText = "position:fixed;inset:0;z-index:999999;cursor:pointer";
   document.body.appendChild(c);
   c.onclick = () => c.remove();
-  setTimeout(() => c.remove(), 2600);
   const cx = W / 2, cy = H / 2, far = Math.hypot(W, H) / 2, colours = ["#2ee6f0", "#a97bff", "#ff4fd8", "#ffd57a"];
   const hex = (r, turn) => { g.beginPath(); for (let i = 0; i <= 6; i++) { const a = turn + i * Math.PI / 3; g[i ? "lineTo" : "moveTo"](cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.stroke(); };
-  const t0 = performance.now();
+  let t0;
   const frame = now => {
+    if (t0 === undefined) { t0 = now; setTimeout(() => c.remove(), 2600); }
     const t = Math.max(0, now - t0) / 1000, open = Math.pow(Math.max(0, Math.min(1, (t - 1.25) / 1.15)), 2.2);
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
     g.fillStyle = "#03061a"; g.fillRect(0, 0, W, H);
