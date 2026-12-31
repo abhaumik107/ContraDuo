@@ -284,6 +284,60 @@ def insight_cards(tab, past, clauses):
     ]
 
 
+
+NEBULA_FX_CSS = """
+@keyframes nbPageEnter{0%{opacity:0;transform:translateY(8px) scale(.992)}100%{opacity:1;transform:none}}
+@keyframes nbDissolve{0%{opacity:0;transform:scale(1.015)}100%{opacity:1;transform:none}}
+@keyframes nbHyperspace{0%{opacity:0;transform:scale(1.06)}40%{opacity:.95}100%{opacity:0;transform:scale(1)}}
+@keyframes portalSheen{0%{transform:translateX(-160%) skewX(-22deg)}45%,100%{transform:translateX(280%) skewX(-22deg)}}
+@keyframes portalFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes orbitCW{to{transform:rotate(360deg)}}
+@keyframes orbitCCW{to{transform:rotate(-360deg)}}
+@keyframes coreSlow{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+@keyframes nodePulse{0%,100%{opacity:.78}50%{opacity:1}}
+@keyframes radarSweep{to{transform:rotate(360deg)}}
+@keyframes radarExpand{0%{transform:scale(.92);opacity:.2}60%{transform:scale(1.04);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes snapLine{0%{transform:translateX(-100%)}100%{transform:translateX(200%)}}
+@keyframes snapCount{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+@keyframes insightReveal{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+@keyframes insightSweep{0%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(240%) skewX(-18deg)}}
+.nb.page-enter{animation:nbPageEnter .26s cubic-bezier(.22,1,.36,1) both}
+.nb.fx-dissolve{animation:nbDissolve .35s ease-out both}
+.nb .hyperspace-layer{position:absolute;inset:0;pointer-events:none;z-index:25;background:radial-gradient(circle at 50% 40%,rgba(46,230,240,.32),rgba(196,92,255,.22) 45%,transparent 75%);animation:nbHyperspace .55s ease-out forwards}
+.nb .portal-bloom{position:absolute;inset:-10%;background:radial-gradient(circle at 28% 50%,rgba(177,60,255,.28),rgba(46,230,240,.14) 55%,transparent 75%);pointer-events:none}
+.nb .portal-img{animation:portalFloat 7s ease-in-out infinite}
+.nb .portal-ring-outer,.nb .portal-ring-inner{position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;border:1px dashed rgba(111,216,255,.35)}
+.nb .portal-ring-outer{width:240px;height:240px;margin:-120px;animation:orbitCW 28s linear infinite}
+.nb .portal-ring-inner{width:155px;height:155px;margin:-77.5px;border-color:rgba(196,92,255,.4);animation:orbitCCW 19s linear infinite}
+.nb .portal-sheen{position:absolute;top:-20%;bottom:-20%;width:32%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);pointer-events:none;animation:portalSheen 6.5s ease-in-out infinite}
+.nb .u-orbit-cw{animation:orbitCW 34s linear infinite}
+.nb .u-orbit-ccw{animation:orbitCCW 24s linear infinite}
+.nb .u-core{animation:coreSlow 6s ease-in-out infinite}
+.nb .u-node{animation:nodePulse 4.2s var(--delay,0s) ease-in-out infinite}
+.nb .u-node:hover{filter:brightness(1.35)}
+.nb .radar-wrap{position:relative;width:100%;height:100%;animation:radarExpand .45s ease-out both}
+.nb .radar-sweep{position:absolute;inset:8%;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:.42;background:conic-gradient(from 0deg,rgba(46,230,240,.52),rgba(196,92,255,.18) 22%,transparent 48%);animation:radarSweep 5.5s linear infinite}
+.nb .radar-ring{position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;border:1px solid rgba(46,230,240,.25)}
+.nb .radar-ring.r1{width:64%;height:64%;transform:translate(-50%,-50%);animation:orbitCW 16s linear infinite}
+.nb .radar-ring.r2{width:84%;height:84%;transform:translate(-50%,-50%);border-style:dashed;animation:orbitCCW 22s linear infinite}
+.nb .radar-marker{position:absolute;width:7px;height:7px;border-radius:50%;pointer-events:none}
+.nb .radar-marker.m-hi{left:62%;top:28%;background:#ff4f8b;box-shadow:0 0 8px #ff4f8b}
+.nb .radar-marker.m-md{left:36%;top:58%;background:#ffd23f;box-shadow:0 0 8px #ffd23f}
+.nb .radar-marker.m-lo{left:56%;top:68%;background:#2ef2b0;box-shadow:0 0 8px #2ef2b0}
+.nb .radar-badge{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:rgba(10,7,36,.82);border:1px solid #d9a0ff99;border-radius:999px;padding:calc(2*var(--u)) calc(8*var(--u));font-size:calc(9.5*var(--u));font-weight:700;color:#fff;box-shadow:0 0 12px #b13cff88;white-space:nowrap}
+.nb .snap-energy{position:absolute;left:0;right:0;top:0;height:2px;overflow:hidden;pointer-events:none}
+.nb .snap-energy::after{content:"";display:block;width:45%;height:100%;background:linear-gradient(90deg,transparent,#2ee6f0,#c45cff,transparent);animation:snapLine 4.8s linear infinite}
+.nb .snap-countup .snap-val{animation:snapCount .45s cubic-bezier(.22,1,.36,1) both}
+.nb .snap-ic{animation:nodePulse 3.6s ease-in-out infinite}
+.nb .pill,.nb .ntab{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.nb .pill::after{content:"";position:absolute;left:14%;right:14%;bottom:2px;height:2px;background:linear-gradient(90deg,#2ee6f0,#fff,#ff4fd8);border-radius:999px}
+.nb .c{transition:border-color .22s,box-shadow .22s,transform .22s}
+.nb .c:hover{border-color:#d9a0ffcc;box-shadow:0 0 calc(18*var(--u)) #9d6bff77}
+.nb .insight-card{animation:insightReveal .34s cubic-bezier(.22,1,.36,1) both;overflow:hidden}
+.nb .insight-card:hover::before{content:"";position:absolute;top:0;bottom:0;width:36%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:insightSweep .65s ease-out}
+@media(prefers-reduced-motion:reduce){.nb *,.nb::before,.nb::after{animation:none!important;transition:none!important}}
+"""
+
 def nebula_overview(past=None, totals=None):
     """Full Nebula Overview canvas (1260 x 819) matching the target layout exactly."""
     past = past or []
@@ -445,7 +499,7 @@ def nebula_overview(past=None, totals=None):
         h.append(box(862, 684 + n * 40, 376, 34, f"<span>📄 {escape(str(v.get('name', 'Unnamed'))[:30])}</span>"
                      f"<em style='color:{P_}'>{issues} issues</em><span>{ago(made)}</span>", "c line"))
         hot.append((f"nebr{n}", 862, 684 + n * 40, 376, 34, open_review, tid))
-    css = [FX_CSS + f"""{P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
+    css = [NEBULA_FX_CSS + f"""{P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
 {P} .st-key-board{{position:relative;container-type:inline-size;gap:0}}
 .nb{{--u:calc(100cqw/1260);position:relative;width:100%;aspect-ratio:1260/819;color:#fff;font-family:Poppins,system-ui;line-height:1.3}}
 .nb>div{{position:absolute;box-sizing:border-box;font-size:calc(11*var(--u))}} .nb .t{{white-space:nowrap}}
