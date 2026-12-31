@@ -30,7 +30,7 @@ def tour():
 
 def help_panel(helper):
     with helper.popover("?", help="Help"):
-        html('''<style>[data-testid="stPopoverBody"]:has(.tour){width:min(42rem,92vw)!important;max-width:92vw!important;max-height:90vh;overflow-y:auto}
+        html('''<style>[data-testid="stPopoverBody"]:has(.tour){width:min(42rem,92vw)!important;max-width:92vw!important;max-height:80vh;overflow-y:auto}
 .helpbox li{margin-bottom:.45rem;line-height:1.45}
 .tour{text-align:center;padding:.8rem 1rem;border:1.5px solid var(--c);border-radius:14px;background:linear-gradient(160deg,#171458,#2a1266)}
 .tour .bar{display:flex;gap:6px}.tour .bar i{flex:1;height:5px;border-radius:9px}
