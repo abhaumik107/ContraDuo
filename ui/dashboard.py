@@ -57,6 +57,17 @@ STATIONS = (("Intelligence", "insights", ("Constellation", "Money map", "Complia
             ("Tools", "construction", (("Ask Your Contract", "Ask your contract"), "Safe share", "Export")))
 
 CONSOLE_CSS = """<style>
+/* Hero banner readability & prominence (matching target layout) */
+html body .stApp.stApp.stApp .stMain :is(.portal-card,.hero,.hero-banner,.banner,.st-key-banner){position:relative;overflow:hidden}
+html body .stApp.stApp.stApp .stMain :is(.portal-card,.hero,.hero-banner,.banner,.st-key-banner)::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,10,32,.92) 0%,rgba(12,15,46,.76) 46%,rgba(18,22,62,.28) 100%);pointer-events:none;z-index:1}
+html body .stApp.stApp.stApp .stMain :is(.portal-card,.hero,.hero-banner,.banner,.st-key-banner) :is(h1,h2,.hero-title,.banner-title){position:relative;z-index:2;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:800!important;letter-spacing:-.02em;text-shadow:0 2px 16px rgba(0,0,0,.95),0 0 22px rgba(46,230,240,.35)!important}
+html body .stApp.stApp.stApp .stMain :is(.portal-card,.hero,.hero-banner,.banner,.st-key-banner) :is(p,.subtitle,.hero-sub,.lead){position:relative;z-index:2;color:#e6f4ff!important;-webkit-text-fill-color:#e6f4ff!important;text-shadow:0 1px 10px rgba(0,0,0,.95)!important}
+html body .stApp.stApp.stApp .stMain :is(.portal-card,.hero,.hero-banner,.banner,.st-key-banner) :is(.kicker,.eyebrow,.badge,.tag){position:relative;z-index:2;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;background:linear-gradient(90deg,#6e3aff,#a855f7)!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:999px;padding:2px 10px}
+/* KPI / Snapshot accent distinction */
+html body .stApp.stApp.stApp .stMain .kpi{border-color:rgba(130,190,255,.28)!important;background:linear-gradient(135deg,rgba(14,24,54,.92),rgba(24,16,52,.92))!important}
+html body .stApp.stApp.stApp .stMain .kpi b{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
+/* Ensure no conflict with shell.py's ALIVE_JS or nebula_overview */
+
 html body .stApp.stApp.stApp .stMain :is(.panel,.st-key-activity) h4,html body .stApp.stApp.stApp .stMain :is(.section h4,.sysbox h4),.mctitle{background:linear-gradient(90deg,#ff9933,#ffc078 30%,#fff 55%,#a8f0b8)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent}
 /* bottom row: nothing is cut off, the radar takes only the space left */
 @media(min-width:901px){html body .stApp.stApp.stApp.stApp .stMain .panel{display:flex;flex-direction:column;overflow:hidden}
