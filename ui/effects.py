@@ -282,3 +282,192 @@ def portal():
         f"</defs>{body}</svg>"
     )
     return f'<img class="portal" alt="Energy portal for your contract" src="{art}">'
+
+
+
+FX_CSS = """<style>
+.st-key-fxlayer2{position:absolute!important;height:0!important}
+.cf{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;z-index:2}
+.cf-host{position:relative!important}
+/* global: light shaft, energy streams, reactor loader */
+#cf-bg{position:fixed;inset:0;pointer-events:none;z-index:999960;mix-blend-mode:screen;opacity:.35;overflow:hidden}
+#cf-bg i{position:absolute;left:-40%;width:40%;height:1px;top:var(--y);background:linear-gradient(90deg,transparent,#2ee6f0,#9d6bff,transparent);animation:cfrun var(--t) linear infinite}
+#cf-bg b{position:absolute;top:-20%;left:55%;width:18%;height:140%;transform:rotate(24deg);background:linear-gradient(90deg,transparent,#6fa8ff1c,transparent);animation:cfsway 14s ease-in-out infinite alternate}
+@keyframes cfrun{to{translate:350vw 0}}@keyframes cfsway{to{translate:-14vw 0}}@keyframes cfspin{to{rotate:360deg}}
+.stApp [data-testid="stSpinner"] i{border:3px double #2ee6f0!important;border-bottom-color:#ff4fd8!important;border-radius:50%;box-shadow:0 0 10px #2ee6f0}
+.cf-mat{position:fixed;left:0;right:0;top:0;height:90px;pointer-events:none;z-index:999990;background:linear-gradient(transparent,#2ee6f055,#fff8,transparent);animation:cfmat .6s ease-in forwards}
+@keyframes cfmat{to{translate:0 100vh;opacity:0}}
+/* card hover: glass shimmer */
+.cf-shim::before,.cf-scan::before,.cf-insight::before{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,#bff8ff30,#ff9df015,transparent)}
+.cf-host:hover>.cf-shim::before{animation:cfsweep .9s ease-out}
+@keyframes cfsweep{to{left:120%}}
+/* A hero: portal, orbits, scanning beam */
+.cf-hero i{position:absolute;left:74%;top:50%;width:var(--s);aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:1px dashed var(--c);opacity:.35;animation:cfspin var(--t) linear infinite;transform:scaleY(.55)}
+.cf-hero i:first-child{border:0;background:radial-gradient(circle,transparent 45%,#2ee6f055 60%,#9d4dff44 66%,transparent 72%);transform:none}
+.cf-scan::before{width:14%;animation:cfsweep 7s linear infinite}
+/* B agents: reactor ring around each icon */
+[class*="st-key-agent"] [data-testid="stIconMaterial"]{position:relative;--a:#2ee6f0}
+.st-key-agent1 [data-testid="stIconMaterial"]{--a:#a97bff}.st-key-agent2 [data-testid="stIconMaterial"]{--a:#ff4fd8}.st-key-agent3 [data-testid="stIconMaterial"]{--a:#e8bd63}
+[class*="st-key-agent"] [data-testid="stIconMaterial"]::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid transparent;border-top-color:var(--a);border-bottom-color:var(--a);animation:cfspin 4s linear infinite}
+[class*="st-key-agent"] button:hover{box-shadow:0 0 18px #2ee6f088!important}
+/* flowing trails from hero to agents */
+.cf-trail{height:2px;background:repeating-linear-gradient(90deg,transparent 0 40px,#2ee6f0 40px 70px,transparent 70px 110px);opacity:.5;animation:cfdash 3s linear infinite}
+@keyframes cfdash{to{background-position:220px 0}}
+/* C risk areas: radar wave on hover, linking line */
+[class*="st-key-risk"]{position:relative}
+[class*="st-key-risk"]::before{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;border:2px solid #ff4fd8;opacity:0;pointer-events:none}
+[class*="st-key-risk"]:hover::before{animation:cfwave 1.4s ease-out infinite}
+@keyframes cfwave{0%{opacity:.8;scale:.5}100%{opacity:0;scale:5}}
+/* D KPI charging rings */
+.cf-ring{position:absolute;right:8px;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--c,#2ee6f0) var(--p),#ffffff14 0);-webkit-mask:radial-gradient(transparent 58%,#000 60%);mask:radial-gradient(transparent 58%,#000 60%);animation:cfcharge 1.6s ease-out forwards}
+@property --p{syntax:"<percentage>";inherits:false;initial-value:0%}
+@keyframes cfcharge{to{--p:100%}}
+/* E radar/risk chart: energy sweep, build-in, hover glow */
+.cf-sweep::before{content:"";position:absolute;left:50%;top:50%;width:70%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:conic-gradient(transparent 75%,#2ee6f026);animation:cfspin 6s linear infinite}
+.radarbox circle[stroke-width="6"]{animation:cfin 1.2s ease-out both}.radarbox circle:hover{filter:drop-shadow(0 0 6px #fff)}
+@keyframes cfin{from{opacity:0}}
+/* F activity chart */
+.cf-flow{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:4 30;animation:cfflow 1.6s linear infinite;pointer-events:none}
+@keyframes cfflow{to{stroke-dashoffset:-34}}
+.st-key-activity circle{transform-box:fill-box;transform-origin:center;transition:scale .2s}.st-key-activity circle:hover{scale:2;filter:drop-shadow(0 0 5px #2ee6f0)}
+.cf-laser::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:#8ff8ff;box-shadow:0 0 14px #2ee6f0;animation:cflaser 1.8s ease-in-out 2 both;opacity:0}
+@keyframes cflaser{10%,90%{opacity:.8}100%{top:100%;opacity:0}}
+/* G mission control HUD, I system circuits */
+.cf-hud{background:linear-gradient(90deg,#2ee6f0 18px,transparent 0) 0 0/60px 1px repeat-x,linear-gradient(90deg,#9d6bff 18px,transparent 0) 0 100%/60px 1px repeat-x,linear-gradient(#2ee6f0 18px,transparent 0) 0 0/1px 60px repeat-y,linear-gradient(#9d6bff 18px,transparent 0) 100% 0/1px 60px repeat-y;animation:cfhud 4s linear infinite;opacity:.7}
+@keyframes cfhud{to{background-position:60px 0,-60px 100%,0 -60px,100% 60px}}
+.cf-arc{border:1px solid transparent;border-image:linear-gradient(120deg,#2ee6f0,transparent 30% 70%,#a97bff) 1;animation:cfarc 5s steps(1) infinite}
+@keyframes cfarc{0%,100%{opacity:.35}46%{opacity:.9}48%{opacity:.2}50%{opacity:.8}}
+.cf-pulse{animation:cfpulse .9s ease-out}@keyframes cfpulse{30%{box-shadow:0 0 26px #2ee6f0}}
+/* H daily insight */
+.cf-insight::before{animation:cfsweep 9s ease-in-out infinite}
+.insight .tag i{display:inline-block;animation:cfblink 2.4s ease-in-out infinite}@keyframes cfblink{50%{scale:1.35;text-shadow:0 0 10px #ffe2a1}}
+@media(max-width:900px){#cf-bg,.cf-hero,.cf-trail{display:none}}
+@media(prefers-reduced-motion:reduce){#cf-bg,.cf,.cf-trail,.cf-mat{display:none!important}.cf-ring{--p:100%;animation:none}.cf-flow,.insight .tag i,[class*="st-key-"] *::after,[class*="st-key-risk"]::before{animation:none!important}}
+</style>"""
+
+FX_JS = """<script>
+(() => {
+  if (window.__cf) return;
+  window.__cf = true;
+  const el = (cls, html = "") => { const e = document.createElement("div"); e.className = cls; e.innerHTML = html; return e; };
+  const add = (sel, cls, html) => document.querySelectorAll(sel).forEach(h => {
+    const key = cls.split(" ").pop();
+    if (h.querySelector(":scope>." + key)) return;
+    h.classList.add("cf-host");
+    h.appendChild(el(cls, html));
+  });
+  const bg = el("", [12,38,64,88].map((y,n) => `<i style="--y:${y}%;--t:${11+n*3}s"></i>`).join("") + "<b></b>");
+  bg.id = "cf-bg";
+  document.body.appendChild(bg);
+  let tab = "", status = null;
+  setInterval(() => {
+    add(".banner", "cf cf-hero", [[190,"#2ee6f0",20],[240,"#a97bff",26],[300,"#ff4fd8",34]].map(([s,c,t]) => `<i style="--s:${s}px;--c:${c};--t:${t}s"></i>`).join(""));
+    add(".banner", "cf cf-scan");
+    add(".st-key-banner", "cf-trail");
+    add(".kpi:not(.spark)", "cf-ring");
+    add(".kpi,.panel,.sysbox,.insight,.st-key-activity,.st-key-recent", "cf cf-shim");
+    add(".panel", "cf cf-sweep");
+    add(".st-key-activity", "cf cf-laser");
+    add(".st-key-recent", "cf cf-hud");
+    add(".sysbox", "cf cf-arc");
+    add(".insight", "cf cf-insight");
+    document.querySelectorAll(".st-key-activity polyline:not(.cf-flow)").forEach(p => {
+      if (p.parentNode.querySelector(".cf-flow")) return;
+      const c = p.cloneNode();
+      ["stroke","stroke-width","stroke-dasharray","style"].forEach(a => c.removeAttribute(a));
+      c.setAttribute("class", "cf-flow");
+      p.after(c);
+    });
+    const now = document.querySelector('[role=tab][aria-selected="true"]')?.textContent || "";
+    if (tab && now !== tab) { const m = el("cf-mat"); document.body.appendChild(m); setTimeout(() => m.remove(), 1500); }
+    tab = now;
+    const box = document.querySelector(".sysbox"), text = box && box.textContent;
+    if (box && status && text !== status) { box.classList.remove("cf-pulse"); void box.offsetWidth; box.classList.add("cf-pulse"); }
+    if (text) status = text;
+  }, 600);
+})();
+</script>"""
+
+
+# Part 2: the other modules, completion burst, filter sweep and panel assembly.
+FX_CSS += """<style>
+/* Clause review: scanning beam, risk borders and pulse, progress flow */
+.stApp .doc{position:relative;overflow:hidden}
+.stApp .doc::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:#8ff8ff;box-shadow:0 0 12px #2ee6f0;opacity:.6;pointer-events:none;animation:cflaser 4s linear infinite}
+[class*="st-key-cl_"] [data-testid="stExpander"]{border-left:3px solid var(--r,#2ef2a0)!important}
+[class*="st-key-cl_High"]{--r:#ff4d6d}[class*="st-key-cl_Medium"]{--r:#ff8a1f}
+[class*="st-key-cl_High"] summary{animation:cfrisk 3s ease-in-out infinite}
+@keyframes cfrisk{50%{box-shadow:inset 0 0 18px #ff4d6d55}}
+.journey .bar i{background-image:linear-gradient(90deg,transparent,#fff9,transparent)!important;background-size:80px 100%!important;animation:cfdash 2s linear infinite}
+.cf-bit{position:fixed;width:6px;height:6px;border-radius:50%;pointer-events:none;z-index:999995;animation:cfbit 1.1s ease-out forwards}
+@keyframes cfbit{to{translate:var(--x) var(--y);scale:0;opacity:0}}
+/* connection line between system indicators */
+.cf-arc::after{content:"";position:absolute;left:6px;top:12%;bottom:12%;width:2px;background:linear-gradient(#2ee6f0,#a97bff,#2ee6f0) 0 0/2px 60px;animation:cfwire 3s linear infinite}
+@keyframes cfwire{to{background-position:0 60px}}
+@media(prefers-reduced-motion:reduce){.stApp .doc::after,.cf-bit{display:none}[class*="st-key-cl_"] summary,.journey .bar i,.cf-arc::after{animation:none!important}}
+</style>"""
+
+# Constellation, Money map, Performance and Hybrid RAG are drawn in iframes, so their styles go inside each one
+FRAME_CSS = """
+.p{animation:hud .6s ease-out both;transition:box-shadow .2s,translate .2s}
+.p:hover{translate:0 -3px;box-shadow:0 0 18px #2ee6f055}
+@keyframes hud{from{opacity:0;clip-path:inset(48% 0 48% 0)}to{opacity:1;clip-path:inset(-20px)}}
+.f,.edge:not(.topic){stroke-dasharray:10 8;animation:run 1.4s linear infinite}.f.spin{animation:run 3s linear infinite}
+@keyframes run{to{stroke-dashoffset:-36}}
+g.n:hover,.node:hover{filter:drop-shadow(0 0 10px #8ff8ff)}
+g.e:not(.dim):hover{filter:drop-shadow(0 0 6px #fff)}
+.kp .ic{position:relative}.kp .ic::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid transparent;border-top-color:#2ee6f0;border-bottom-color:#a97bff;animation:spin2 4s linear infinite}
+@keyframes spin2{to{rotate:360deg}}
+.col,.bar i{animation:grow 1s ease-out both}@keyframes grow{from{scale:1 0}}.bar i{animation-name:growx;transform-origin:left}@keyframes growx{from{scale:0 1}}
+svg polyline{stroke-dasharray:1600;animation:draw 1.8s ease-out both}@keyframes draw{from{stroke-dashoffset:1600}}
+svg circle:hover{filter:drop-shadow(0 0 8px #fff)}
+.hero{position:relative;overflow:hidden}
+.hero::after,body.sweep::after{content:"";position:absolute;top:0;bottom:0;left:-30%;width:22%;pointer-events:none;background:linear-gradient(100deg,transparent,#8ff8ff22,transparent);animation:sw 6s linear infinite}
+body.sweep::after{position:fixed;animation:sw .6s ease-out}@keyframes sw{to{left:120%}}
+.think{position:fixed;right:14px;top:10px;width:26px;height:26px;border-radius:50%;pointer-events:none;border:3px double #2ee6f0;border-bottom-color:#ff4fd8;animation:spin2 1.4s linear infinite}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.think{display:none}}
+"""
+
+FX_JS += """<script>
+(() => {
+  if (window.__cf2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  window.__cf2 = true;
+  const css = __CSS__;
+  const sweep = d => { d.body.classList.remove("sweep"); void d.body.offsetWidth; d.body.classList.add("sweep"); };
+  const burst = (x, y) => {
+    for (let i = 0, n = innerWidth < 900 ? 14 : 32; i < n; i++) {
+      const b = document.createElement("i"), a = 6.283 * i / n, r = 60 + Math.random() * 90;
+      b.className = "cf-bit";
+      b.style.cssText = `left:${x}px;top:${y}px;background:${["#2ee6f0","#a97bff","#ff4fd8","#ffd57a"][i % 4]};--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px`;
+      document.body.appendChild(b);
+      setTimeout(() => b.remove(), 1200);
+    }
+  };
+  let burstAt = 0, picks = null;
+  setInterval(() => {
+    document.querySelectorAll("iframe").forEach(f => {
+      try {
+        const d = f.contentDocument;
+        if (!d || !d.body || d.getElementById("cf2")) return;
+        const s = d.createElement("style");
+        s.id = "cf2"; s.textContent = css; d.head.appendChild(s);
+        d.addEventListener("click", e => { if (e.target.closest("[data-f],[data-v],[data-k]")) sweep(d); });
+        if (/retriev/i.test(d.body.textContent) && d.querySelector("animateMotion")) {
+          const t = d.createElement("div"); t.className = "think"; d.body.appendChild(t);
+        }
+      } catch (e) {}
+    });
+    const done = document.querySelector(".console.done") || [...document.querySelectorAll('[data-testid="stToast"]')].find(t => t.textContent.includes("Approved."));
+    if (done && Date.now() - burstAt > 60000) {
+      const r = done.getBoundingClientRect();
+      if (r.width) { burst(r.left + r.width / 2, r.top + Math.min(r.height / 2, 120)); burstAt = Date.now(); }
+    }
+    // filter change in the main page: one light sweep, not full screen
+    const now = [...document.querySelectorAll('[data-testid="stSelectbox"]')].map(s => s.textContent).join("|");
+    if (picks !== null && now !== picks && now.split("|").length === picks.split("|").length) {
+      const m = document.createElement("div"); m.className = "cf-mat"; document.body.appendChild(m); setTimeout(() => m.remove(), 700);
+    }
+    picks = now;
+  }, 700);
+})();
+</script>""".replace("__CSS__", repr(FRAME_CSS))
