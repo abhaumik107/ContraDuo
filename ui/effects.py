@@ -506,13 +506,13 @@ INTRO_JS = """<script>
       el.animate([{opacity: 0, translate: "0 24px"}, {opacity: 1, translate: "0 0"}], {duration: 220, delay: Math.min(i, 14) * 32, fill: "backwards"}));
   };
   c.onclick = end;
-  setTimeout(end, 6200);
+  setTimeout(end, 5400);
   const t0 = performance.now();
   const frame = now => {
     const t = (now - t0) / 1000;
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.fillStyle = "#02040d"; g.fillRect(0, 0, W, H);
     // the room opens out from the core, then the camera pushes in
-    const zoom = 1.06 + .5 * Math.pow(1 - clamp((t - 1.3) / 1.4), 3) + .12 * clamp((t - 2.4) / 3.6) + .5 * Math.pow(clamp((t - 5.6) / .9), 3), scale = (art.width ? Math.max(W / art.width, H / art.height) : 1) * zoom;
+    const zoom = 1.06 + .5 * Math.pow(1 - clamp((t - 1.3) / 1.4), 3) + .12 * clamp((t - 2.4) / 3.6) + .5 * Math.pow(clamp((t - 4.8) / .9), 3), scale = (art.width ? Math.max(W / art.width, H / art.height) : 1) * zoom;
     const shake = 16 * Math.max(0, 1 - Math.abs(t - 1.55) / .3);
     const w = art.width * scale, h = art.height * scale;
     const left = (W - w) / 2 + Math.sin(t * 1.1) * W * .012 + Math.sin(t * 70) * shake, top = (H - h) / 2 + Math.cos(t * .9) * H * .008 + Math.cos(t * 90) * shake;
@@ -537,9 +537,9 @@ INTRO_JS = """<script>
         g.restore();
       });
       // lightning jumping from the orb
-      if (t > 2.2) for (let i = 0; i < 5; i++) {
-        const a = i * 1.26 + Math.floor(t * 9) * 2.4;
-        g.globalAlpha = .55; g.strokeStyle = "#d9ccff"; g.lineWidth = 1.5; g.shadowColor = "#a97bff"; g.shadowBlur = 12;
+      if (t > 2.2) for (let i = 0; i < 2; i++) {
+        const a = i * 3.3 + Math.floor(t * 4) * 2.4;
+        g.globalAlpha = .28; g.strokeStyle = "#d9ccff"; g.lineWidth = 1; g.shadowColor = "#a97bff"; g.shadowBlur = 12;
         g.beginPath(); g.moveTo(cx + Math.cos(a) * w * .095, cy + Math.sin(a) * w * .095);
         for (let j = 1; j <= 5; j++) {
           const r = w * (.095 + j * .022), b = a + (Math.random() - .5) * .35;
@@ -575,7 +575,7 @@ INTRO_JS = """<script>
       g.globalCompositeOperation = "source-over";
     }
     // hyperspace streaks while the room opens and again on the way out
-    const warp = Math.max(1 - Math.abs(t - 1.65) / .65, clamp((t - 5.5) / .7));
+    const warp = Math.max(1 - Math.abs(t - 1.65) / .65, clamp((t - 4.7) / .7));
     g.globalCompositeOperation = "lighter";
     if (warp > 0) motes.concat(motes).forEach(([mx, my, v], i) => {
       const a = mx * 6.283 + i, r = ((my + t * v * 1.6) % 1) * Math.hypot(W, H) * .6, len = 40 + r * .35;
