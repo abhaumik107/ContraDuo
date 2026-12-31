@@ -161,49 +161,6 @@ def liquid_chrome():
     )
 
 
-def dissolve(turn):
-    """Effect 3 (Alternating Glass Shatter / Hyperdrive Warp Jump):
-    Even turns shatter into shards; odd turns fire radial warp streaks from the center."""
-    rnd = Random(turn)
-    if turn % 2 == 1:
-        # Hyperdrive warp streaks bursting from center
-        streaks = "".join(
-            f'<i class="ws" style="--ang:{rnd.uniform(0, 360):.1f}deg;'
-            f'--len:{rnd.randint(90, 240)}px;--wd:{rnd.uniform(0, 0.14):.2f}s;'
-            f'--wc:{("#2ee6f0", "#ff4fd8", "#a97bff", "#ffc83d")[n % 4]}"></i>'
-            for n in range(44)
-        )
-        warp_css = (
-            "<style>"
-            ".warp{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}"
-            ".warp .ws{position:absolute;left:50%;top:50%;width:var(--len);height:2.5px;"
-            "background:linear-gradient(90deg,transparent,var(--wc),#fff);"
-            "transform-origin:0 50%;opacity:0;border-radius:99px;"
-            "animation:fxWarp .65s cubic-bezier(.16,1,.3,1) var(--wd) forwards}"
-            "@keyframes fxWarp{"
-            "0%{transform:rotate(var(--ang)) translateX(20px) scaleX(.2);opacity:0}"
-            "25%{opacity:1}"
-            "100%{transform:rotate(var(--ang)) translateX(55vw) scaleX(1.8);opacity:0}}"
-            "@media(prefers-reduced-motion:reduce){.warp{display:none}}"
-            "</style>"
-        )
-        return f'{warp_css}<div class="warp" aria-hidden="true">{streaks}</div>'
-
-    # Classic glass-pane shatter
-    bits = ""
-    for n in range(90):
-        x, y = rnd.uniform(5, 95), rnd.uniform(5, 95)
-        shape = "polygon(" + ",".join(f"{rnd.randint(0, 100)}% {rnd.randint(0, 100)}%" for _ in range(3)) + ")"
-        bits += (
-            f'<s class="{"" if n < 45 else "dot"}" style="--x:{x:.0f}%;--y:{y:.0f}%;'
-            f'--w:{rnd.randint(30, 110)}px;--shape:{shape};'
-            f'--dx:{(x - 50) * rnd.uniform(2, 6):.0f}px;--dy:{(y - 50) * rnd.uniform(2, 6) + 60:.0f}px;'
-            f'--r:{rnd.randint(-260, 260)}deg;--d:{rnd.random() * 0.15:.2f}s"></s>'
-        )
-    tag = "div" if (turn // 2) % 2 else "section"
-    return f'<{tag} class="shatter" aria-hidden="true">{bits}</{tag}>'
-
-
 def portal():
     """Effect 4 (Quantum Gyroscope Portal): 3D tilted orbital rings, pulsing sonar ring,
     and inward bioluminescent vortex particles above the upload box."""
@@ -514,18 +471,12 @@ INTRO_JS = """<script>
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.fillStyle = "#02040d"; g.fillRect(0, 0, W, H);
     // the room opens out from the core, then the camera pushes in
     const zoom = 1.06 + .5 * Math.pow(1 - clamp((t - 1.3) / 1.4), 3) + .12 * clamp((t - 2.4) / 3.6) + .5 * Math.pow(clamp((t - 4.8) / .9), 3), scale = (art.width ? Math.max(W / art.width, H / art.height) : 1) * zoom;
-    const shake = 16 * Math.max(0, 1 - Math.abs(t - 1.55) / .3);
     const w = art.width * scale, h = art.height * scale;
-    const left = (W - w) / 2 + Math.sin(t * 1.1) * W * .012 + Math.sin(t * 70) * shake, top = (H - h) / 2 + Math.cos(t * .9) * H * .008 + Math.cos(t * 90) * shake;
+    const left = (W - w) / 2 + Math.sin(t * 1.1) * W * .012, top = (H - h) / 2 + Math.cos(t * .9) * H * .008;
     const cx = left + w / 2, cy = top + h * .383, open = clamp((t - 1.3) / 1.1);
     if (open && art.width) {
       g.save(); g.beginPath(); g.arc(cx, cy, open * open * Math.hypot(W, H), 0, 7); g.clip();
       g.drawImage(art, left, top, w, h);
-      // one short glitch: slices jump sideways
-      if (t > 3.9 && t < 4.15) for (let i = 0; i < 7; i++) {
-        const sy = Math.random() * .92;
-        g.drawImage(art, 0, sy * art.height, art.width, art.height * .04, left + (Math.random() - .5) * 70, top + sy * h, w, h * .04);
-      }
       g.restore();
       g.globalCompositeOperation = "lighter";
       // orbit rings with a travelling spark
@@ -537,17 +488,6 @@ INTRO_JS = """<script>
         g.beginPath(); g.arc(Math.cos(a + 2.4) * w * rx, Math.sin(a + 2.4) * w * ry, 4, 0, 7); g.fill();
         g.restore();
       });
-      // lightning jumping from the orb
-      if (t > 2.2) for (let i = 0; i < 2; i++) {
-        const a = i * 3.3 + Math.floor(t * 4) * 2.4;
-        g.globalAlpha = .28; g.strokeStyle = "#d9ccff"; g.lineWidth = 1; g.shadowColor = "#a97bff"; g.shadowBlur = 12;
-        g.beginPath(); g.moveTo(cx + Math.cos(a) * w * .095, cy + Math.sin(a) * w * .095);
-        for (let j = 1; j <= 5; j++) {
-          const r = w * (.095 + j * .022), b = a + (Math.random() - .5) * .35;
-          g.lineTo(cx + Math.cos(b) * r, cy + Math.sin(b) * r);
-        }
-        g.stroke(); g.shadowBlur = 0;
-      }
       // scan beam sweeping the room
       const beam = (t * .55) % 1;
       g.globalAlpha = .5; g.fillStyle = "#2ee6f0"; g.fillRect(0, beam * H, W, 2);
@@ -587,8 +527,6 @@ INTRO_JS = """<script>
       const k = (t - at) / .8;
       if (k > 0 && k < 1) { g.globalAlpha = 1 - k; g.strokeStyle = "#e3d4ff"; g.lineWidth = 14 * (1 - k); g.beginPath(); g.arc(W / 2, H * .4, k * Math.max(W, H), 0, 7); g.stroke(); }
     });
-    const flash = 1 - Math.abs(t - 1.5) / .25;
-    if (flash > 0) { g.globalAlpha = flash * .45; g.fillStyle = "#b9a0ff"; g.fillRect(0, 0, W, H); }
     g.globalCompositeOperation = "source-over";
     // golden particles form the logo, then burst into the room
     const gather = 1 - Math.pow(1 - clamp(t / 1.1), 3), burst = clamp((t - 1.35) / .6);
@@ -609,170 +547,3 @@ INTRO_JS = """<script>
 def intro():
     """Sent once, right after a sign-in."""
     return INTRO_JS.replace("__IMG__", INTRO_IMAGE)
-
-
-# Coming back to Overview: a full-screen dimensional portal (dark metal ring, purple plasma)
-# that opens onto the dashboard. The dark cover is plain HTML, so it is up before anything else;
-# the portal itself is drawn live on the graphics card, so it fills any screen shape.
-PORTAL_SECONDS = 1.9
-
-# the parts of the dashboard that emerge from the portal
-PORTAL_ARRIVES = (".mcrumb", ".st-key-banner", ".section", '[class*="st-key-agent"]', ".risklabel",
-                  '[class*="st-key-risk"]', ".kpi", ".panel", ".st-key-activity", ".insight", ".st-key-recent", ".sysbox")
-
-PORTAL_CSS = """<style>
-.st-key-fxportal{position:absolute!important;height:0!important}
-.cfp{display:none!important}
-.cfq{position:fixed;inset:0;z-index:1000000;overflow:hidden;cursor:pointer;background:radial-gradient(ellipse at 50% 50%,#1c0b38,#05030d 62%)}
-.cfq.live{background:none}
-.cfq canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.cfq b{position:absolute;left:0;right:0;top:50%;translate:0 -50%;text-align:center;text-indent:.55em;letter-spacing:.55em;text-transform:uppercase;
-font:300 clamp(20px,3.2vw,40px)/1 system-ui,sans-serif;color:#f6f2ff;text-shadow:0 0 24px #9b5cff;pointer-events:none;opacity:0}
-.cfq b::after{content:"";display:block;width:64px;height:1px;margin:.7em auto 0;background:linear-gradient(90deg,transparent,#c9a6ff,transparent)}
-</style>"""
-
-
-def overview_portal(turn):
-    """A new turn number renames the animations, so they replay on every visit."""
-    t, n = PORTAL_SECONDS, turn
-    arrive = ",".join(f".stApp .stMain {x}" for x in PORTAL_ARRIVES)
-    skipped = ",".join(f'.stApp:has(.cfq[style*="none"]) .stMain {x}' for x in PORTAL_ARRIVES)
-    timing = (
-        f"<style>.cfq{{animation:cfpend{n} {t}s linear forwards}}"
-        f"@keyframes cfpend{n}{{0%,82%{{opacity:1}}100%{{opacity:0;visibility:hidden}}}}"
-        f"{arrive}{{animation:cfparrive{n} .8s cubic-bezier(.2,.8,.2,1) {t * .55:.2f}s backwards}}"
-        f"@keyframes cfparrive{n}{{from{{opacity:0;scale:.94;filter:blur(8px) brightness(1.4)}}to{{opacity:1;scale:1;filter:none}}}}"
-        f"{skipped}{{animation:none}}"
-        # the sidebar sits above the page, so it steps aside until the portal has opened
-        f'.stApp [data-testid="stSidebar"]{{animation:cfpside{n} {t}s ease}}'
-        f"@keyframes cfpside{n}{{0%,75%{{opacity:0}}100%{{opacity:1}}}}"
-        f'.stApp:has(.cfq[style*="none"]) [data-testid="stSidebar"]{{animation:none}}'
-        f"@media(prefers-reduced-motion:reduce) and (pointer:fine){{.cfq{{display:none}}{arrive},.stApp [data-testid=\"stSidebar\"]{{animation:none}}}}</style>"
-    )
-    return (PORTAL_CSS + timing).replace("</style><style>", "\n") + '<div class="cfq" aria-hidden="true"><b>Overview</b></div>'
-
-
-# draws the portal inside the cover; tap or click skips it
-PORTAL_SKIP_JS = """<script>
-(() => {
-  if (window.__cfq) return;
-  window.__cfq = true;
-  const shader = `
-precision highp float;
-uniform vec2 res; uniform float t;
-float hash(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
-float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= .5; } return v; }
-mat2 rot(float a){ return mat2(cos(a), -sin(a), sin(a), cos(a)); }
-void main(){
-  float open = smoothstep(.85, 1.6, t);
-  float R = min(res.y * .34, res.x * .38) * (.93 + .07 * smoothstep(0., .9, t)) * (1. + 4. * open * open * open);
-  vec2 p = (gl_FragCoord.xy - res * .5) / R;
-  // wide screens get a wide portal
-  p.x /= clamp(res.x / res.y * .82, 1., 1.45);
-  float r = length(p), a = atan(p.y, p.x);
-  vec3 violet = vec3(.50, .18, 1.), lilac = vec3(.84, .66, 1.);
-
-  // deep space, with soft plasma drifting out to both sides
-  vec3 col = vec3(.014, .008, .032) + violet * .10 * exp(-r * .9);
-  float side = fbm(vec2(p.x * .8 - sign(p.x) * t * .5, p.y * 3.2) + fbm(p * 1.4));
-  col += violet * pow(side, 3.) * 2.1 * exp(-p.y * p.y * 1.5) * smoothstep(1.1, 2.2, abs(p.x));
-
-  // polished floor
-  float floorY = smoothstep(-1.2, -1.45, p.y);
-  float streak = exp(-abs(p.x) * 1.7) * (.55 + .45 * noise(vec2(p.x * 9., p.y * 1.5)));
-  col += floorY * violet * streak * exp((p.y + 1.25) * 1.1) * .6;
-  col += violet * exp(-abs(p.y + 1.3) * 28.) * exp(-p.x * p.x * .7) * .35;
-
-  // light spilling round the ring
-  col += violet * exp(-max(r - 1.2, 0.) * 4.5) * .42 * step(1.2, r);
-
-  // plasma inside the ring, calm and dark in the middle
-  if (r < 1.02) {
-    vec2 q = rot(t * .9 + (1. - r) * 2.6) * p;
-    vec2 w = vec2(fbm(q * 2.2 + t * .35), fbm(q * 2.2 - t * .3 + 5.));
-    float n = fbm(q * 2.6 + w * 2.4);
-    float fil = pow(max(0., 1. - abs(n - .5) * 4.), 4.);
-    float edge = smoothstep(.22, 1., r);
-    vec3 pl = vec3(.025, .006, .07) + violet * pow(n, 2.) * 1.5 * edge + lilac * fil * edge * edge * .85;
-    pl += lilac * pow(smoothstep(.78, 1., r), 3.) * .8;
-    col = mix(col, pl, smoothstep(1.02, .99, r));
-  }
-
-  // dark brushed-metal ring with bevels, segments and one thin light channel
-  float ring = smoothstep(.992, 1.004, r) * smoothstep(1.235, 1.223, r);
-  if (ring > 0.) {
-    float x = (r - .998) / .231;
-    float bevel = smoothstep(.0, .16, x) - smoothstep(.84, 1., x);
-    float slope = (1. - smoothstep(0., .16, x)) - smoothstep(.84, 1., x);
-    float brushed = noise(vec2(r * 240., a * 5.)) * .6 + noise(vec2(r * 70., a * 22.)) * .4;
-    float key = pow(max(0., cos(a - 2.1)), 6.) + .6 * pow(max(0., cos(a + .75)), 9.);
-    vec3 m = vec3(.070, .063, .100) * (.55 + .9 * brushed) + vec3(.022) * bevel;
-    m += vec3(.55, .50, .70) * key * (.16 + .28 * brushed + .55 * abs(slope));
-    m += lilac * pow(max(0., 1. - x * 3.2), 2.) * .85;
-    m += violet * pow(x, 6.) * .3;
-    float seg = abs(fract(a / 6.28318 * 12.) - .5);
-    m *= 1. - .8 * smoothstep(.488, .497, seg);
-    m *= 1. - .6 * smoothstep(.022, .008, abs(x - .72));
-    float channel = smoothstep(.030, .010, abs(x - .46)) * smoothstep(.36, .30, abs(fract(a / 6.28318 * 4. - t * .12) - .5));
-    m += lilac * channel * .9;
-    col = mix(col, m, ring);
-  }
-
-  col = col / (1. + col * .28);
-  col *= 1. - .28 * smoothstep(.6, 1.5, length((gl_FragCoord.xy - res * .5) / res));
-  col += (hash(gl_FragCoord.xy + t) - .5) / 128.;
-
-  // the middle opens and the dashboard shows through
-  float hole = smoothstep(.95, 1.7, t) * 1.04;
-  float alpha = max(smoothstep(hole - .16, hole + .02, r), step(hole, .001));
-  col += lilac * exp(-abs(r - hole) * 16.) * step(.001, hole) * (1. - smoothstep(.85, 1., hole));
-  alpha = max(alpha, exp(-abs(r - hole) * 16.) * step(.001, hole) * (1. - smoothstep(.85, 1., hole)));
-  gl_FragColor = vec4(min(col, 1.) * alpha, alpha);
-}`;
-  const start = cover => {
-    if (cover.dataset.on) return;
-    cover.dataset.on = 1;
-    const c = document.createElement("canvas"), gl = c.getContext("webgl");
-    const title = cover.querySelector("b");
-    if (!gl) { title.style.opacity = 1; return; }  // no portal: the cover and title still fade out
-    const k = Math.min(1, Math.sqrt(1100000 / (innerWidth * innerHeight)));  // keeps big screens smooth
-    c.width = innerWidth * k; c.height = innerHeight * k;
-    const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-    const prog = gl.createProgram();
-    gl.attachShader(prog, make(gl.VERTEX_SHADER, "attribute vec2 v; void main(){ gl_Position = vec4(v, 0., 1.); }"));
-    gl.attachShader(prog, make(gl.FRAGMENT_SHADER, shader));
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { title.style.opacity = 1; return; }
-    gl.useProgram(prog);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.viewport(0, 0, c.width, c.height);
-    const res = gl.getUniformLocation(prog, "res"), time = gl.getUniformLocation(prog, "t");
-    gl.uniform2f(res, c.width, c.height);
-    cover.prepend(c);
-    let t0;
-    const frame = now => {
-      if (t0 === undefined) t0 = now;
-      const t = (now - t0) / 1000;
-      gl.uniform1f(time, t);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      cover.classList.add("live");
-      // the word shares the portal's clock: there from the first frame, gone as it opens
-      const open = Math.min(1, Math.max(0, (t - .85) / .75)), gone = open * open * (3 - 2 * open);
-      title.style.opacity = 1 - gone;
-      title.style.scale = 1 + .6 * gone;
-      if (t < 2 && c.isConnected) requestAnimationFrame(frame);
-      else gl.getExtension("WEBGL_lose_context")?.loseContext();
-    };
-    requestAnimationFrame(frame);
-  };
-  const look = () => document.querySelectorAll(".cfq").forEach(start);
-  new MutationObserver(look).observe(document.body, {childList: true, subtree: true});
-  look();
-  document.addEventListener("click", e => { const p = e.target.closest(".cfq"); if (p) p.style.display = "none"; }, true);
-})();
-</script>"""
