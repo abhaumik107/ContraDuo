@@ -799,7 +799,7 @@ WOW_JS += """<script>
     setTimeout(() => box.remove(), 2000);
   }, {passive: true});
   // 3D tilt on cards
-  const cards = ".kpi,.panel,.sysbox,.insight";
+  const cards = '.kpi,.panel,.sysbox,.insight,[class*="st-key-agent"] button,[class*="st-key-risk"],.st-key-recent';
   let tilted = null;
   const flat = () => { if (tilted) tilted.style.removeProperty("transform"); tilted = null; };
   addEventListener("pointermove", e => {
