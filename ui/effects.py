@@ -611,160 +611,128 @@ def intro():
     return INTRO_JS.replace("__IMG__", INTRO_IMAGE)
 
 
-# Coming back to Overview: a full-screen dimensional portal (dark metal ring, purple plasma)
-# that opens onto the dashboard. The dark cover is plain HTML, so it is up before anything else;
-# the portal itself is drawn live on the graphics card, so it fills any screen shape.
-PORTAL_SECONDS = 1.9
-
-# the parts of the dashboard that emerge from the portal
-PORTAL_ARRIVES = (".mcrumb", ".st-key-banner", ".section", '[class*="st-key-agent"]', ".risklabel",
-                  '[class*="st-key-risk"]', ".kpi", ".panel", ".st-key-activity", ".insight", ".st-key-recent", ".sysbox")
-
-PORTAL_CSS = """<style>
-.st-key-fxportal{position:absolute!important;height:0!important}
-.cfp{position:fixed;inset:0;z-index:1000000;overflow:hidden;cursor:pointer;background:radial-gradient(ellipse at 50% 50%,#1c0b38,#05030d 62%)}
-.cfp.live{background:none}
-.cfp canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.cfp b{position:absolute;left:0;right:0;top:50%;translate:0 -50%;text-align:center;text-indent:.55em;letter-spacing:.55em;text-transform:uppercase;
-font:300 clamp(20px,3.2vw,40px)/1 system-ui,sans-serif;color:#f6f2ff;text-shadow:0 0 24px #9b5cff;pointer-events:none}
-.cfp b::after{content:"";display:block;width:64px;height:1px;margin:.7em auto 0;background:linear-gradient(90deg,transparent,#c9a6ff,transparent)}
-</style>"""
-
-
-def overview_portal(turn):
-    """A new turn number renames the animations, so they replay on every visit."""
-    t, n = PORTAL_SECONDS, turn
-    arrive = ",".join(f".stApp .stMain {x}" for x in PORTAL_ARRIVES)
-    skipped = ",".join(f'.stApp:has(.cfp[style*="none"]) .stMain {x}' for x in PORTAL_ARRIVES)
-    timing = (
-        f"<style>.cfp{{animation:cfpend{n} {t}s linear forwards}}"
-        f".cfp b{{animation:cfptitle{n} {t}s ease both}}"
-        f"@keyframes cfpend{n}{{0%,82%{{opacity:1}}100%{{opacity:0;visibility:hidden}}}}"
-        f"@keyframes cfptitle{n}{{0%{{opacity:0;scale:.96}}14%,46%{{opacity:1;scale:1}}64%,100%{{opacity:0;scale:1.12}}}}"
-        f"{arrive}{{animation:cfparrive{n} .8s cubic-bezier(.2,.8,.2,1) {t * .55:.2f}s backwards}}"
-        f"@keyframes cfparrive{n}{{from{{opacity:0;scale:.94;filter:blur(8px) brightness(1.4)}}to{{opacity:1;scale:1;filter:none}}}}"
-        f"{skipped}{{animation:none}}"
-        f"@media(prefers-reduced-motion:reduce) and (pointer:fine){{.cfp{{display:none}}{arrive}{{animation:none}}}}</style>"
-    )
-    return (PORTAL_CSS + timing).replace("</style><style>", "\n") + '<div class="cfp" aria-hidden="true"><b>Overview</b></div>'
-
-
-# draws the portal inside the cover; tap or click skips it
-PORTAL_SKIP_JS = """<script>
+# Going to Overview: a full-screen metal and plasma portal, 1.5 seconds, starting on the click itself
+PORTAL_JS = r"""<script>
 (() => {
-  if (window.__cfp) return;
-  window.__cfp = true;
-  const shader = `
-precision highp float;
-uniform vec2 res; uniform float t;
-float hash(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
-float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= .5; } return v; }
-mat2 rot(float a){ return mat2(cos(a), -sin(a), sin(a), cos(a)); }
-void main(){
-  float open = smoothstep(.85, 1.6, t);
-  float R = min(res.y * .34, res.x * .38) * (.93 + .07 * smoothstep(0., .9, t)) * (1. + 4. * open * open * open);
-  vec2 p = (gl_FragCoord.xy - res * .5) / R;
-  // wide screens get a wide portal
-  p.x /= clamp(res.x / res.y * .82, 1., 1.45);
-  float r = length(p), a = atan(p.y, p.x);
-  vec3 violet = vec3(.50, .18, 1.), lilac = vec3(.84, .66, 1.);
-
-  // deep space, with soft plasma drifting out to both sides
-  vec3 col = vec3(.014, .008, .032) + violet * .10 * exp(-r * .9);
-  float side = fbm(vec2(p.x * .8 - sign(p.x) * t * .5, p.y * 3.2) + fbm(p * 1.4));
-  col += violet * pow(side, 3.) * 2.1 * exp(-p.y * p.y * 1.5) * smoothstep(1.1, 2.2, abs(p.x));
-
-  // polished floor
-  float floorY = smoothstep(-1.2, -1.45, p.y);
-  float streak = exp(-abs(p.x) * 1.7) * (.55 + .45 * noise(vec2(p.x * 9., p.y * 1.5)));
-  col += floorY * violet * streak * exp((p.y + 1.25) * 1.1) * .6;
-  col += violet * exp(-abs(p.y + 1.3) * 28.) * exp(-p.x * p.x * .7) * .35;
-
-  // light spilling round the ring
-  col += violet * exp(-max(r - 1.2, 0.) * 4.5) * .42 * step(1.2, r);
-
-  // plasma inside the ring, calm and dark in the middle
-  if (r < 1.02) {
-    vec2 q = rot(t * .9 + (1. - r) * 2.6) * p;
-    vec2 w = vec2(fbm(q * 2.2 + t * .35), fbm(q * 2.2 - t * .3 + 5.));
-    float n = fbm(q * 2.6 + w * 2.4);
-    float fil = pow(max(0., 1. - abs(n - .5) * 4.), 4.);
-    float edge = smoothstep(.22, 1., r);
-    vec3 pl = vec3(.025, .006, .07) + violet * pow(n, 2.) * 1.5 * edge + lilac * fil * edge * edge * .85;
-    pl += lilac * pow(smoothstep(.78, 1., r), 3.) * .8;
-    col = mix(col, pl, smoothstep(1.02, .99, r));
-  }
-
-  // dark brushed-metal ring with bevels, segments and one thin light channel
-  float ring = smoothstep(.992, 1.004, r) * smoothstep(1.235, 1.223, r);
-  if (ring > 0.) {
-    float x = (r - .998) / .231;
-    float bevel = smoothstep(.0, .16, x) - smoothstep(.84, 1., x);
-    float slope = (1. - smoothstep(0., .16, x)) - smoothstep(.84, 1., x);
-    float brushed = noise(vec2(r * 240., a * 5.)) * .6 + noise(vec2(r * 70., a * 22.)) * .4;
-    float key = pow(max(0., cos(a - 2.1)), 6.) + .6 * pow(max(0., cos(a + .75)), 9.);
-    vec3 m = vec3(.070, .063, .100) * (.55 + .9 * brushed) + vec3(.022) * bevel;
-    m += vec3(.55, .50, .70) * key * (.16 + .28 * brushed + .55 * abs(slope));
-    m += lilac * pow(max(0., 1. - x * 3.2), 2.) * .85;
-    m += violet * pow(x, 6.) * .3;
-    float seg = abs(fract(a / 6.28318 * 12.) - .5);
-    m *= 1. - .8 * smoothstep(.488, .497, seg);
-    m *= 1. - .6 * smoothstep(.022, .008, abs(x - .72));
-    float channel = smoothstep(.030, .010, abs(x - .46)) * smoothstep(.36, .30, abs(fract(a / 6.28318 * 4. - t * .12) - .5));
-    m += lilac * channel * .9;
-    col = mix(col, m, ring);
-  }
-
-  col = col / (1. + col * .28);
-  col *= 1. - .28 * smoothstep(.6, 1.5, length((gl_FragCoord.xy - res * .5) / res));
-  col += (hash(gl_FragCoord.xy + t) - .5) / 128.;
-
-  // the middle opens and the dashboard shows through
-  float hole = smoothstep(.95, 1.7, t) * 1.04;
-  float alpha = max(smoothstep(hole - .16, hole + .02, r), step(hole, .001));
-  col += lilac * exp(-abs(r - hole) * 16.) * step(.001, hole) * (1. - smoothstep(.85, 1., hole));
-  alpha = max(alpha, exp(-abs(r - hole) * 16.) * step(.001, hole) * (1. - smoothstep(.85, 1., hole)));
-  gl_FragColor = vec4(min(col, 1.) * alpha, alpha);
-}`;
-  const start = cover => {
-    if (cover.dataset.on) return;
-    cover.dataset.on = 1;
-    const c = document.createElement("canvas"), gl = c.getContext("webgl");
-    if (!gl) return;  // the cover still shows the title and fades out
-    const k = Math.min(1, Math.sqrt(1100000 / (innerWidth * innerHeight)));  // keeps big screens smooth
-    c.width = innerWidth * k; c.height = innerHeight * k;
-    const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-    const prog = gl.createProgram();
-    gl.attachShader(prog, make(gl.VERTEX_SHADER, "attribute vec2 v; void main(){ gl_Position = vec4(v, 0., 1.); }"));
-    gl.attachShader(prog, make(gl.FRAGMENT_SHADER, shader));
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
-    gl.useProgram(prog);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.viewport(0, 0, c.width, c.height);
-    const res = gl.getUniformLocation(prog, "res"), time = gl.getUniformLocation(prog, "t");
-    gl.uniform2f(res, c.width, c.height);
-    cover.prepend(c);
-    let t0;
+  if (window.__cfPortal) return;
+  window.__cfPortal = true;
+  const TAU = Math.PI * 2, clamp = v => Math.max(0, Math.min(1, v)), ease = v => v * v * (3 - 2 * v);
+  const canvas = (w, h) => { const o = document.createElement("canvas"); o.width = w; o.height = h; return o; };
+  let plasma, metal;
+  // swirling plasma, computed once from layered noise
+  const makePlasma = () => {
+    const N = 360, o = canvas(N, N), x = o.getContext("2d"), img = x.createImageData(N, N);
+    const hash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const noise = (u, v) => { const i = Math.floor(u), j = Math.floor(v), a = ease(u - i), b = ease(v - j);
+      return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b; };
+    const fbm = (u, v) => noise(u, v) * .5 + noise(u * 2.1, v * 2.1) * .25 + noise(u * 4.3, v * 4.3) * .15 + noise(u * 8.7, v * 8.7) * .1;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const u = i / N * 2 - 1, v = j / N * 2 - 1, r = Math.hypot(u, v);
+      if (r >= 1) continue;
+      const a = Math.atan2(v, u) + r * 2.6, p = Math.cos(a) * r * 3.2, q = Math.sin(a) * r * 3.2;
+      const n = fbm(p + 2 * fbm(p + 5, q), q + 2 * fbm(p, q + 9));
+      const vein = Math.pow(1 - Math.abs(2 * n - 1), 7), body = clamp((r - .28) / .62) * clamp((1 - r) / .06);
+      const e = clamp((vein * 1.1 + n * n * .55) * body), k = (j * N + i) * 4;
+      img.data[k] = 90 + 165 * e; img.data[k + 1] = 20 + 215 * e * e * e; img.data[k + 2] = 255; img.data[k + 3] = 255 * clamp(e * 1.25);
+    }
+    x.putImageData(img, 0, 0);
+    return o;
+  };
+  // the dark metal ring: brushed gradient, bevels, panel seams and a few small lights
+  const makeMetal = () => {
+    const S = 1200, o = canvas(S, S), g = o.getContext("2d"), c = S / 2, outer = 590, inner = 470;
+    const band = (r0, r1, fill) => { g.beginPath(); g.arc(c, c, r1, 0, TAU); g.arc(c, c, r0, 0, TAU, true); g.fillStyle = fill; g.fill(); };
+    const brushed = turn => { const f = g.createConicGradient(turn, c, c);
+      ["#0d0c15", "#55526c", "#17151f", "#2b2839", "#0b0a11", "#6a6485", "#191724", "#0d0c15"].forEach((col, i) => f.addColorStop(i / 7, col)); return f; };
+    band(inner, outer, brushed(-2.2)); band(inner + 34, outer - 30, brushed(.9)); band(inner, inner + 16, brushed(.2));
+    const shade = g.createRadialGradient(c, c, inner, c, c, outer);
+    shade.addColorStop(0, "#000a"); shade.addColorStop(.3, "#0000"); shade.addColorStop(.75, "#0000"); shade.addColorStop(1, "#000c");
+    band(inner, outer, shade);
+    [[outer - 2, "#8d88ab66", 2], [outer - 30, "#000", 5], [outer - 34, "#9a93c055", 1.5], [inner + 34, "#000", 5], [inner + 38, "#9a93c055", 1.5], [inner + 3, "#d9b8ff", 4]]
+      .forEach(([r, col, w]) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(c, c, r, 0, TAU); g.stroke(); });
+    for (let i = 0; i < 12; i++) {
+      const a = i * TAU / 12 + .13;
+      g.strokeStyle = "#000c"; g.lineWidth = 5; g.beginPath(); g.moveTo(c + Math.cos(a) * (inner + 38), c + Math.sin(a) * (inner + 38));
+      g.lineTo(c + Math.cos(a) * (outer - 34), c + Math.sin(a) * (outer - 34)); g.stroke();
+      if (i % 2) continue;
+      g.strokeStyle = g.shadowColor = "#a866ff"; g.shadowBlur = 22; g.lineWidth = 7; g.lineCap = "round";
+      g.beginPath(); g.arc(c, c, (inner + outer) / 2 + 2, a + .18, a + .34); g.stroke(); g.shadowBlur = 0;
+    }
+    return o;
+  };
+  const prepare = () => { plasma = plasma || makePlasma(); metal = metal || makeMetal(); };
+  setTimeout(prepare, 1500);
+  const play = () => {
+    // phones often report reduced motion (battery or animation settings), so only desktop skips; tap closes it
+    if (matchMedia("(prefers-reduced-motion: reduce) and (pointer: fine)").matches || document.getElementById("cf-portal")) return;
+    prepare();
+    const c = canvas(1, 1), W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 2), g = c.getContext("2d");
+    c.width = W * d; c.height = H * d; c.id = "cf-portal";
+    c.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;z-index:999999;cursor:pointer";
+    document.body.appendChild(c);
+    c.onclick = () => c.remove();
+    g.scale(d, d);
+    const cx = W / 2, cy = H * .47, R = Math.min(W * .44, H * .41), far = Math.hypot(W, H) / 2 + Math.abs(cy - H / 2);
+    const glow = (x, y, rx, ry, colour, alpha) => {
+      g.save(); g.translate(x, y); g.scale(rx, ry);
+      const f = g.createRadialGradient(0, 0, 0, 0, 0, 1); f.addColorStop(0, colour); f.addColorStop(1, "#0000");
+      g.globalAlpha = alpha; g.fillStyle = f; g.fillRect(-1, -1, 2, 2); g.restore();
+    };
+    let t0, openAt;
     const frame = now => {
+      if (!c.isConnected) return;
       if (t0 === undefined) t0 = now;
       const t = (now - t0) / 1000;
-      gl.uniform1f(time, t);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      cover.classList.add("live");
-      if (t < 2 && c.isConnected) requestAnimationFrame(frame);
-      else gl.getExtension("WEBGL_lose_context")?.loseContext();
+      // opens at 0.75 s once Overview is drawn underneath (3 s at the most); 1.5 s in all
+      if (openAt === undefined && ((t >= .75 && document.querySelector(".st-key-banner")) || t > 3)) openAt = t;
+      const k = openAt === undefined ? 0 : clamp((t - openAt) / .75);
+      if (k >= 1) return c.remove();
+      const zoom = (.95 + .05 * ease(clamp(t / .5))) * (1 + Math.pow(k, 3) * (far / (R * .78) - 1)), r = R * zoom;
+      g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.fillStyle = "#05030d"; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = "lighter";
+      // wide atmosphere: side haze, a horizon flare and light pooled on the floor
+      glow(cx, cy, W * .75, H * .65, "#3b1578", .65);
+      glow(0, H * .65, W * .4, H * .45, "#24105c", .6); glow(W, H * .3, W * .4, H * .45, "#3a1066", .5);
+      glow(cx, cy + r * .96, W * .62, 3, "#d7b0ff", .8); glow(cx, cy + r * 1.08, W * .42, r * .2, "#7b2fe0", .55);
+      // plasma, two layers turning against each other
+      const pr = r * .84;
+      [[t * .55, .9, 1], [-t * .8 + 2, .3, .96]].forEach(([turn, alpha, size]) => {
+        g.save(); g.translate(cx, cy); g.rotate(turn); g.globalAlpha = alpha * Math.min(1, t / .25);
+        g.drawImage(plasma, -pr * size, -pr * size, pr * 2 * size, pr * 2 * size); g.restore();
+      });
+      glow(cx, cy, pr * .62, pr * .62, "#05030d", 1);
+      g.globalCompositeOperation = "source-over"; glow(cx, cy, pr * .85, pr * .85, "#05030d", 1); glow(cx, cy, pr * .6, pr * .6, "#05030d", .9);
+      g.globalAlpha = .35; for (let i = 4; i > 0; i--) g.drawImage(metal, cx - r + i * r * .012, cy - r + i * r * .007, r * 2, r * 2);
+      g.globalAlpha = 1; g.drawImage(metal, cx - r, cy - r, r * 2, r * 2);
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha = .7; g.strokeStyle = g.shadowColor = "#a25cff"; g.shadowBlur = 40; g.lineWidth = r * .012;
+      g.beginPath(); g.arc(cx, cy, r * .785, 0, TAU); g.stroke(); g.shadowBlur = 0;
+      // the way through
+      if (k > 0) {
+        const hole = r * .785 * ease(clamp(k * 1.8));
+        const f = g.createRadialGradient(cx, cy, hole * .82, cx, cy, hole + 1); f.addColorStop(0, "#000"); f.addColorStop(1, "#0000");
+        g.globalCompositeOperation = "destination-out"; g.globalAlpha = 1; g.fillStyle = f;
+        g.beginPath(); g.arc(cx, cy, hole + 1, 0, TAU); g.fill();
+      }
+      // title: plain, spaced, nothing around it
+      g.globalCompositeOperation = "source-over"; g.globalAlpha = ease(clamp((t - .15) / .35)) * (1 - clamp(k * 4));
+      const size = Math.max(18, R * .13);
+      g.font = `300 ${size}px "Segoe UI",system-ui,sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#f4efff";
+      if ("letterSpacing" in g) g.letterSpacing = `${size * .42}px`;
+      g.fillText("OVERVIEW", cx + size * .21, cy);
+      c.style.opacity = 1 - clamp((k - .85) / .15);
+      requestAnimationFrame(frame);
     };
-    requestAnimationFrame(frame);
+    frame(performance.now());
   };
-  const look = () => document.querySelectorAll(".cfp").forEach(start);
-  new MutationObserver(look).observe(document.body, {childList: true, subtree: true});
-  look();
-  document.addEventListener("click", e => { const p = e.target.closest(".cfp"); if (p) p.style.display = "none"; }, true);
+  document.addEventListener("click", e => {
+    const b = e.target.closest('.st-key-sOverview button, [role="tab"]');
+    if (b && b.textContent.includes("Overview") && !document.querySelector(".st-key-banner")) play();
+  }, true);
 })();
 </script>"""
+
+
+def overview_portal():
+    """Installs the click listener; the script runs once per browser tab."""
+    return PORTAL_JS
