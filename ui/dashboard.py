@@ -480,6 +480,23 @@ OVERVIEW_COLOR_CSS = """
 .nb .insights-heading{color:#ffd27a!important;text-shadow:0 0 10px #ffb43f44!important}
 .nb .recent-heading{color:#7de7ff!important;text-shadow:0 0 10px #00cfff44!important}
 .nb .c:hover{filter:brightness(1.08)}
+/* Colourful Overview: navy panels lit in blue, teal, violet and magenta; amber only as an accent. */
+.nb>div.start-panel{background:linear-gradient(145deg,#14195c,#2c1670 55%,#6a1a8c)!important;border:1.5px solid #c95cff!important;box-shadow:0 0 16px #c95cff66,inset 0 0 24px #c95cff22!important}
+.nb>div.step,.nb>div.step b{color:#fff!important;opacity:1!important}
+.nb>div.step1{background:linear-gradient(145deg,#0d5a8c,#0d3a6e 55%,#112a5c)!important;border:1.5px solid #38c8ff!important;box-shadow:0 0 16px #38c8ff66,inset 0 0 24px #38c8ff22!important}
+.nb>div.step2{background:linear-gradient(145deg,#5a2396,#3c1a78 55%,#2a155e)!important;border:1.5px solid #c77dff!important;box-shadow:0 0 16px #c77dff66,inset 0 0 24px #c77dff22!important}
+.nb>div.step3{background:linear-gradient(145deg,#8a5a2a,#643a30 55%,#48204a)!important;border:1.5px solid #ffb457!important;box-shadow:0 0 16px #ffb45766,inset 0 0 24px #ffb45722!important}
+.nb>div.snap-strip{background:linear-gradient(145deg,#0f2458,#151a55 55%,#24125a)!important;border:1.5px solid #4f7dff!important;box-shadow:0 0 16px #4f7dff66,inset 0 0 24px #4f7dff22!important}
+.nb>div.snap-agreements{background:linear-gradient(145deg,#1553a8,#123a80 55%,#10275c)!important;border:1.5px solid #3fa9ff!important;box-shadow:0 0 16px #3fa9ff66,inset 0 0 24px #3fa9ff22!important}
+.nb>div.snap-issues{background:linear-gradient(145deg,#96195e,#6e1452 55%,#461048)!important;border:1.5px solid #ff4fa8!important;box-shadow:0 0 16px #ff4fa866,inset 0 0 24px #ff4fa822!important}
+.nb>div.snap-compliance{background:linear-gradient(145deg,#0b6e6a,#094f5a 55%,#0b3050)!important;border:1.5px solid #2ee6c8!important;box-shadow:0 0 16px #2ee6c866,inset 0 0 24px #2ee6c822!important}
+.nb>div.snap-exposure{background:linear-gradient(145deg,#80521f,#5c3828 55%,#3c1e44)!important;border:1.5px solid #ffb84a!important;box-shadow:0 0 16px #ffb84a66,inset 0 0 24px #ffb84a22!important}
+.nb>div.snap-offers{background:linear-gradient(145deg,#5a1f9e,#3e1780 55%,#27105e)!important;border:1.5px solid #b76bff!important;box-shadow:0 0 16px #b76bff66,inset 0 0 24px #b76bff22!important}
+.nb>div.xray-panel{background:linear-gradient(145deg,#08446c,#0a2656 55%,#14154c)!important;border:1.5px solid #22d3ee!important;box-shadow:0 0 16px #22d3ee66,inset 0 0 24px #22d3ee22!important}
+.nb>div.universe-panel{background:linear-gradient(145deg,#15195c,#2a1270 55%,#3d1266)!important;border:1.5px solid #a770ff!important;box-shadow:0 0 16px #a770ff66,inset 0 0 24px #a770ff22!important}
+.nb>div.riskbg{background:linear-gradient(145deg,#2a1266,#4e1464 55%,#761c56)!important;border:1.5px solid #ff5fc8!important;box-shadow:0 0 16px #ff5fc866,inset 0 0 24px #ff5fc822!important}
+.nb>div.insights-panel{background:linear-gradient(145deg,#171458,#22125e 55%,#3a1266)!important;border:1.5px solid #b36bff!important;box-shadow:0 0 16px #b36bff66,inset 0 0 24px #b36bff22!important}
+.nb>div.recent-panel{background:linear-gradient(145deg,#0c3668,#1c1c66 55%,#44166e)!important;border:1.5px solid #5f9dff!important;box-shadow:0 0 16px #5f9dff66,inset 0 0 24px #5f9dff22!important}
 @media(max-width:900px){.nb .hero-title{font-size:calc(38*var(--u))!important}.nb .hero-copy{background:linear-gradient(100deg,rgba(3,8,28,.84),rgba(5,10,34,.52))!important}}
 @media(prefers-reduced-motion:reduce){.nb .portal-img{animation:none!important}}
 """
@@ -559,14 +576,14 @@ def nebula_overview(past=None, totals=None):
         box(34, 216, 240, 36, "☁ &nbsp;Analyse a Contract &nbsp;→", "pill hero-cta", "font-size:calc(13*var(--u));font-weight:700"),
 
         # Get Started card (top right)
-        box(851, 48, 399, 212, f"<img src='{art('land')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;border-radius:calc(12*var(--u))'>", "c", "overflow:hidden"),
+        box(851, 48, 399, 212, f"<img src='{art('land')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;border-radius:calc(12*var(--u))'>", "c start-panel", "overflow:hidden"),
         t(868, 66, "🚀 &nbsp;Get Started with ContraDuo", 14, "#fff", 700),
         t(868, 88, "Turn your agreement into actionable insights in three steps.", 9.5, "#dcd8ff"),
-        box(868, 128, 112, 108, "<i>📄</i><b>1. Upload</b>Your contract<br>(PDF / DOCX)", "c step"),
+        box(868, 128, 112, 108, "<i>📄</i><b>1. Upload</b>Your contract<br>(PDF / DOCX)", "c step step1"),
         t(984, 174, "→", 16, "#6fd8ff", 700),
-        box(996, 128, 112, 108, "<i>🧠</i><b>2. Analyse</b>AI agents extract<br>risks and insights", "c step"),
+        box(996, 128, 112, 108, "<i>🧠</i><b>2. Analyse</b>AI agents extract<br>risks and insights", "c step step2"),
         t(1112, 174, "→", 16, "#c45cff", 700),
-        box(1124, 128, 112, 108, "<i>📊</i><b>3. Explore</b>Review findings,<br>trends and options", "c step"),
+        box(1124, 128, 112, 108, "<i>📊</i><b>3. Explore</b>Review findings,<br>trends and options", "c step step3"),
 
         # Intelligence Snapshot horizontal strip
         box(12, 274, 1238, 76, "", "c snap-strip"),
@@ -636,7 +653,8 @@ def nebula_overview(past=None, totals=None):
         h.append(box(862, 684 + n * 40, 376, 34, f"<span>📄 {escape(str(v.get('name', 'Unnamed'))[:30])}</span>"
                      f"<em style='color:{P_}'>{issues} issues</em><span>{ago(made)}</span>", "c line"))
         hot.append((f"nebr{n}", 862, 684 + n * 40, 376, 34, open_review, tid))
-    css = [NEBULA_FX_CSS + RADAR_CSS + OVERVIEW_COLOR_CSS + f"""{P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
+    css = [NEBULA_FX_CSS + RADAR_CSS + OVERVIEW_COLOR_CSS + f"""{P}:has(.st-key-banner):has(.nb),{P}:has(.st-key-banner):has(.nb) [data-testid="stAppViewContainer"]{{background:radial-gradient(ellipse at 10% 0,#0e7490aa,transparent 45%),radial-gradient(ellipse at 90% 5%,#be185daa,transparent 45%),radial-gradient(ellipse at 15% 100%,#047857aa,transparent 45%),radial-gradient(ellipse at 90% 95%,#c2410caa,transparent 45%),#12104a!important}}
+{P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
 {P} .st-key-board{{position:relative;container-type:inline-size;gap:0}}
 .nb{{--u:calc(100cqw/1260);position:relative;width:100%;aspect-ratio:1260/819;color:#fff;font-family:Poppins,system-ui;line-height:1.3}}
 .nb>div{{position:absolute;box-sizing:border-box;font-size:calc(11*var(--u))}} .nb .t{{white-space:nowrap}}
