@@ -102,8 +102,8 @@ def shell(graph, user):
                       ("Negotiation Agent", "Generate and compare proposals", "handshake", "Clause review"),
                       ("Independent Critic", "Third-party risk and fairness check", "balance", "Clause review"),
                       ("You Decide", "Human-in-the-loop final review", "group", "Clause review")]
-            for n, (col, (name, text, icon, tab)) in enumerate(zip(st.columns(4), agents)):
-                col.button(f"**{name}**  \n{text}", key=f"agent{n}", icon=f":material/{icon}:", on_click=go, args=(tab,), width="stretch")
+            for n, (col, (name, text, icon, target)) in enumerate(zip(st.columns(4), agents)):
+                col.button(f"**{name}**  \n{text}", key=f"agent{n}", icon=f":material/{icon}:", on_click=go, args=(target,), width="stretch")
             html(ROWS_CSS + LUXE_CSS + BG_FX + CYBER_CSS + HUD_CSS + GLASS_CSS + DEPTH_CSS + HEAD_CSS)
             html('<div class="risklabel">KEY RISK AREAS</div>')
             for n, (col, (title, text)) in enumerate(zip(st.columns(4), GUIDE)):
