@@ -644,15 +644,14 @@ SLOW = 0.36
 WOW_CSS = """<style>
 .stApp .stMain :is(.kpi,.panel,.sysbox,.insight,.st-key-activity,.st-key-recent,[data-testid="stExpander"],[data-testid="stForm"]){position:relative}
 .stApp.stApp .stMain :is(.kpi,.panel,.sysbox,.insight,.st-key-activity,.st-key-recent,[data-testid="stExpander"],[data-testid="stForm"])::before{display:none!important;animation:none!important}
-#wow-glow{position:fixed;left:0;top:0;width:420px;height:420px;margin:-210px;border-radius:50%;pointer-events:none;z-index:999980;
- background:radial-gradient(circle,#35e6ff30,#9d4dff1c 40%,transparent 68%);mix-blend-mode:screen;transition:translate .35s ease-out}
-.wow-ring,.wow-spark{position:fixed;pointer-events:none;z-index:999985;border-radius:50%}
+
+
 .wow-ring{width:20px;height:20px;margin:-10px;border:2px solid #00f6ff;box-shadow:0 0 18px #00f6ff,inset 0 0 12px #ff2bd6;animation:wowring .6s ease-out forwards}
 .wow-spark{width:6px;height:6px;margin:-3px;background:var(--c);box-shadow:0 0 10px 2px var(--c);animation:wowspark .55s ease-out forwards}
 @keyframes wowring{to{scale:9;opacity:0}}
 @keyframes wowspark{to{translate:var(--x) var(--y);scale:0;opacity:0}}
-@media(hover:none){#wow-glow{display:none}}
-@media(prefers-reduced-motion:reduce){#wow-glow,.wow-ring,.wow-spark{display:none}}
+@media(hover:none){}
+@media(prefers-reduced-motion:reduce){#wow-glow,}
 </style>"""
 
 WOW_JS = """<script>
