@@ -32,6 +32,7 @@ from ui.theme import TOPBAR_CSS
 from ui.theme import VISUALS
 from ui.theme import WOW_CSS
 from ui.theme import WOW_JS
+from ui.effects import FX_CSS, FX_JS
 import retriever as store
 import streamlit as st
 
@@ -121,4 +122,7 @@ def shell(graph, user):
             html(portal())
     html(MOBILE)  # after the desktop-first layers, so it wins
     html(COMPACT)  # phone and iPad layout
+    with st.container(key="fxlayer2"):
+        html(FX_CSS)
+        st.html(FX_JS, unsafe_allow_javascript=True)
     return past
