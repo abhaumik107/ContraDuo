@@ -445,7 +445,7 @@ def nebula_overview(past=None, totals=None):
         h.append(box(862, 684 + n * 40, 376, 34, f"<span>📄 {escape(str(v.get('name', 'Unnamed'))[:30])}</span>"
                      f"<em style='color:{P_}'>{issues} issues</em><span>{ago(made)}</span>", "c line"))
         hot.append((f"nebr{n}", 862, 684 + n * 40, 376, 34, open_review, tid))
-    css = [fx_css + f"""{P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
+    css = [FX_CSS + f"""{P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
 {P} .st-key-board{{position:relative;container-type:inline-size;gap:0}}
 .nb{{--u:calc(100cqw/1260);position:relative;width:100%;aspect-ratio:1260/819;color:#fff;font-family:Poppins,system-ui;line-height:1.3}}
 .nb>div{{position:absolute;box-sizing:border-box;font-size:calc(11*var(--u))}} .nb .t{{white-space:nowrap}}
