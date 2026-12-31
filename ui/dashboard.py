@@ -1,4 +1,5 @@
 """Overview cards."""
+import math
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
@@ -338,6 +339,41 @@ NEBULA_FX_CSS = """
 @media(prefers-reduced-motion:reduce){.nb *,.nb::before,.nb::after{animation:none!important;transition:none!important}}
 """
 
+def radar(clauses):
+    """Animated radar: one blip per clause, higher risk sits closer to the centre."""
+    ring = {"High": (26, "#ff4f8b"), "Medium": (52, "#ffd23f"), "Low": (78, "#2ef2b0")}
+    blips = ""
+    for i, c in enumerate(clauses[:40]):
+        r, col = ring.get(c.get("level"), ring["Low"])
+        a = i * 2.39996  # golden angle keeps blips apart
+        blips += (f"<circle class='bl' cx='{r * math.cos(a):.1f}' cy='{r * math.sin(a):.1f}' r='3.4' fill='{col}' "
+                  f"style='color:{col};animation-delay:{(a % 6.283) / 6.283 * 4:.2f}s'/>")
+    rings = "".join(f"<circle r='{r}' fill='none' stroke='#8fdcff' stroke-opacity='.3'/>" for r in (26, 52, 78, 92))
+    spokes = "".join(f"<path d='M0 0L{92 * math.cos(k * math.pi / 6):.1f} {92 * math.sin(k * math.pi / 6):.1f}' stroke='#9d6bff' stroke-opacity='.28'/>" for k in range(12))
+    trail = "".join(f"<path d='M0 0L92 0A92 92 0 0 0 {92 * math.cos(-k * .09):.1f} {92 * math.sin(-k * .09):.1f}Z' fill='#2ee6f0' fill-opacity='.045'/>" for k in range(1, 13))
+    return ("<svg viewBox='-104 -104 208 208' width='100%' height='100%'>"
+            "<defs><radialGradient id='rbg'><stop offset='0' stop-color='#4a1fa8'/><stop offset='.65' stop-color='#160b4c'/><stop offset='1' stop-color='#070623' stop-opacity='0'/></radialGradient></defs>"
+            "<circle r='104' fill='url(#rbg)'/>"
+            "<circle class='spin' r='99' fill='none' stroke='#c45cff' stroke-width='2' stroke-dasharray='38 14 4 14'/>"
+            "<circle class='spin rev' r='95' fill='none' stroke='#2ee6f0' stroke-dasharray='2 6'/>"
+            f"{rings}{spokes}<g class='sweep'>{trail}<path d='M0 0H92' stroke='#bff8ff' stroke-width='1.6'/></g>"
+            "<circle class='ping' r='92' fill='none' stroke='#2ee6f0'/>"
+            f"{blips}<circle r='5' fill='#fff'/></svg>")
+
+RADAR_CSS = """
+.nb .rdr{filter:drop-shadow(0 0 8px #8a55ff)}
+.nb .rdr .sweep{animation:rsp 4s linear infinite}
+.nb .rdr .spin{animation:rsp 18s linear infinite}.nb .rdr .rev{animation-direction:reverse}
+.nb .rdr .ping{animation:rpg 2.6s ease-out infinite}
+.nb .rdr .bl{animation:rbl 4s linear infinite}
+.nb>div.riskbg{background:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 80%,#8ff,transparent),radial-gradient(1px 1px at 88% 22%,#fff,transparent),linear-gradient(#8a55ff22 1px,transparent 1px) 0 0/100% 14px,linear-gradient(90deg,#8a55ff22 1px,transparent 1px) 0 0/14px 100%,radial-gradient(circle at 30% 60%,#4b1b9e,#0d0933 70%)!important}
+.nb>div.pill,.nb>div.ntab{position:absolute!important}
+@keyframes rsp{to{transform:rotate(360deg)}}
+@keyframes rpg{from{transform:scale(.1);opacity:.9}to{transform:scale(1);opacity:0}}
+@keyframes rbl{0%{filter:drop-shadow(0 0 7px currentColor);opacity:1}100%{filter:none;opacity:.45}}
+@media(prefers-reduced-motion:reduce){.nb .rdr *{animation:none!important}}
+"""
+
 def nebula_overview(past=None, totals=None):
     """Full Nebula Overview canvas (1260 x 819) matching the target layout exactly."""
     past = past or []
@@ -435,7 +471,7 @@ def nebula_overview(past=None, totals=None):
         box(1056, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🤝</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{offers}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Negotiation Offers</div></div></div>", "c", "border-color:#c45cff88"),
 
         # Row 2 left: AI Contract X-Ray
-        box(12, 363, 449, 268, "", "c", "z-index:1"),
+        box(12, 363, 449, 268, "", "c", "z-index:0"),
         t(26, 376, "🗂️ &nbsp;AI Contract X-Ray", 14, "#fff", 700),
         t(26, 396, "Clause-level view with risks, impact and action.", 9.5, "#c7bfff"),
         box(24, 426, 142, 182, f"<img src='{art('xray')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(10*var(--u))'>", "c", "overflow:hidden;z-index:2"),
@@ -447,18 +483,10 @@ def nebula_overview(past=None, totals=None):
         t(486, 396, "A dynamic map of how your contract terms connect.", 9.5, "#c7bfff"),
 
         # Row 2 right: Risk Distribution
-        box(876, 363, 374, 268, "", "c"),
+        box(876, 363, 374, 268, "", "c riskbg"),
         t(892, 376, "🛡️ &nbsp;Risk Distribution", 14, "#fff", 700),
         t(892, 396, "Overall risk profile across your contracts.", 9.5, "#c7bfff"),
-        box(886, 418, 212, 206,
-            f"<div class='radar-wrap'>"
-            f"<img src='{art('radar')}' style='width:100%;height:100%;object-fit:contain;border-radius:calc(10*var(--u));filter:drop-shadow(0 0 10px #9d6bff88)'>"
-            f"<div class='radar-sweep'></div><div class='radar-ring r1'></div><div class='radar-ring r2'></div>"
-            f"<span class='radar-marker m-hi' style='opacity:{1 if high else .25}'></span>"
-            f"<span class='radar-marker m-md' style='opacity:{1 if mid else .25}'></span>"
-            f"<span class='radar-marker m-lo' style='opacity:{1 if low else .25}'></span>"
-            f"<div class='radar-badge'>{high + mid + low} risks</div></div>",
-            "", "overflow:hidden"),
+        box(880, 414, 222, 214, radar(clauses), "rdr"),
         box(1106, 434, 130, 54, f"<div style='text-align:center;padding-top:calc(6*var(--u))'><b style='font-size:calc(20*var(--u))'>{high + mid + low}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Total Risks</div></div>", "c"),
         t(1108, 514, f"<span style='color:#ff4f8b'>●</span> High &nbsp;{high} ({hp}%)", 11, "#fff", 600),
         t(1108, 542, f"<span style='color:#ffd23f'>●</span> Medium &nbsp;{mid} ({mp}%)", 11, "#fff", 600),
@@ -499,7 +527,7 @@ def nebula_overview(past=None, totals=None):
         h.append(box(862, 684 + n * 40, 376, 34, f"<span>📄 {escape(str(v.get('name', 'Unnamed'))[:30])}</span>"
                      f"<em style='color:{P_}'>{issues} issues</em><span>{ago(made)}</span>", "c line"))
         hot.append((f"nebr{n}", 862, 684 + n * 40, 376, 34, open_review, tid))
-    css = [NEBULA_FX_CSS + f"""{P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
+    css = [NEBULA_FX_CSS + RADAR_CSS + f"""{P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
 {P} .st-key-board{{position:relative;container-type:inline-size;gap:0}}
 .nb{{--u:calc(100cqw/1260);position:relative;width:100%;aspect-ratio:1260/819;color:#fff;font-family:Poppins,system-ui;line-height:1.3}}
 .nb>div{{position:absolute;box-sizing:border-box;font-size:calc(11*var(--u))}} .nb .t{{white-space:nowrap}}
