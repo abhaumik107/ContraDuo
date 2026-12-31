@@ -226,58 +226,38 @@ def radar(high, mid, low):
 def insight_cards(tab, past, clauses):
     """Three (colour, icon, heading, text) cards for the chosen tab, from saved reviews only."""
     red, gold, green = "#ff4f8b", "#ffd23f", "#2ef2b0"
-    high = [c for c in clauses if c["level"] == "High"]
+    high_count = sum(1 for c in clauses if c.get("level") == "High")
+    med_count = sum(1 for c in clauses if c.get("level") == "Medium")
+    total_reviews = len(past)
+
     if tab == "Risk Trends":
         now = datetime.now().timestamp()
-        week, before = (sum(lo <= (now - m) / 86400 < lo + 7 for _, _, m in past) for lo in (0, 7))
-        tab = st.session_state.get("insight", "Key Takeaways")
-    tabs = (("Key Takeaways", 350, 112), ("Risk Trends", 464, 92), ("Clause Patterns", 558, 108), ("Recommendations", 668, 128))
-    h += [box(12, 646, 825, 165), t(30, 657, "🧠", 30), t(70, 656, "Contract Insights Engine", 15, weight=700),
-          t(70, 677, "Key takeaways, risks and action recommendations.", 9.5),
-          box(347, 653, 452, 34), t(808, 658, "»", 18, "#9d8bff")]
-    for name, x, w in tabs:
-        h.append(box(x, 656, w, 28, name, "pill" if name == tab else "ntab"))
-    for x, (col, ic, head, sub) in zip((26, 299, 572), insight_cards(tab, past, clauses)):
-        h += [box(x, 699, 256, 100, "", "c", f"border-color:{col};background:linear-gradient(135deg,{col}30,#100c3acc)"),
-              t(x + 14, 718, ic, 32), t(x + 62, 714, escape(head), 12, weight=700),
-              t(x + 62, 737, "<br>".join(map(escape, wrap(sub, 30)[:2])), 10.5),
-              box(x + 222, 766, 24, 24, "→", "pill")]
-    h += [box(851, 646, 399, 165), t(866, 655, "📄 &nbsp;Recent Agreements", 14, weight=700), t(1180, 658, "View All →", 11)]
-    recent = sorted(past, key=lambda p: -p[2])[:3]
-    hot = [("cta0", 37, 210, 345, 48, go, "New contract"), ("nebgo", 470, 363, 396, 268, go, "Constellation"),
-           ("nebup", 848, 128, 108, 108, go, "New contract"), ("nebres", 1123, 128, 108, 108, go, "Clause review"),
-           ("nebxr", 9, 363, 449, 50, go, "Clause review"), *[(f"nebt{n}", x, 656, w, 28, pick, name) for n, (name, x, w) in enumerate(tabs)],
-           *[(f"nebc{n}", x, 699, 256, 100, go, "Clause review") for n, x in enumerate((26, 299, 572))],
-           ("nebal", 1170, 652, 70, 28, go, "Clause review")]
-    for n, (tid, v, made) in enumerate(recent):
-        issues = sum(c.get("level") in ("High", "Medium") for c in v.get("clauses", []))
-        h.append(box(862, 684 + n * 40, 376, 34, f"<span>📄 {escape(str(v.get('name', 'Unnamed'))[:30])}</span>"
-                     f"<em style='color:{P_}'>{issues} issues</em><span>{ago(made)}</span>", "c line"))
-        hot.append((f"nebr{n}", 862, 684 + n * 40, 376, 34, open_review, tid))
-    css = [f"""{P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
-{P} .st-key-board{{position:relative;container-type:inline-size;gap:0}}
-.nb{{--u:calc(100cqw/1260);position:relative;width:100%;aspect-ratio:1260/819;color:#fff;font-family:system-ui;line-height:1.3}}
-.nb>div{{position:absolute;box-sizing:border-box;font-size:calc(11*var(--u))}} .nb .t{{white-space:nowrap}}
-.nb .c{{border:1px solid #8a55ffaa;border-radius:calc(12*var(--u));background:#100c3acc;box-shadow:0 0 calc(14*var(--u)) #6d36ff55}}
-.nb .g{{background:linear-gradient(90deg,#fff,#c45cff 70%);-webkit-background-clip:text;color:transparent}}
-.nb .pill{{display:grid;place-items:center;border:2px solid #d9a0ff;border-radius:99px;background:linear-gradient(90deg,#5b1fd0,#b13cff);box-shadow:0 0 calc(18*var(--u)) #b13cff}}
-.nb .big{{font-size:calc(17*var(--u));font-weight:700}}
-.nb .step{{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:calc(9*var(--u))}}
-.nb .step i{{font:normal calc(24*var(--u)) system-ui}} .nb .step b{{font-size:calc(14*var(--u))}}
-.nb .line{{display:flex;align-items:center;justify-content:space-between;padding:0 calc(9*var(--u));font-size:calc(10*var(--u));white-space:nowrap;overflow:hidden}}
-.nb .ntab{{display:grid;place-items:center}}
-.nb em{{font-style:normal;font-weight:700}}
-{P} .stMain .st-key-topbar{{position:absolute;top:8px;right:8px;width:110px!important;z-index:30}}
-.st-key-topbar [data-testid="stColumn"]:first-child{{display:none}}"""]
-    for key, x, y, w, ht, *_ in hot:
-        css.append(f"{P} .st-key-board .st-key-h{key}{{position:absolute!important;left:{x/12.6}%;top:{y/8.19}%;width:{w/12.6}%!important;height:{ht/8.19}%;z-index:5}}"
-                   f"{P} .st-key-h{key} :is(div,button){{width:100%;height:100%;min-height:0!important}}"
-                   f"{P} .st-key-h{key} button{{background:transparent!important;border:0!important;box-shadow:none!important;color:transparent!important}}"
-                   f"{P} .st-key-h{key} button *{{opacity:0}}{P} .st-key-h{key} button:focus-visible{{outline:2px solid #fff!important}}")
-    html(f"<style>{''.join(css)}</style>")
-    with st.container(key="board"):
-        polish()
-        html(neon(f'<div class="nb">{"".join(h)}</div>'))
-        for key, x, y, w, ht, fn, arg in hot:
-            with st.container(key=f"h{key}"):
-                st.button(key, key=key, on_click=fn, args=(arg,))
+        week = sum(1 for _, _, m in past if (now - m) / 86400 < 7)
+        before = sum(1 for _, _, m in past if 7 <= (now - m) / 86400 < 14)
+        return [
+            (gold, "📊", f"{week} reviews this week", f"Prior 7 days: {before} saved reviews."),
+            (red, "⚠️", f"{high_count} high-risk flags", "Across saved clause extractions."),
+            (green, "🛡️", f"{total_reviews} total saved", "Based on recent history."),
+        ]
+    if tab == "Clause Patterns":
+        return [
+            (red, "🛡️", "Liability & carve-outs", f"{high_count} high-severity items to verify."),
+            (gold, "🪙", "Payment & renewal", f"{med_count} medium-severity items to review."),
+            (green, "📄", "Definitions & scope", "Check cross-references before signing."),
+        ]
+    if tab == "Recommendations":
+        return [
+            (green, "🤝", "Cap exposure", "Request a clear liability ceiling tied to fees."),
+            (gold, "✳️", "Mutual exit terms", "Align notice periods and survival clauses."),
+            (red, "🧠", "Run critic pass", "Confirm quoted clauses against source text."),
+        ]
+    return [
+        (red, "⚠️", f"{high_count} High-risk clauses", "Prioritize redlines on uncapped terms."),
+        (gold, "📊", f"{med_count} Medium-risk clauses", "Clarify timelines and acceptance triggers."),
+        (green, "🛡️", f"{total_reviews} Reviews indexed", "Ready for negotiation & export."),
+    ]
+
+
+def nebula_overview(past=None, totals=None):
+    """Compatibility entry point expected by ui/shell.py."""
+    return overview(past or [], totals or [])
