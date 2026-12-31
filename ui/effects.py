@@ -473,3 +473,81 @@ FX_JS += """<script>
   }, 700);
 })();
 </script>""".replace("__CSS__", repr(FRAME_CSS))
+
+
+# Cinematic Overview entrance: once per browser tab, click to skip.
+# Drawn on a canvas and timed by the clock, so WOW_JS's slow-motion setting does not stretch it.
+FX_JS += """<script>
+(() => {
+  if (window.__cfIntro || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  window.__cfIntro = true;
+  try { if (sessionStorage.getItem("cfIntro")) return; } catch (e) {}
+  let tries = 0;
+  const wait = setInterval(() => {
+    if (++tries > 40) return clearInterval(wait);
+    if (!document.querySelector(".banner")) return;
+    clearInterval(wait);
+    try { sessionStorage.setItem("cfIntro", "1"); } catch (e) {}
+    play();
+  }, 150);
+  function play() {
+    const c = document.createElement("canvas"), W = c.width = innerWidth, H = c.height = innerHeight, g = c.getContext("2d");
+    c.style.cssText = "position:fixed;inset:0;z-index:1000000;cursor:pointer;transition:opacity .4s";
+    document.body.appendChild(c);
+    // sample the logo's pixels so particles can gather into it
+    const size = Math.min(W / 7, 110), o = document.createElement("canvas"), og = o.getContext("2d");
+    o.width = W; o.height = H;
+    og.font = `800 ${size}px system-ui`; og.textAlign = "center"; og.textBaseline = "middle"; og.fillText("ContraDuo", W / 2, H * .3);
+    const px = og.getImageData(0, 0, W, H).data, dots = [], step = W < 700 ? 5 : 4;
+    for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step)
+      if (px[(y * W + x) * 4 + 3] > 128) dots.push({x, y, sx: Math.random() * W, sy: Math.random() * H});
+    const t0 = performance.now(), cx = W / 2, cy = H * .62;
+    let ended = false;
+    const clamp = v => Math.max(0, Math.min(1, v));
+    const ring = (r, a, colour, squash = 1, w = 2) => { g.globalAlpha = a; g.strokeStyle = colour; g.lineWidth = w; g.beginPath(); g.ellipse(cx, cy, r, r * squash, 0, 0, 7); g.stroke(); };
+    const end = () => {
+      if (ended) return;
+      ended = true;
+      c.style.opacity = 0; c.style.pointerEvents = "none";
+      setTimeout(() => c.remove(), 450);
+      assemble();
+    };
+    c.onclick = end;
+    setTimeout(end, 2500);
+    (function frame(now) {
+      const t = (now - t0) / 1000;
+      g.globalAlpha = 1; g.fillStyle = "#02040d"; g.fillRect(0, 0, W, H);
+      // golden particles form the logo
+      const k = 1 - Math.pow(1 - clamp((t - .15) / 1.1), 3);
+      g.globalAlpha = clamp(t / .3); g.fillStyle = "#ffd57a";
+      dots.forEach(d => g.fillRect(d.sx + (d.x - d.sx) * k, d.sy + (d.y - d.sy) * k, 2.5, 2.5));
+      // intelligence core ignites
+      const core = clamp((t - .9) / .5);
+      if (core) {
+        const r = 70 * core, glow = g.createRadialGradient(cx, cy, 0, cx, cy, r * 1.8);
+        glow.addColorStop(0, "#fff"); glow.addColorStop(.25, "#2ee6f0"); glow.addColorStop(.6, "#7a4dff66"); glow.addColorStop(1, "transparent");
+        g.globalAlpha = core; g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, r * 1.8, 0, 7); g.fill();
+        [0, 1, 2].forEach(i => { g.save(); g.translate(cx, cy); g.rotate(t * (i % 2 ? -1.6 : 1.6) + i); g.translate(-cx, -cy); ring(r * (1.3 + i * .35), core * .8, ["#2ee6f0", "#a97bff", "#ff4fd8"][i], .35); g.restore(); });
+      }
+      // energy waves
+      [0, .22, .44].forEach(d => { const w = clamp((t - 1.4 - d) / .9); if (w && w < 1) ring(w * Math.max(W, H), 1 - w, "#2ee6f0", 1, 3); });
+      if (!ended || c.isConnected) requestAnimationFrame(frame);
+    })(t0);
+  }
+  // panels materialise one by one, the risk chart turns into place, then "SYSTEM ONLINE"
+  function assemble() {
+    const slow = .45;  // matches SLOW in theme.py
+    document.querySelectorAll('.banner,[class*="st-key-agent"],[class*="st-key-risk"],.kpi,.panel,.st-key-activity,.insight,.st-key-recent,.sysbox').forEach((el, i) =>
+      el.animate([{opacity: 0, translate: "0 24px", filter: "brightness(2.5)"}, {opacity: 1, translate: "0 0", filter: "none"}],
+                 {duration: 450 * slow, delay: Math.min(i, 14) * 70 * slow, fill: "backwards"}));
+    document.querySelector(".radarbox")?.animate([{rotate: "-180deg", scale: .6}, {rotate: "0deg", scale: 1}], {duration: 1100 * slow, delay: 400 * slow, fill: "backwards", easing: "ease-out"});
+    setTimeout(() => {
+      const s = document.createElement("div");
+      s.textContent = "● SYSTEM ONLINE";
+      s.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:999999;pointer-events:none;padding:6px 14px;border:1px solid #2ef2a0;border-radius:99px;background:#04101fdd;color:#2ef2a0;font:700 12px system-ui;letter-spacing:.12em;box-shadow:0 0 14px #2ef2a066";
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 2200);
+    }, 1200);
+  }
+})();
+</script>"""
