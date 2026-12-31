@@ -3,6 +3,7 @@ from datetime import date
 from datetime import datetime
 from datetime import timedelta
 from html import escape
+from textwrap import wrap
 from ui.charts import line_chart
 from ui.charts import risk_radar
 from ui.common import empty
@@ -153,10 +154,6 @@ P = "html body .stApp.stApp.stApp.stApp.stApp"
 def theme():
     css = f"""
 {P}{{background:radial-gradient(ellipse at 70% 0,#2a1266 0,transparent 55%),#070623!important}}
-{P} [data-testid="stSidebar"]{{background:linear-gradient(#0b0930f2 55%,#0b093066),url({art('land')}) bottom/auto 34% no-repeat,#0b0930!important;border-right:1px solid #7b4dff55}}
-{P} [data-testid="stSidebar"] button{{justify-content:flex-start;border:1px solid transparent!important;background:transparent!important;box-shadow:none!important}}
-{P} [data-testid="stSidebar"] button[kind="primary"]{{border-color:#c96bff!important;background:linear-gradient(90deg,#6a2cffaa,#b13cff44)!important;box-shadow:0 0 14px #a24bff88!important}}
-{P} .nlogo{{font:800 1.5rem system-ui;color:#fff}} {P} .nlogo b{{color:#d56bff}}
 {P} .stMain .block-container{{max-width:1400px}}
 """
     html(f"<style>{css}</style>")
@@ -178,12 +175,8 @@ def neon(markup):
 def polish():
     side = 'section[data-testid="stSidebar"]'
     html(f"""<style>@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap');
-.nb,.nb *,{P} {side} :is(p,.nlogo){{font-family:Poppins,system-ui,sans-serif!important}}
-{P} .st-key-fxlayer,{P} .fx,{P} .q-grid,{P} .comet,{P} .chrome{{display:none!important}}
+.nb,.nb *,{P} .st-key-fxlayer,{P} .fx,{P} .q-grid,{P} .comet,{P} .chrome{{display:none!important}}
 {P}::before,{P}::after,{P} .stMain::before,{P} .stMain::after{{display:none!important}}
-{P} {side} [data-testid="stSidebarContent"]{{background:linear-gradient(#0b0930 62%,#0b093033),url({art('land')}) center bottom/auto 36% no-repeat,#0b0930!important}}
-{P} {side} .nlogo{{padding:0 0 1.2rem;line-height:1.6}}
-{P} {side} button{{min-height:2.6rem}} {P} {side} button p{{font-size:.95rem!important}}
 .nb .h1{{line-height:1.08!important;filter:drop-shadow(0 0 12px #7b4dff)}}
 .nb .step{{background:linear-gradient(160deg,#3b1f8acc,#140d45cc)}}
 {P} .stMain .st-key-topbar{{width:170px!important}}
@@ -198,74 +191,63 @@ def t(x, y, text, size=12, color="#fff", weight=400):
     return (f'<div class="t" style="left:{x/12.6}%;top:{y/8.19}%;font-size:calc({size}*var(--u));'
             f'color:{color};font-weight:{weight}">{text}</div>')
 
-def nebula_overview(past):
-    """past: (thread id, saved values, created time). Numbers are real; a dash means no data yet."""
-    clauses = [c for _, v, _ in past for c in v.get("clauses", []) if "level" in c]
-    high, mid, low = (sum(c["level"] == x for c in clauses) for x in ("High", "Medium", "Low"))
-    total = high + mid + low
-    pct = lambda n: f"{n} ({round(100 * n / total) if total else 0}%)"
-    offers = sum(bool(c.get("counter_clause")) for c in clauses)
-    P_, Y, G = "#ff4f8b", "#ffd23f", "#2ef2b0"
-    h = [box(234, 0, 600, 295, "", "a", f"background:url({art('portal')}) center/cover;-webkit-mask:radial-gradient(closest-side,#000 70%,transparent)"),
-         t(34, 8, "Overview", 19, weight=700), t(45, 50, "CONTRACT INTELLIGENCE PLATFORM", 10, "#4fd8ff", 700),
-         t(40, 68, "<div class='h1'>Understand<br><span class='g'>Your Contracts.</span></div>", 40, weight=800),
-         t(42, 160, "Turn complex legal text into clear risks, financial<br>impact and actionable options, with AI agents.", 13.5),
-         box(37, 210, 345, 48, "☁&nbsp; Analyse a Contract &nbsp;→", "pill big"),
-         t(55, 270, "PDF / DOCX &nbsp;|&nbsp; AI Agents &nbsp;|&nbsp; Risks &nbsp;|&nbsp; Payments &nbsp;|&nbsp; Negotiation", 10, "#cfd0ff"),
-         box(826, 58, 420, 195, style="border-color:#ffb347"), t(908, 70, "Get Started with ContraDuo", 15, weight=700),
-         t(852, 80, "🚀", 28), t(908, 90, "Turn your agreement into actionable insights<br>in three simple steps.", 11)]
-    for x, col, ic, name, sub in ((848, "#3fd2ff", "📄", "1. Upload", "Your contract<br>(PDF / image)"),
-                                  (986, "#c45cff", "🤖", "2. Analyse", "AI agents extract<br>and reason over terms"),
-                                  (1123, G, "📊", "3. Explore", "Risks, payments,<br>connections & options")):
-        h.append(box(x, 128, 108, 108, f"<i>{ic}</i><b>{name}</b>{sub}", "c step", f"border-color:{col}"))
-    h += [t(962, 170, "→", 20), t(1100, 170, "→", 20),
-          box(9, 296, 1241, 54), t(75, 305, "Intelligence Snapshot", 14, weight=700), t(75, 326, "Your contracts at a glance", 10)]
-    for x, ic, val, name in ((303, "📄", len(past), "Agreements"), (484, "⚠️", high + mid, "Total Issues"),
-                             (674, "🛡️", "—", "Compliance Score"), (866, "🪙", "—", "Financial Exposure"),
-                             (1066, "🤝", offers, "Negotiation Offers")):
-        h += [t(x, 308, ic, 25), t(x + 44, 303, val, 18, weight=800), t(x + 44, 328, name, 10)]
-    h += [box(9, 363, 449, 268), t(72, 373, "AI Contract X-Ray", 16, weight=700),
-          t(25, 374, "🗂️", 24), t(72, 395, "A clause-level dissection with risks, impact and action.", 10),
-          box(18, 420, 180, 140, "", "a", f"background:url({art('xray')}) center/cover;border-radius:12px")]
-    top = sorted(clauses, key=lambda c: -c.get("importance", 0))[:3]
-    for n, c in enumerate(top):
-        col = {"High": P_, "Medium": Y}.get(c["level"], G)
-        h.append(box(208, 424 + n * 44, 240, 40,
-                     f"<span><b>{escape(str(c.get('title', 'Clause'))[:30])}</b><br>{escape(str(c.get('category', ''))[:30])}</span>"
-                     f"<em style='color:{col}'>{c['level']}</em>", "c line"))
-    if not top:
-        h.append(t(222, 470, "Review a contract to see<br>its key clauses here.", 12, "#cfd0ff"))
-    for x, val, name in ((35, len(clauses), "📄 Clauses"), (140, high, "⚠️ Key Risks"), (245, "—", "🪙 Exposure"), (350, offers, "🤝 Negotiable")):
-        h += [t(x, 572, val, 16, weight=800), t(x, 598, name, 10)]
-    h += [box(470, 363, 396, 268, "", "c", f"background:linear-gradient(#100c3a 12%,transparent 35%),url({art('universe')}) center 80%/cover"),
-          t(488, 374, "Contract Universe", 16, weight=700), t(488, 396, "A dynamic map of how your contract terms connect.", 10),
-          box(590, 596, 160, 28, "Explore Universe &nbsp;→", "pill"),
-          box(880, 363, 370, 268), t(940, 374, "Risk Distribution", 16, weight=700), t(897, 373, "✳️", 22),
-          t(940, 396, "Overall risk profile across your contracts.", 10)]
+def pick(name):
+    st.session_state["insight"] = name
+
+def node(x, y, colour, icon, label=""):
+    text = f"<text x='{x}' y='{y - 25}' text-anchor='middle' fill='#dcd8ff' font-size='9'>{label}</text>" if label else ""
+    return (f"<path d='M198 158L{x} {y}' stroke='{colour}' opacity='.7' stroke-dasharray='3 2'/>"
+            f"<ellipse cx='{x}' cy='{y + 9}' rx='37' ry='14' fill='#150d4a' stroke='{colour}' stroke-width='2'/>"
+            f"<ellipse cx='{x}' cy='{y + 3}' rx='29' ry='11' fill='{colour}' fill-opacity='.25' stroke='{colour}'/>"
+            f"<path transform='translate({x - 13} {y - 20}) scale(1.1)' d='{ICONS[icon][1]}' fill='none' stroke='{colour}' stroke-width='1.8' stroke-linejoin='round'/>{text}")
+
+def universe():
+    nodes = "".join(node(*n) for n in ((198, 76, "#d58bff", "🤝"), (72, 118, "#2ee6f0", "✳️", "Termination"), (324, 118, "#ffd23f", "🪙", "Payments"),
+                                       (72, 198, "#c45cff", "🛡️", "Indemnity"), (324, 198, "#ff4f8b", "🛡️", "Liability"), (198, 228, "#2ef2b0", "🛡️")))
+    return ("<svg viewBox='0 0 396 268' width='100%' height='100%' style='filter:drop-shadow(0 0 4px #7b4dff)'>"
+            "<ellipse cx='198' cy='158' rx='128' ry='62' fill='none' stroke='#7b4dff' opacity='.5'/>" + nodes +
+            "<circle cx='198' cy='158' r='42' fill='#1b2a9a' fill-opacity='.7' stroke='#5b8cff' stroke-width='2'/>"
+            "<path d='M183 132h22l9 9v43h-31z' fill='#2b6bff' stroke='#bfe4ff' stroke-width='2'/>"
+            "<path d='M189 148h19M189 156h19M189 164h19M189 172h12' stroke='#fff' stroke-width='2'/></svg>")
+
+def radar(high, mid, low):
     m = max(high, mid, low) or 1
-    r = [25 + 65 * n / m for n in (high, mid, low)]
-    pts = f"100,{100 - r[0]} {100 + r[1] * .87},{100 + r[1] / 2} {100 - r[2] * .87},{100 + r[2] / 2}"
-    rings = "".join(f"<circle cx='100' cy='100' r='{k}' fill='none' stroke='{c}' opacity='.7'/>" for k, c in ((95, "#c45cff"), (68, "#3fd2ff"), (40, G)))
-    h.append(box(893, 415, 200, 205, f"<svg viewBox='0 0 200 200' width='100%' height='100%'>{rings}<polygon points='{pts}' fill='#c45cff55' stroke='#fff' stroke-width='2'/></svg>", "a"))
-    h.append(box(1103, 420, 130, 55, f"<b>{total}</b>Total Risks", "c step"))
-    for y, col, name, n in ((490, P_, "High", high), (517, Y, "Medium", mid), (544, G, "Low", low)):
-        h.append(t(1103, y, f"<span style='color:{col}'>●</span> {name} &nbsp;<b>{pct(n)}</b>", 11))
-    bad = sum(any(c.get("level") == "High" for c in v.get("clauses", [])) for _, v, _ in past)
-    names = [str(c.get("category", "Other")) for c in clauses if c["level"] == "High"]
-    common = escape(max(set(names), key=names.count))[:28] if names else "No pattern yet"
-    h += [box(12, 646, 825, 165), t(50, 656, "🧠 &nbsp;Contract Insights Engine", 15, weight=700),
-          box(302, 654, 115, 30, "Key Takeaways", "pill"),
-          t(435, 662, "Risk Trends &nbsp;&nbsp;&nbsp; Financial Insights &nbsp;&nbsp;&nbsp; Clause Patterns &nbsp;&nbsp;&nbsp; Recommendations", 11)]
-    for x, col, ic, head, sub in ((26, P_, "⚠️", "Unfavourable terms detected", f"{bad} agreements have<br>high-risk clauses."),
-                                  (303, Y, "🪙", "High value exposure", "Not calculated yet."),
-                                  (572, G, "📊", "Recurring risk pattern", common)):
-        h += [box(x, 697, 256, 102, "", "c", f"border-color:{col};background:{col}22"),
-              t(x + 18, 728, ic, 28), t(x + 75, 718, head, 12, weight=700), t(x + 75, 742, sub, 11)]
+    a, b, c = (22 + 70 * n / m for n in (high, mid, low))
+    pts = f"110,{110 - a} 116,102 {110 + b * .87},{110 - b * .5} 118,116 110,122 {110 - c * .87},{110 + c * .5} 100,106"
+    rings = "".join(f"<circle cx='110' cy='110' r='{r}' fill='none' stroke='#3fd2ff' opacity='.4'/>" for r in (22, 42, 62, 82))
+    edge = "".join(f"<circle cx='110' cy='110' r='{r}' fill='none' stroke='{col}' stroke-width='{w}' pathLength='100' stroke-dasharray='{d}' transform='rotate({rot} 110 110)'/>"
+                   for r, col, w, d, rot in ((104, "#c45cff", 4, "46 4", -85), (97, "#2ee6f0", 3, "30 20", 10), (104, "#ff4fd8", 1, "100 0", 0)))
+    return ("<svg viewBox='0 0 220 220' width='100%' height='100%' style='filter:drop-shadow(0 0 5px #a24bff)'>"
+            f"<circle cx='110' cy='110' r='100' fill='#2a1678' fill-opacity='.35'/>{rings}{edge}"
+            "<path d='M8 110h204M110 8v204' stroke='#3fd2ff' opacity='.45'/>"
+            f"<polygon points='{pts}' fill='#d35cff' fill-opacity='.55' stroke='#f3c8ff' stroke-width='1.5'/>"
+            "<circle cx='110' cy='110' r='3' fill='#fff'/></svg>")
+
+def insight_cards(tab, past, clauses):
+    """Three (colour, icon, heading, text) cards for the chosen tab, from saved reviews only."""
+    red, gold, green = "#ff4f8b", "#ffd23f", "#2ef2b0"
+    high = [c for c in clauses if c["level"] == "High"]
+    if tab == "Risk Trends":
+        now = datetime.now().timestamp()
+        week, before = (sum(lo <= (now - m) / 86400 < lo + 7 for _, _, m in past) for lo in (0, 7))
+        tab = st.session_state.get("insight", "Key Takeaways")
+    tabs = (("Key Takeaways", 350, 112), ("Risk Trends", 464, 92), ("Clause Patterns", 558, 108), ("Recommendations", 668, 128))
+    h += [box(12, 646, 825, 165), t(30, 657, "🧠", 30), t(70, 656, "Contract Insights Engine", 15, weight=700),
+          t(70, 677, "Key takeaways, risks and action recommendations.", 9.5),
+          box(347, 653, 452, 34), t(808, 658, "»", 18, "#9d8bff")]
+    for name, x, w in tabs:
+        h.append(box(x, 656, w, 28, name, "pill" if name == tab else "ntab"))
+    for x, (col, ic, head, sub) in zip((26, 299, 572), insight_cards(tab, past, clauses)):
+        h += [box(x, 699, 256, 100, "", "c", f"border-color:{col};background:linear-gradient(135deg,{col}30,#100c3acc)"),
+              t(x + 14, 718, ic, 32), t(x + 62, 714, escape(head), 12, weight=700),
+              t(x + 62, 737, "<br>".join(map(escape, wrap(sub, 30)[:2])), 10.5),
+              box(x + 222, 766, 24, 24, "→", "pill")]
     h += [box(851, 646, 399, 165), t(866, 655, "📄 &nbsp;Recent Agreements", 14, weight=700), t(1180, 658, "View All →", 11)]
     recent = sorted(past, key=lambda p: -p[2])[:3]
-    hot = [("cta0", 37, 210, 345, 48, go, "New contract"), ("nebgo", 590, 596, 160, 28, go, "Constellation"),
+    hot = [("cta0", 37, 210, 345, 48, go, "New contract"), ("nebgo", 470, 363, 396, 268, go, "Constellation"),
            ("nebup", 848, 128, 108, 108, go, "New contract"), ("nebres", 1123, 128, 108, 108, go, "Clause review"),
-           ("nebxr", 9, 363, 449, 50, go, "Clause review"), ("nebtr", 430, 654, 395, 30, go, "Performance"),
+           ("nebxr", 9, 363, 449, 50, go, "Clause review"), *[(f"nebt{n}", x, 656, w, 28, pick, name) for n, (name, x, w) in enumerate(tabs)],
+           *[(f"nebc{n}", x, 699, 256, 100, go, "Clause review") for n, x in enumerate((26, 299, 572))],
            ("nebal", 1170, 652, 70, 28, go, "Clause review")]
     for n, (tid, v, made) in enumerate(recent):
         issues = sum(c.get("level") in ("High", "Medium") for c in v.get("clauses", []))
@@ -283,6 +265,7 @@ def nebula_overview(past):
 .nb .step{{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:calc(9*var(--u))}}
 .nb .step i{{font:normal calc(24*var(--u)) system-ui}} .nb .step b{{font-size:calc(14*var(--u))}}
 .nb .line{{display:flex;align-items:center;justify-content:space-between;padding:0 calc(9*var(--u));font-size:calc(10*var(--u));white-space:nowrap;overflow:hidden}}
+.nb .ntab{{display:grid;place-items:center}}
 .nb em{{font-style:normal;font-weight:700}}
 {P} .stMain .st-key-topbar{{position:absolute;top:8px;right:8px;width:110px!important;z-index:30}}
 .st-key-topbar [data-testid="stColumn"]:first-child{{display:none}}"""]
