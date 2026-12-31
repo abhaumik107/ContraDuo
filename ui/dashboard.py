@@ -371,10 +371,7 @@ def insight_cards(tab, past, clauses):
 
 
 NEBULA_FX_CSS = """
-@keyframes nbPageEnter{0%{opacity:0;transform:translateY(8px) scale(.992)}100%{opacity:1;transform:none}}
-@keyframes nbDissolve{0%{opacity:0;transform:scale(1.015)}100%{opacity:1;transform:none}}
-@keyframes nbHyperspace{0%{opacity:0;transform:scale(1.06)}40%{opacity:.95}100%{opacity:0;transform:scale(1)}}
-@keyframes portalSheen{0%{transform:translateX(-160%) skewX(-22deg)}45%,100%{transform:translateX(280%) skewX(-22deg)}}
+@keyframes pagefade{from{opacity:0}}
 @keyframes portalFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes orbitCW{to{transform:rotate(360deg)}}
 @keyframes orbitCCW{to{transform:rotate(-360deg)}}
@@ -382,19 +379,14 @@ NEBULA_FX_CSS = """
 @keyframes nodePulse{0%,100%{opacity:.78}50%{opacity:1}}
 @keyframes radarSweep{to{transform:rotate(360deg)}}
 @keyframes radarExpand{0%{transform:scale(.92);opacity:.2}60%{transform:scale(1.04);opacity:1}100%{transform:scale(1);opacity:1}}
-@keyframes snapLine{0%{transform:translateX(-100%)}100%{transform:translateX(200%)}}
 @keyframes snapCount{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
-@keyframes insightReveal{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
 @keyframes insightSweep{0%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(240%) skewX(-18deg)}}
-.nb.page-enter{animation:nbPageEnter .26s cubic-bezier(.22,1,.36,1) both}
-.nb.fx-dissolve{animation:nbDissolve .35s ease-out both}
-.nb .hyperspace-layer{position:absolute;inset:0;pointer-events:none;z-index:25;background:radial-gradient(circle at 50% 40%,rgba(46,230,240,.32),rgba(196,92,255,.22) 45%,transparent 75%);animation:nbHyperspace .55s ease-out forwards}
+.nb.page-enter{animation:pagefade .2s ease both}
 .nb .portal-bloom{position:absolute;inset:-10%;background:radial-gradient(circle at 28% 50%,rgba(177,60,255,.28),rgba(46,230,240,.14) 55%,transparent 75%);pointer-events:none}
 .nb .portal-img{animation:portalFloat 7s ease-in-out infinite}
 .nb .portal-ring-outer,.nb .portal-ring-inner{position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;border:1px dashed rgba(111,216,255,.35)}
 .nb .portal-ring-outer{width:240px;height:240px;margin:-120px;animation:orbitCW 28s linear infinite}
 .nb .portal-ring-inner{width:155px;height:155px;margin:-77.5px;border-color:rgba(196,92,255,.4);animation:orbitCCW 19s linear infinite}
-.nb .portal-sheen{position:absolute;top:-20%;bottom:-20%;width:32%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);pointer-events:none;animation:portalSheen 6.5s ease-in-out infinite}
 .nb .u-orbit-cw{animation:orbitCW 34s linear infinite}
 .nb .u-orbit-ccw{animation:orbitCCW 24s linear infinite}
 .nb .u-core{animation:coreSlow 6s ease-in-out infinite}
@@ -410,15 +402,13 @@ NEBULA_FX_CSS = """
 .nb .radar-marker.m-md{left:36%;top:58%;background:#ffd23f;box-shadow:0 0 8px #ffd23f}
 .nb .radar-marker.m-lo{left:56%;top:68%;background:#2ef2b0;box-shadow:0 0 8px #2ef2b0}
 .nb .radar-badge{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:rgba(10,7,36,.82);border:1px solid #d9a0ff99;border-radius:999px;padding:calc(2*var(--u)) calc(8*var(--u));font-size:calc(9.5*var(--u));font-weight:700;color:#fff;box-shadow:0 0 12px #b13cff88;white-space:nowrap}
-.nb .snap-energy{position:absolute;left:0;right:0;top:0;height:2px;overflow:hidden;pointer-events:none}
-.nb .snap-energy::after{content:"";display:block;width:45%;height:100%;background:linear-gradient(90deg,transparent,#2ee6f0,#c45cff,transparent);animation:snapLine 4.8s linear infinite}
 .nb .snap-countup .snap-val{animation:snapCount .45s cubic-bezier(.22,1,.36,1) both}
 .nb .snap-ic{animation:nodePulse 3.6s ease-in-out infinite}
 .nb .pill,.nb .ntab{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
 .nb .pill::after{content:"";position:absolute;left:14%;right:14%;bottom:2px;height:2px;background:linear-gradient(90deg,#2ee6f0,#fff,#ff4fd8);border-radius:999px}
 .nb .c{transition:border-color .22s,box-shadow .22s,transform .22s}
 .nb .c:hover{border-color:#d9a0ffcc;box-shadow:0 0 calc(18*var(--u)) #9d6bff77}
-.nb .insight-card{animation:insightReveal .34s cubic-bezier(.22,1,.36,1) both;overflow:hidden}
+.nb .insight-card{animation:pagefade .2s ease both;overflow:hidden}
 .nb .insight-card:hover::before{content:"";position:absolute;top:0;bottom:0;width:36%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:insightSweep .65s ease-out}
 @media(prefers-reduced-motion:reduce){.nb *,.nb::before,.nb::after{animation:none!important;transition:none!important}}
 """
@@ -465,7 +455,7 @@ OVERVIEW_COLOR_CSS = """
 .nb .portal-card>.portal-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 50%;z-index:0;filter:saturate(1.22) contrast(1.06)}
 .nb .portal-card::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(3,8,28,.97) 0%,rgba(5,12,38,.91) 30%,rgba(8,13,42,.67) 49%,rgba(8,13,42,.10) 78%,rgba(8,13,42,.04) 100%),linear-gradient(0deg,rgba(4,8,28,.30),transparent 48%)}
 .nb .portal-bloom{z-index:2;opacity:.65;background:radial-gradient(ellipse at 78% 45%,rgba(0,222,255,.20),transparent 28%),radial-gradient(ellipse at 62% 12%,rgba(255,67,183,.22),transparent 38%),radial-gradient(ellipse at 92% 85%,rgba(255,174,65,.18),transparent 34%)}
-.nb .portal-ring-outer,.nb .portal-ring-inner,.nb .portal-sheen{z-index:2}
+.nb .portal-ring-outer,.nb .portal-ring-inner{z-index:2}
 .nb .hero-copy{z-index:3!important;border:1px solid rgba(91,218,255,.18)!important;border-left:3px solid #43dcff!important;border-radius:12px!important;background:linear-gradient(100deg,rgba(3,7,25,.94) 0%,rgba(5,10,34,.82) 58%,rgba(8,13,42,.28) 100%)!important;box-shadow:inset 0 0 28px rgba(0,210,255,.07)!important;backdrop-filter:blur(3px)}
 .nb .hero-eyebrow{z-index:4!important;color:#75eaff!important;letter-spacing:.13em;text-shadow:0 1px 10px #020817,0 0 12px #00cfff!important}
 .nb .hero-title{z-index:4!important;font-size:calc(42*var(--u))!important;line-height:1.02!important;letter-spacing:-.035em!important;color:#fff!important;text-shadow:0 3px 2px #030718,0 0 14px rgba(0,0,0,.95),0 0 24px rgba(40,210,255,.26)!important}
@@ -491,7 +481,7 @@ OVERVIEW_COLOR_CSS = """
 .nb .recent-heading{color:#7de7ff!important;text-shadow:0 0 10px #00cfff44!important}
 .nb .c:hover{filter:brightness(1.08)}
 @media(max-width:900px){.nb .hero-title{font-size:calc(38*var(--u))!important}.nb .hero-copy{background:linear-gradient(100deg,rgba(3,8,28,.84),rgba(5,10,34,.52))!important}}
-@media(prefers-reduced-motion:reduce){.nb .portal-img,.nb .portal-sheen,.nb .snap-energy::after{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.nb .portal-img{animation:none!important}}
 """
 
 def nebula_overview(past=None, totals=None):
@@ -521,8 +511,6 @@ def nebula_overview(past=None, totals=None):
     cur_page = st.session_state.get("page", st.session_state.get("tab", "Overview"))
     page_anim_cls = " page-enter" if st.session_state.get("_last_page") != cur_page else ""
     st.session_state["_last_page"] = cur_page
-    fx_mode = " fx-hyperspace" if st.session_state.get("_fx_burst") else ""
-    st.session_state["_fx_burst"] = False
     tabs = (("Key Takeaways", 350, 112), ("Risk Trends", 464, 92), ("Clause Patterns", 558, 108), ("Recommendations", 668, 128))
 
     # Top 3 clauses for AI Contract X-Ray (with fallback preview items if no clauses are saved yet)
@@ -560,7 +548,7 @@ def nebula_overview(past=None, totals=None):
         box(12, 48, 825, 212,
             f"<div class='portal-bloom'></div>"
             f"<img class='portal-img' src='{art('portal')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(12*var(--u))'>"
-            f"<div class='portal-ring-outer'></div><div class='portal-ring-inner'></div><div class='portal-sheen'></div>",
+            f"<div class='portal-ring-outer'></div><div class='portal-ring-inner'></div>",
             "c portal-card", "overflow:hidden"),
         box(22, 61, 505, 178, "", "hero-copy", "pointer-events:none"),
         t(34, 72, "CONTRACT INTELLIGENCE PLATFORM", 9.5, "#6fd8ff", 700, "hero-eyebrow"),
@@ -581,7 +569,7 @@ def nebula_overview(past=None, totals=None):
         box(1124, 128, 112, 108, "<i>📊</i><b>3. Explore</b>Review findings,<br>trends and options", "c step"),
 
         # Intelligence Snapshot horizontal strip
-        box(12, 274, 1238, 76, "<div class='snap-energy'></div>", "c snap-strip"),
+        box(12, 274, 1238, 76, "", "c snap-strip"),
         t(28, 290, "📊", 26),
         t(66, 294, "Intelligence Snapshot", 14, "#fff", 700),
         t(66, 314, "Your contracts at a glance.", 9.5, "#b9b0ff"),
@@ -625,7 +613,7 @@ def nebula_overview(past=None, totals=None):
         h.append(box(x, 656, w, 28, name, "pill" if name == tab else "ntab"))
     for idx_c, (x, (col, ic, head, sub)) in enumerate(zip((26, 299, 572), insight_cards(tab, past, clauses))):
         h += [
-            box(x, 699, 256, 100, "", "c insight-card", f"border-color:{col};background:linear-gradient(135deg,{col}30,#100c3acc);animation-delay:{idx_c*0.07:.2f}s"),
+            box(x, 699, 256, 100, "", "c insight-card", f"border-color:{col};background:linear-gradient(135deg,{col}30,#100c3acc)"),
             t(x + 14, 718, ic, 32),
             t(x + 62, 714, escape(head), 12, weight=700),
             t(x + 62, 737, "<br>".join(map(escape, wrap(sub, 30)[:2])), 10.5),
@@ -671,8 +659,7 @@ def nebula_overview(past=None, totals=None):
     html(f"<style>{''.join(css)}</style>")
     with st.container(key="board"):
         polish()
-        burst = "<div class='hyperspace-layer'></div>" if fx_mode else ""
-        html(neon(f'<div class="nb{page_anim_cls}{fx_mode}">{burst}{"".join(h)}</div>'))
+        html(neon(f'<div class="nb{page_anim_cls}">{"".join(h)}</div>'))
         for key, x, y, w, ht, fn, arg in hot:
             with st.container(key=f"h{key}"):
                 st.button(key, key=key, on_click=fn, args=(arg,))
