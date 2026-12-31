@@ -16,7 +16,7 @@ if hasattr(time, "tzset"):
     os.environ["TZ"] = "IST-05:30"
     time.tzset()
 
-st.set_page_config("ContraDuo", "⚖️", layout="wide", initial_sidebar_state="auto")
+st.set_page_config("ContraDuo", "⚖️", layout="wide", initial_sidebar_state="expanded")
 graph = st.cache_resource(build_graph)()
 # lighter tiranga bands for the ContraDuo name, on the sign-in page too
 st.markdown("<style>html body .stApp .tri.tri.tri,html body .stApp .tri.tri.tri span{background:linear-gradient(90deg,"
