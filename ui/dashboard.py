@@ -259,47 +259,108 @@ def insight_cards(tab, past, clauses):
 
 
 def nebula_overview(past=None, totals=None):
-    """Full Nebula Overview canvas (1260 x 819) with all embedded artwork and click targets."""
+    """Full Nebula Overview canvas (1260 x 819) matching the target layout exactly."""
     past = past or []
     clauses = [c for _, v, _ in past for c in v.get("clauses", []) if "level" in c]
     levels = [c["level"] for c in clauses]
     high = levels.count("High")
     mid = levels.count("Medium")
     low = levels.count("Low")
+    total_risks = high + mid + low or 1
+    hp, mp, lp = round(100 * high / total_risks), round(100 * mid / total_risks), round(100 * low / total_risks)
     P_ = "#c45cff"
+
+    # Stats for Intelligence Snapshot strip
+    n_agreements = len(past)
+    n_issues = high + mid
+    compliance = max(0, 100 - round(100 * (high * 2 + mid) / (max(len(clauses), 1) * 2))) if clauses else 86
+    exposure = sum(float(v.get("exposure", 0) or 0) for _, v, _ in past)
+    exposure_str = f"${exposure:,.2f}M" if exposure else "$0.00M"
+    offers = sum(len(v.get("offers", [])) for _, v, _ in past)
 
     tab = st.session_state.get("insight", "Key Takeaways")
     tabs = (("Key Takeaways", 350, 112), ("Risk Trends", 464, 92), ("Clause Patterns", 558, 108), ("Recommendations", 668, 128))
 
+    # Top 3 clauses for AI Contract X-Ray
+    ranked = sorted(clauses, key=lambda c: {"High": 0, "Medium": 1, "Low": 2}.get(c.get("level", "Low"), 3))[:3]
+    xray_rows = []
+    for n, c in enumerate(ranked):
+        lvl = c.get("level", "Low")
+        col = {"High": "#ff4f8b", "Medium": "#ffd23f", "Low": "#2ef2b0"}.get(lvl, "#2ef2b0")
+        ic = {"High": "⚠️", "Medium": "🪙", "Low": "🛡️"}.get(lvl, "🛡️")
+        title = escape(str(c.get("clause", c.get("title", f"Clause {n + 1}")))[:28])
+        desc = escape(str(c.get("issue", c.get("summary", "Reviewed clause details.")))[:38])
+        y = 432 + n * 62
+        xray_rows.append(
+            box(174, y, 272, 52,
+                f"<div style='display:flex;align-items:center;gap:calc(8*var(--u));height:100%;padding:0 calc(10*var(--u))'>"
+                f"<span style='font-size:calc(18*var(--u))'>{ic}</span>"
+                f"<div style='flex:1;min-width:0'><b style='display:block;font-size:calc(11*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>{title}</b>"
+                f"<small style='color:#c7bfff;font-size:calc(9*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block'>{desc}</small></div>"
+                f"<span style='background:{col}28;border:1px solid {col};color:{col};border-radius:99px;padding:calc(2*var(--u)) calc(8*var(--u));font-size:calc(9*var(--u));font-weight:700'>{lvl}</span>"
+                f"</div>", "c", f"border-color:{col}88")
+        )
+    if not xray_rows:
+        xray_rows.append(box(174, 466, 272, 64, "<div style='display:grid;place-items:center;height:100%;color:#c7bfff;font-size:calc(11*var(--u))'>Run a review to inspect clauses.</div>", "c"))
+
     h = [
-        # Hero / Portal banner
-        box(9, 10, 828, 340, f"<img src='{art('portal')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(12*var(--u));opacity:.92'>", "c", "overflow:hidden"),
-        t(37, 46, "AI-POWERED CONTRACT INTELLIGENCE", 12, "#6fd8ff", 700),
-        t(37, 74, "ContraDuo", 64, "#fff", 800),
-        t(37, 152, "From complex contracts to clear decisions.", 16, "#e6dcff", 500),
-        box(37, 210, 345, 48, "📄 &nbsp;Launch Contract Review →", "pill big"),
+        # Page header
+        t(16, 12, "Overview", 22, "#fff", 700),
+        box(122, 26, 140, 3, "", "", "background:linear-gradient(90deg,#c45cff,#2ee6f0);border-radius:99px"),
 
-        # Right side quick actions / land artwork
-        box(848, 10, 402, 340, f"<img src='{art('land')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(12*var(--u));opacity:.45'>", "c", "overflow:hidden"),
-        box(848, 128, 108, 108, "<i>📄</i><b>Upload</b>New contract", "c step"),
-        box(986, 128, 108, 108, f"<i>📊</i><b>{len(past)}</b>Saved reviews", "c step"),
-        box(1123, 128, 108, 108, f"<i>⚠️</i><b>{high}</b>High risk", "c step"),
+        # Main Hero / Portal banner
+        box(12, 48, 825, 212, f"<img src='{art('portal')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(12*var(--u))'>", "c", "overflow:hidden"),
+        t(34, 72, "CONTRACT INTELLIGENCE PLATFORM", 9.5, "#6fd8ff", 700),
+        t(34, 92, "Understand", 38, "#fff", 800),
+        t(34, 134, "Your Contracts.", 38, "#e6dcff", 800),
+        t(34, 180, "Turn complex legal text into clear risks, financial impact", 11.5, "#dcd8ff", 400),
+        t(34, 196, "and actionable options, with AI agents.", 11.5, "#dcd8ff", 400),
+        box(34, 216, 240, 36, "☁ &nbsp;Analyse a Contract &nbsp;→", "pill", "font-size:calc(13*var(--u));font-weight:700"),
 
-        # Contract X-Ray bar
-        box(9, 363, 449, 50, f"<img src='{art('xray')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(12*var(--u));opacity:.55'>", "c", "overflow:hidden"),
-        t(26, 379, "⚠️ &nbsp;Contract X-Ray &nbsp;• &nbsp;Inspect Clauses →", 14, "#fff", 700),
+        # Get Started card (top right)
+        box(851, 48, 399, 212, f"<img src='{art('land')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;border-radius:calc(12*var(--u))'>", "c", "overflow:hidden"),
+        t(868, 66, "🚀 &nbsp;Get Started with ContraDuo", 14, "#fff", 700),
+        t(868, 88, "Turn your agreement into actionable insights in three steps.", 9.5, "#dcd8ff"),
+        box(868, 128, 112, 108, "<i>📄</i><b>1. Upload</b>Your contract<br>(PDF / DOCX)", "c step"),
+        t(984, 174, "→", 16, "#6fd8ff", 700),
+        box(996, 128, 112, 108, "<i>🧠</i><b>2. Analyse</b>AI agents extract<br>risks and insights", "c step"),
+        t(1112, 174, "→", 16, "#c45cff", 700),
+        box(1124, 128, 112, 108, "<i>📊</i><b>3. Explore</b>Review findings,<br>trends and options", "c step"),
 
-        # Risk Radar card
-        box(9, 424, 449, 210, "", "c"),
-        t(26, 438, "Risk Distribution", 15, weight=700),
-        t(26, 462, f"High: {high} &nbsp;• &nbsp;Med: {mid} &nbsp;• &nbsp;Low: {low}", 11, "#6fd8ff"),
-        box(236, 430, 200, 198, radar(high, mid, low), ""),
+        # Intelligence Snapshot horizontal strip
+        box(12, 274, 1238, 76, "", "c"),
+        t(28, 290, "📊", 26),
+        t(66, 294, "Intelligence Snapshot", 14, "#fff", 700),
+        t(66, 314, "Your contracts at a glance.", 9.5, "#b9b0ff"),
+        box(274, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>📄</span><div><b style='font-size:calc(18*var(--u))'>{n_agreements}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Agreements</div></div></div>", "c"),
+        box(468, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>⚠️</span><div><b style='font-size:calc(18*var(--u))'>{n_issues}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Total Issues</div></div></div>", "c", "border-color:#ff4f8b88"),
+        box(662, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🛡️</span><div><b style='font-size:calc(18*var(--u))'>{compliance}%</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Compliance Score</div></div></div>", "c", "border-color:#2ef2b088"),
+        box(856, 286, 186, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🪙</span><div><b style='font-size:calc(18*var(--u))'>{exposure_str}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Financial Exposure</div></div></div>", "c", "border-color:#ffd23f88"),
+        box(1056, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🤝</span><div><b style='font-size:calc(18*var(--u))'>{offers}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Negotiation Offers</div></div></div>", "c", "border-color:#c45cff88"),
 
-        # Universe / Constellation card
-        box(470, 363, 396, 268, f"<img src='{art('universe')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;border-radius:calc(12*var(--u))'>" + universe(), "c", "overflow:hidden"),
-        t(486, 376, "AI Agent Constellation", 14, "#6fd8ff", 700),
+        # Row 2 left: AI Contract X-Ray
+        box(12, 363, 449, 268, "", "c"),
+        t(26, 376, "🗂️ &nbsp;AI Contract X-Ray", 14, "#fff", 700),
+        t(26, 396, "Clause-level view with risks, impact and action.", 9.5, "#c7bfff"),
+        box(24, 424, 140, 194, f"<img src='{art('xray')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(10*var(--u))'>", "c", "overflow:hidden"),
+        *xray_rows,
 
-        # Contract Insights Engine
+        # Row 2 center: Contract Universe
+        box(470, 363, 396, 268, f"<img src='{art('universe')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.32;border-radius:calc(12*var(--u))'>" + universe(), "c", "overflow:hidden"),
+        t(486, 376, "🤖 &nbsp;Contract Universe", 14, "#fff", 700),
+        t(486, 396, "A dynamic map of how your contract terms connect.", 9.5, "#c7bfff"),
+
+        # Row 2 right: Risk Distribution
+        box(876, 363, 374, 268, "", "c"),
+        t(892, 376, "🛡️ &nbsp;Risk Distribution", 14, "#fff", 700),
+        t(892, 396, "Overall risk profile across your contracts.", 9.5, "#c7bfff"),
+        box(886, 420, 210, 200, radar(high, mid, low), ""),
+        box(1106, 434, 130, 54, f"<div style='text-align:center;padding-top:calc(6*var(--u))'><b style='font-size:calc(20*var(--u))'>{high + mid + low}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Total Risks</div></div>", "c"),
+        t(1108, 514, f"<span style='color:#ff4f8b'>●</span> High &nbsp;{high} ({hp}%)", 11, "#fff", 600),
+        t(1108, 542, f"<span style='color:#ffd23f'>●</span> Medium &nbsp;{mid} ({mp}%)", 11, "#fff", 600),
+        t(1108, 570, f"<span style='color:#2ef2b0'>●</span> Low &nbsp;{low} ({lp}%)", 11, "#fff", 600),
+
+        # Row 3 left: Contract Insights Engine
         box(12, 646, 825, 165),
         t(30, 657, "🧠", 30),
         t(70, 656, "Contract Insights Engine", 15, weight=700),
@@ -320,11 +381,11 @@ def nebula_overview(past=None, totals=None):
     h += [box(851, 646, 399, 165), t(866, 655, "📄 &nbsp;Recent Agreements", 14, weight=700), t(1180, 658, "View All →", 11)]
     recent = sorted(past, key=lambda p: -p[2])[:3]
     hot = [
-        ("cta0", 37, 210, 345, 48, go, "New contract"),
+        ("cta0", 34, 216, 240, 36, go, "New contract"),
         ("nebgo", 470, 363, 396, 268, go, "Constellation"),
-        ("nebup", 848, 128, 108, 108, go, "New contract"),
-        ("nebres", 1123, 128, 108, 108, go, "Clause review"),
-        ("nebxr", 9, 363, 449, 50, go, "Clause review"),
+        ("nebup", 868, 128, 112, 108, go, "New contract"),
+        ("nebres", 1124, 128, 112, 108, go, "Clause review"),
+        ("nebxr", 12, 363, 449, 268, go, "Clause review"),
         *[(f"nebt{n}", x, 656, w, 28, pick, name) for n, (name, x, w) in enumerate(tabs)],
         *[(f"nebc{n}", x, 699, 256, 100, go, "Clause review") for n, x in enumerate((26, 299, 572))],
         ("nebal", 1170, 652, 70, 28, go, "Clause review"),
@@ -336,14 +397,14 @@ def nebula_overview(past=None, totals=None):
         hot.append((f"nebr{n}", 862, 684 + n * 40, 376, 34, open_review, tid))
     css = [f"""{P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
 {P} .st-key-board{{position:relative;container-type:inline-size;gap:0}}
-.nb{{--u:calc(100cqw/1260);position:relative;width:100%;aspect-ratio:1260/819;color:#fff;font-family:system-ui;line-height:1.3}}
+.nb{{--u:calc(100cqw/1260);position:relative;width:100%;aspect-ratio:1260/819;color:#fff;font-family:Poppins,system-ui;line-height:1.3}}
 .nb>div{{position:absolute;box-sizing:border-box;font-size:calc(11*var(--u))}} .nb .t{{white-space:nowrap}}
 .nb .c{{border:1px solid #8a55ffaa;border-radius:calc(12*var(--u));background:#100c3acc;box-shadow:0 0 calc(14*var(--u)) #6d36ff55}}
 .nb .g{{background:linear-gradient(90deg,#fff,#c45cff 70%);-webkit-background-clip:text;color:transparent}}
 .nb .pill{{display:grid;place-items:center;border:2px solid #d9a0ff;border-radius:99px;background:linear-gradient(90deg,#5b1fd0,#b13cff);box-shadow:0 0 calc(18*var(--u)) #b13cff}}
 .nb .big{{font-size:calc(17*var(--u));font-weight:700}}
 .nb .step{{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:calc(9*var(--u))}}
-.nb .step i{{font:normal calc(24*var(--u)) system-ui}} .nb .step b{{font-size:calc(14*var(--u))}}
+.nb .step i{{font:normal calc(24*var(--u)) system-ui}} .nb .step b{{font-size:calc(12*var(--u));margin:calc(3*var(--u)) 0}}
 .nb .line{{display:flex;align-items:center;justify-content:space-between;padding:0 calc(9*var(--u));font-size:calc(10*var(--u));white-space:nowrap;overflow:hidden}}
 .nb .ntab{{display:grid;place-items:center}}
 .nb em{{font-style:normal;font-weight:700}}
