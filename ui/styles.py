@@ -52,7 +52,6 @@ html body [data-testid="stForm"] [data-testid="stTextInputRootElement"]:focus-wi
 
 # Additions only: smooth transitions, health ring and decision progress
 MOTION = """<style>
-[role="tabpanel"]{animation:rise .45s cubic-bezier(.2,.8,.2,1)}
 [role="tab"],.stButton button,.stDownloadButton button,[data-testid="stExpander"]{transition:transform .25s,box-shadow .25s,border-color .25s,background .25s}
 [role="tab"]:hover,.stButton button:hover,.stDownloadButton button:hover{transform:translateY(-2px)}
 .stButton button:active{transform:scale(.97)}.stButton button:disabled{transform:none}
@@ -70,14 +69,6 @@ MOTION = """<style>
 .kicker{color:#f7f4ec;font-size:1rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;margin-bottom:4px}
 
 /* tab changes: the panel sweeps in and its blocks follow one by one */
-[role="tabpanel"]{animation:sweep .55s cubic-bezier(.2,.8,.2,1)}
-[role="tabpanel"] [data-testid="stElementContainer"]{animation:pop .6s cubic-bezier(.2,.9,.3,1.15) backwards}
-[role="tabpanel"] [data-testid="stElementContainer"]:nth-child(2){animation-delay:.07s}
-[role="tabpanel"] [data-testid="stElementContainer"]:nth-child(3){animation-delay:.14s}
-[role="tabpanel"] [data-testid="stElementContainer"]:nth-child(4){animation-delay:.21s}
-[role="tabpanel"] [data-testid="stElementContainer"]:nth-child(n+5){animation-delay:.28s}
-@keyframes sweep{from{opacity:0;transform:translateX(46px) scale(.985);filter:blur(8px)}}
-@keyframes pop{from{opacity:0;translate:0 22px;scale:.97}}
 
 /* slow drifting light behind the page */
 [data-testid="stAppViewContainer"]::before{content:"";position:fixed;inset:-20%;pointer-events:none;background:radial-gradient(circle at 25% 30%,#ffc53124,transparent 32%),radial-gradient(circle at 75% 65%,#ffd4541f,transparent 34%),radial-gradient(circle at 55% 15%,#ffe27a1a,transparent 28%);animation:drift 18s ease-in-out infinite alternate}
@@ -720,12 +711,8 @@ HOLO = """<style>
 .kpi em{font-style:normal;font-size:1.6rem;width:54px;height:54px;display:grid;place-items:center;border-radius:14px;color:var(--c);background:color-mix(in srgb,var(--c) 17%,transparent)}
 .kpi b{font-size:2.3rem;line-height:1.2}
 .panel{border-radius:18px;background:linear-gradient(160deg,#0e2140bb,#061020dd)}.empty{padding:26px 0}
-[role="tabpanel"]{animation:materialise .7s cubic-bezier(.2,.8,.2,1)}
-@keyframes materialise{0%{opacity:0;clip-path:inset(0 0 100% 0);filter:brightness(2.5) hue-rotate(60deg) blur(10px);translate:0 24px}60%{filter:brightness(1.4) blur(1px)}100%{opacity:1;clip-path:inset(0)}}
-[role="tabpanel"]::before{content:"";display:block;height:2px;background:linear-gradient(90deg,transparent,#5fdcf2,#a97bff,transparent);animation:beam .9s ease-out forwards}
-@keyframes beam{from{scale:0 1}60%{scale:1 3}to{opacity:.25}}
 @media(max-width:900px){.hero{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.hero::after,[role="tabpanel"],[role="tabpanel"]::before{animation:none}}
+@media(prefers-reduced-motion:reduce){.hero::after{animation:none}}
 .block-container{max-width:none!important;padding:1rem 1.6rem!important}
 [data-testid="stSidebar"]{min-width:250px}
 [data-testid="stExpandSidebarButton"]{visibility:visible!important;color:#5fdcf2;background:#0a1830;border:1px solid #5fdcf266}
