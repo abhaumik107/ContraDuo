@@ -273,8 +273,7 @@ h4{margin-bottom:6px}.ttl{margin-bottom:6px}.ttl h2{font-size:28px}.ic{width:42p
 
 # finishing layer: orbiting edge light, glowing streams and drawn neon icons instead of emoji
 FX = """<style>@property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
-.p{position:relative}.p::after{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2px;pointer-events:none;background:conic-gradient(from var(--a),transparent 0 68%,var(--c,#4f8cff) 82%,#fff 87%,transparent 93%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ring 6s linear infinite}
-@keyframes ring{to{--a:360deg}}
+.p{position:relative}
 h4{display:flex;align-items:center;gap:8px}h4::before{content:"";width:4px;height:16px;border-radius:4px;background:var(--c,#4f8cff);box-shadow:0 0 10px var(--c,#4f8cff)}
 .ttl h2{background:linear-gradient(90deg,#fff 20%,#7fe9ff,#c79bff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .big{text-shadow:0 0 14px var(--c,#4f8cff)}.hero path.f{filter:drop-shadow(0 0 5px #7fd8ff)}.hero{background:radial-gradient(ellipse at 50% 55%,#3f63ff4d,#7a2fd022 40%,transparent 66%)}
@@ -300,11 +299,7 @@ body::after{
     radial-gradient(ellipse at 50% 50%,rgba(178,107,255,.08),transparent 60%);
 }
 
-/* Prismatic neon edge ring + colorful hover burst */
-.p::after{
-  background:conic-gradient(from var(--a),transparent 0 56%,#2ee6f0 70%,#b26bff 79%,#ff4fd8 86%,#ffc83d 92%,#fff 95%,transparent 99%)!important;
-  animation:ring 4.2s linear infinite!important;
-}
+/* hover burst */
 .p:hover{
   transform:translateY(-3px) scale(1.008)!important;
   border-color:#ff7be9!important;
@@ -355,7 +350,7 @@ body::after{
 }
 @keyframes holoShift{to{background-position:240% 0}}
 
-@media(prefers-reduced-motion:reduce){.p,.p::after,.hero::after,.sci-rip{animation:none!important;transition:none!important}}</style>
+@media(prefers-reduced-motion:reduce){.p,.hero::after,.sci-rip{animation:none!important;transition:none!important}}</style>
 <script>(()=>{
   // Lightweight colorful floating particle field
   const cv=document.createElement('canvas');cv.id='sci-stars';document.body.prepend(cv);
@@ -882,10 +877,7 @@ DASH_PAGE = """<style>
 .stApp.stApp .st-key-cr_below [class*="st-key-cl_"] [data-testid="stExpander"]{border:1.5px solid var(--k)!important;background:linear-gradient(90deg,color-mix(in srgb,var(--k) 22%,#0a0f2e),#0a0f2e 55%)!important;box-shadow:0 0 14px color-mix(in srgb,var(--k) 45%,transparent)!important}
 .stApp.stApp .st-key-cr_below .st-key-all_Approve button{background:linear-gradient(100deg,#046b4a,#12c977,#0a7f8c,#046b4a)!important;background-size:300% 100%!important;border-color:#2ef2a0!important}
 .stApp.stApp .st-key-cr_below .st-key-all_Reject button{background:linear-gradient(100deg,#7a0f3a,#e8265c,#8b1f8f,#7a0f3a)!important;background-size:300% 100%!important;border-color:#ff4d79!important}
-@property --crA{syntax:'<angle>';initial-value:0deg;inherits:false}
 .stApp .st-key-cr_below [data-testid="stExpander"]{position:relative}
-.stApp .st-key-cr_below [data-testid="stExpander"]::before{content:"";position:absolute;inset:-2px;border-radius:15px;padding:2px;pointer-events:none;background:conic-gradient(from var(--crA),transparent 0 62%,#4fe3ff 76%,#fff 82%,#ff6be8 88%,transparent 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:crRing 5s linear infinite}
-@keyframes crRing{to{--crA:360deg}}
 .stApp .st-key-cr_below [data-testid="stExpander"]:hover{box-shadow:0 0 26px #7a5cffaa!important}
 .stApp .st-key-cr_below button{border:1px solid #7a5cff!important;background:linear-gradient(100deg,#1a1560,#3b1a78,#0f3a72,#1a1560)!important;background-size:300% 100%!important;box-shadow:0 0 12px #7a5cff66;animation:crFlow 6s linear infinite}
 @keyframes crFlow{to{background-position:300% 0}}
@@ -904,12 +896,8 @@ def _scenery():
     radar = ('<g transform="translate(330 800)" fill="none" stroke="#2ee6f0">' + "".join(f'<circle r="{r}" stroke-opacity=".2"/>' for r in (60, 120, 180, 240)) +
              '<path d="M-240 0H240M0 -240V240" stroke-opacity=".14"/><g><path d="M0 0L240 0A240 240 0 0 0 208 -120Z" fill="#2ee6f0" fill-opacity=".13" stroke="none"/>'
              '<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="8s" repeatCount="indefinite"/></g></g>')
-    meteors = "".join(f'<g opacity="0"><path d="M{x} {y}l90 40" stroke="url(#t)" stroke-width="2.5" stroke-linecap="round"/>'
-                      f'<animateTransform attributeName="transform" type="translate" values="0 0;380 170" dur="{d}s" begin="{b}s" repeatCount="indefinite"/>'
-                      f'<animate attributeName="opacity" values="0;1;0;0" keyTimes="0;.12;.35;1" dur="{d}s" begin="{b}s" repeatCount="indefinite"/></g>'
-                      for x, y, d, b in ((120, 40, 6, 0), (640, 10, 8, 2.5), (1040, 320, 7, 4), (260, 420, 9, 1.2)))
     art = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs>{hexes}</defs>'
-           f'<rect width="1600" height="900" fill="url(#h)"/>{planet}{radar}{meteors}</svg>')
+           f'<rect width="1600" height="900" fill="url(#h)"/>{planet}{radar}</svg>')
     return ("<style>html body .stApp.stApp.stApp.stApp [data-testid=\"stAppViewContainer\"]{background:url(\"data:image/svg+xml;base64,"
             + base64.b64encode(art.encode()).decode() + "\") center/cover fixed!important}</style>")
 
@@ -1216,7 +1204,6 @@ def clause_dashboard(name, clauses, status, times, links, ai_ran, runs, reviews_
   .tr>svg{width:100%!important;height:auto!important}
   #pick{position:static;width:100%;height:40px;opacity:1;background:#0b1240;color:#fff;border:1px solid #5d7cff;border-radius:10px;order:1;padding:0 10px}
 }
-.comet{stroke-dasharray:90 910;animation:comet 5s linear infinite;pointer-events:none;filter:drop-shadow(0 0 4px #9fe8ff)}@keyframes comet{to{stroke-dashoffset:-1000}}
 #net{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hd text[font-size="34"]{fill:url(#holoText);filter:drop-shadow(0 0 8px #7a5cff)}
 .corner{animation:blink 2.2s ease-in-out infinite alternate}@keyframes blink{to{opacity:.35}}
@@ -1249,9 +1236,6 @@ if(a=='full'){const d=P();d.fullscreenElement?d.exitFullscreen():d.documentEleme
 document.getElementById('pick').onchange=e=>press('cr_pick'+e.target.value);
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches,D=document.querySelector('.d'),NS='http://www.w3.org/2000/svg';
 if(still)document.querySelectorAll('svg').forEach(x=>x.pauseAnimations&&x.pauseAnimations());else{
-// a comet of light circling every card
-document.querySelectorAll('rect[filter="url(#edge)"]').forEach((r,i)=>{const c=r.cloneNode();c.removeAttribute('filter');c.setAttribute('fill','none');
-c.setAttribute('stroke',['#4fe3ff','#ff7be9','#b9a3ff'][i%3]);c.setAttribute('stroke-width','2.6');c.setAttribute('pathLength','1000');c.setAttribute('class','comet');c.style.animationDelay=(-i*.7)+'s';r.after(c)});
 // drifting particles with links between close ones, plus a scan line
 const cv=document.createElement('canvas');cv.id='net';D.prepend(cv);const g=cv.getContext('2d'); // behind the cards
 
