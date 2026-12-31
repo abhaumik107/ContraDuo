@@ -1273,3 +1273,175 @@ const _toTop=()=>{try{const P=parent.document;for(const sel of ['[data-testid="s
         st.button("sky", key="cr_sky", on_click=ui.go, args=("Constellation",))
         for i, (t, _) in enumerate(reviews_):
             st.button(str(i), key=f"cr_pick{i}", on_click=ui.open_review, args=(t,))
+
+
+# ---- Deal pages: Decoded, Simulator, Fairness, Fine Print. Local rules only, no model call ----
+SAMPLE = [
+    "The Tenant shall pay a monthly rent of Rs. 18,000 by the due date each month.",
+    "The Tenant shall pay a refundable security deposit of Rs. 36,000.",
+    "This agreement is for a period of 11 months and shall automatically renew unless either party gives notice.",
+    "The Tenant shall maintain the property in good condition. The Tenant shall give 30 days' notice to leave early.",
+    "The Tenant shall pay a penalty of Rs. 18,000 on early termination of this agreement.",
+    "The Landlord shall provide a safe and habitable property. The Landlord shall return the security deposit as per these terms.",
+    "The Landlord may deduct from the deposit for damages or dues.",
+    "Neither party is liable for delay due to force majeure, including natural disasters, pandemic or war.",
+]
+# title, pattern, level, meaning, what it does to you
+FINE = (
+    ("Automatic renewal", r"auto\w*.{0,20}renew|renew\w*.{0,20}automatic", "Medium", "It may continue by itself unless you give notice before the end date.", "bad"),
+    ("Early exit penalty", r"(penalt|charge|forfeit|fee).{0,100}(early|terminat)|(early|terminat).{0,100}(penalt|forfeit)", "Medium", "You may have to pay if you end the agreement early.", "bad"),
+    ("Deposit deductions", r"deduct.{0,80}deposit|deposit.{0,80}(deduct|forfeit)", "Review", "Money can be cut from your deposit. Check the conditions.", "bad"),
+    ("Broad force majeure", r"force majeure|act of god", "Review", "Some events can excuse delay or non-performance.", "ok"),
+    ("One-sided changes", r"sole discretion|at any time.{0,40}(change|amend|revise|add)|(change|amend|revise|add).{0,60}at any time", "High", "The other side can change things on its own.", "bad"),
+    ("Unlimited liability", r"unlimited.{0,60}liabil|liabil.{0,80}unlimited", "High", "There is no upper limit on what you may owe.", "bad"),
+    ("Indemnity", r"indemnif", "Review", "You may have to cover the other side's losses.", "bad"),
+    ("Restraint after exit", r"non-?compet|non-?solicit|shall not.{0,80}(compet|solicit)", "Medium", "It limits what you can do, even later.", "bad"),
+)
+
+def rupee(v):
+    s = f"{int(round(v))}"
+    head, tail = s[:-3], s[-3:]
+    head = re.sub(r"(?<=\d)(?=(\d\d)+$)", ",", head)
+    return "₹" + (f"{head},{tail}" if head else tail)
+
+def deal_facts(sections, role):
+    text = " ".join(" ".join(x.split()) for x in sections)
+    lines = [x.strip() for x in re.split(r"(?<=[.;])\s+(?=[A-Z])|\s*//\s*", text) if x.strip()]
+    rows, _ = money_map(sections)
+    monthly = next((r["amount"] for r in rows if re.search(r"month", r["source"], re.I) and r["kind"] in ("Payment", "Deposit")
+                    and re.search(r"\brent\b|salary|fee|pay", r["source"], re.I) and not re.search(r"deposit", r["source"], re.I)), 0)
+    deposit = max((r["amount"] for r in rows if r["kind"] == "Deposit"), default=0)
+    span = re.search(r"(?:period|term|duration)\D{0,40}?(\d+)\)?\s*(month|year)", text, re.I)
+    months = int(span[1]) * (12 if span[2].lower() == "year" else 1) if span else 0
+    penalty = next((r["amount"] for r in rows if re.search(r"terminat|early|exit", r["source"], re.I) and r["kind"] in ("Penalty", "Damages", "Payment", "Other")), 0)
+    mine, theirs = [], []
+    for x in lines:
+        m = re.match(r"(?:\d+[.)]\s*)?(?:The\s+)?([A-Z]\w+)\s+(shall|must|will|agrees to)\b", x)
+        if m and m[1].lower() not in ("this", "agreement", "it"):
+            (mine if m[1].lower() == role.lower() else theirs).append(x)
+    found = []
+    for title, pattern, level, meaning, side in FINE:
+        hit = next((x for x in lines if re.search(pattern, x, re.I)), None)
+        if hit:
+            found.append({"t": title, "l": level, "m": meaning, "x": hit, "side": side})
+    good = [label for label, pattern in (("Clear payment amount stated", r"(Rs\.?|₹|INR)\s?\d"), ("Duration is defined", r"(period|term|duration)\D{0,40}\d+"),
+            ("Notice period is defined", r"\d+\)?\s*days?.{0,20}notice|notice.{0,30}\d+\)?\s*days?"), ("Force majeure protection included", r"force majeure"),
+            ("Disputes process is stated", r"arbitrat|jurisdiction")) if re.search(pattern, text, re.I)]
+    bad = [f for f in found if f["side"] == "bad"]
+    cost = sum({"High": 12, "Medium": 8, "Review": 4}[f["l"]] for f in bad)
+    fairness = max(20, min(95, 72 + 4 * len(good) - cost))
+    bars = [("Your flexibility", max(10, 90 - 10 * len(bad) - (10 if not re.search("notice", text, re.I) else 0))),
+            ("Other party's flexibility", min(95, 55 + 10 * len(bad))),
+            ("Financial risk for you", min(95, 15 + 12 * sum(bool(re.search(r"penalt|deposit|liabil|indemn", f["t"] + f["x"], re.I)) for f in bad))),
+            ("Overall balance", fairness)]
+    return {"monthly": monthly, "deposit": deposit, "months": months, "penalty": penalty, "mine": mine[:3], "theirs": theirs[:3],
+            "found": found, "good": good, "bad": bad, "fairness": fairness, "bars": bars}
+
+DEAL_CSS = """<style>
+*{box-sizing:border-box}body{margin:0;padding:6px;font-family:system-ui,sans-serif;color:#eef1ff;background:#070a24}
+.g{display:grid;gap:12px;margin-bottom:12px}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}.g4{grid-template-columns:1.2fr 1fr 1fr 1fr 1fr}
+.c{--c:#4f8cff;min-width:0;border:1px solid var(--c);border-radius:14px;padding:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--c) 22%,#0b0f33),#090c28);box-shadow:0 0 14px color-mix(in srgb,var(--c) 40%,transparent),inset 0 0 18px color-mix(in srgb,var(--c) 14%,transparent)}
+h4{margin:0 0 10px;font-size:15px}small{color:#b9c2e8}b.big{display:block;font-size:24px;margin:2px 0}.center{text-align:center}.ico{font-size:30px}
+ul{list-style:none;margin:0;padding:0}li{font-size:13px;line-height:1.45;margin:7px 0}li::before{content:"●";color:var(--c);margin-right:8px}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:3px 10px;background:var(--c);color:#0a0a1f;margin-left:8px}
+.row{display:flex;gap:10px;align-items:center;margin:9px 0;font-size:13px}.row .tag{min-width:140px;text-align:center;margin:0;padding:6px 10px}
+.arc{width:170px;height:92px;margin:6px auto;overflow:hidden;position:relative}.arc i{position:absolute;inset:0 0 auto;height:170px;border-radius:50%;background:conic-gradient(from 270deg,#2ef2a0,#ffd23f 25%,#ff4d79 50%,#0000 0);mask:radial-gradient(closest-side,#0000 68%,#000 70%)}
+.arc u{position:absolute;bottom:2px;left:50%;width:3px;height:66px;margin-left:-1px;background:#fff;border-radius:3px;transform-origin:bottom;transform:rotate(var(--a))}
+.ring{width:150px;height:150px;border-radius:50%;margin:auto;display:grid;place-items:center;background:conic-gradient(#2ef2a0 calc(var(--v)*1%),#ffffff18 0);filter:drop-shadow(0 0 10px #2ef2a088)}
+.ring div{width:118px;height:118px;border-radius:50%;background:#0a0e2c;display:grid;place-content:center;text-align:center;font-size:30px;font-weight:800}
+.bar{flex:1;height:10px;border-radius:9px;background:#ffffff18;overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
+button,select{font:600 13px system-ui;color:#eef1ff;background:#151a46;border:1px solid #6b5cff;border-radius:9px;padding:8px 16px;cursor:pointer}
+button.on{background:linear-gradient(90deg,#7b3cff,#c04bff);box-shadow:0 0 12px #b04bff}
+.chart{display:flex;align-items:flex-end;gap:6px;height:180px;margin-top:14px}.col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:11px}
+.col i{display:block;border-radius:5px 5px 0 0;background:linear-gradient(#d26bff,#6b2fd0);box-shadow:0 0 8px #b04bff}
+details{margin-bottom:10px}summary{cursor:pointer;list-style:none;display:flex;gap:14px;align-items:center}summary::after{content:"›";margin-left:auto;font-size:24px}details[open] summary::after{transform:rotate(90deg)}
+details p{font-size:13px;color:#cbd3f5;margin:10px 0 0}
+@media(max-width:700px){.g3,.g2,.g4{grid-template-columns:1fr}.chart{gap:2px;font-size:9px}}
+</style>"""
+TONE = {"High": "#ff4d79", "Medium": "#ffb22e", "Review": "#ffd23f"}
+
+def card(body, c="#4f8cff", cls=""):
+    return f'<div class="c {cls}" style="--c:{c}">{body}</div>'
+
+def bullets(items, empty="Not found in this contract."):
+    return "<ul>" + "".join(f"<li>{escape(str(x))}</li>" for x in items or [empty]) + "</ul>"
+
+def stat(icon, value, label, c):
+    return card(f'<div class="ico">{icon}</div><b class="big">{value}</b><small>{label}</small>', c, "center")
+
+def decoded_body(f):
+    money = lambda v: rupee(v) if v else "Not found"
+    high = sum({"High": 3, "Medium": 2, "Review": 1}[x["l"]] for x in f["bad"])
+    level, angle = ("Low", -60) if high < 3 else ("Low – Moderate", 35) if high < 7 else ("High", 68)
+    top = ('<div class="g g4">' + card('<div class="center" style="font-size:64px">🏠</div>', "#b04bff")
+           + stat("🪙", money(f["monthly"]), "Monthly payment", "#ffb22e") + stat("📅", f'{f["months"]} Months' if f["months"] else "Not found", "Duration", "#3b9dff")
+           + stat("🧱", money(f["deposit"]), "Security deposit", "#b26bff") + stat("🕒", "Explore", "See insights and options", "#2ef2a0") + "</div>")
+    duty = ('<div class="g g2">' + card("<h4>🛡️ Your responsibilities</h4>" + bullets(f["mine"]), "#2ee6a0")
+            + card("<h4>🤝 Other party's responsibilities</h4>" + bullets(f["theirs"]), "#d35cff") + "</div>")
+    know = "".join(f'<div class="row"><span class="tag" style="--c:{TONE[x["l"]]}">{x["t"]}</span>{x["m"]}</div>' for x in f["found"][:4]) or "<small>No common special terms found.</small>"
+    risk = f'<h4>Overall risk</h4><div class="arc"><i></i><u style="--a:{angle}deg"></u></div><b class="big" style="color:#2ef2a0">{level}</b>'
+    return top + duty + '<div class="g" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">' + card("<h4>📌 Key things to know</h4>" + know, "#b26bff") + card(risk, "#2ee6f0", "center") + "</div>"
+
+def simulator_body(f):
+    n, m, d = f["months"], f["monthly"], f["deposit"]
+    if not (n and m):
+        return card("<h4>Not enough figures</h4><small>This contract needs a monthly ₹ amount and a duration to run the simulator.</small>", "#ffb22e")
+    top = ('<div class="g g3">' + stat("🪙", rupee(m * n + d), f"Total commitment ({n} months)", "#ffb22e")
+           + stat("🛡️", rupee(d), "Upfront cost (deposit)", "#3b9dff") + stat("📅", rupee(m), "Monthly payment (recurring)", "#2ef2a0") + "</div>")
+    data = json.dumps({"n": n, "m": m, "d": d, "p": f["penalty"]})
+    return top + card('<button class="on">Payment timeline</button> <button>Cost breakdown</button> <button>Scenario analysis</button><div id="v"></div>', "#b26bff") + f"""
+<div class="g g2" style="margin-top:12px">{card('<h4>Try a what-if scenario</h4><select id="s"><option value="early">What if I leave early?</option><option value="full">What if I stay the full term?</option></select> <select id="k"></select> <button id="go">Simulate →</button>', "#b04bff")}{card('<h4>Estimated outcome</h4><div id="o">Press Simulate.</div>', "#ffb22e")}</div>
+<script>const D={data},$=i=>document.getElementById(i),R=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+const bar=(l,v,max)=>`<div class="col"><i style="height:${{v/max*80}}%"></i>${{l}}</div>`,line=(a,b)=>`<div class="row"><span style="flex:1">${{a}}</span><b>${{b}}</b></div>`;
+const views=[()=>{{const max=Math.max(D.d,D.m)||1;let h=bar('M0',D.d,max);for(let i=1;i<=D.n&&i<=60;i++)h+=bar('M'+i,D.m,max);return `<div class="chart">${{h}}</div><small>M0 is the deposit ${{R(D.d)}}. Each month after is ${{R(D.m)}}.</small>`}},
+()=>{{const t=D.m*D.n+D.d;return `<div class="chart">${{bar('Deposit '+R(D.d),D.d,t)+bar('Payments '+R(D.m*D.n),D.m*D.n,t)}}</div>`}},
+()=>[.25,.5,.75,1].map(p=>{{const k=Math.max(1,Math.round(D.n*p));return line('Leave after month '+k,R(D.m*k+(k<D.n?D.p:0))+' spent')}}).join('')];
+const tabs=[...document.querySelectorAll('button')].slice(0,3);tabs.forEach((b,i)=>b.onclick=()=>{{tabs.forEach(x=>x.classList.toggle('on',x===b));$('v').innerHTML=views[i]()}});$('v').innerHTML=views[0]();
+for(let i=1;i<D.n;i++)$('k').add(new Option('after month '+i,i));
+$('go').onclick=()=>{{const early=$('s').value==='early',k=early?+$('k').value||1:D.n,p=early?D.p:0;
+$('o').innerHTML=line('Total payments',R(D.m*k))+line('Penalty found in contract',early?(D.p?R(p):'No amount stated'):'None')+line('Deposit (refund depends on terms)',R(D.d))}};</script>"""
+
+def fairness_body(f):
+    score = f["fairness"]
+    verdict = "Mostly balanced" if score >= 70 else "Needs review" if score >= 50 else "One-sided"
+    top = card(f'<div style="display:flex;gap:30px;align-items:center;justify-content:center;flex-wrap:wrap"><div style="font-size:84px">⚖️</div><div class="ring" style="--v:{score}"><div>{score}%<small style="font-size:12px">Fairness score</small></div></div>'
+               f'<div style="max-width:260px"><span class="tag" style="--c:#2ef2a0;font-size:14px;margin:0">{verdict}</span><p>A quick rule-based estimate from the wording. Check the points below.</p></div></div>', "#3b9dff")
+    two = ('<div class="g g2" style="margin-top:12px">' + card("<h4>✅ What's favourable for you</h4>" + bullets(f["good"]), "#2ee6a0")
+           + card("<h4>⚠️ What could be more balanced</h4>" + bullets([x["m"] for x in f["bad"]], "No common one-sided terms found."), "#ffb22e") + "</div>")
+    bars = "".join(f'<div class="row"><span style="width:180px">{k}</span><span class="bar" style="--c:{c}"><i style="width:{v}%"></i></span><b>{v}%</b></div>'
+                   for (k, v), c in zip(f["bars"], ("#2ee6f0", "#2ef2a0", "#ffc83d", "#d35cff")))
+    return top + two + card("<h4>Balance breakdown</h4>" + bars, "#6b5cff")
+
+def fineprint_body(f):
+    n = len(f["found"])
+    top = card(f'<div style="display:flex;gap:18px;align-items:center"><div style="font-size:52px">🔭</div><div><b class="big">{n} Hidden or unusual term{"s" * (n != 1)} found</b><small>Common fine print that people often miss. Click one to see the wording.</small></div><div style="margin-left:auto;font-size:56px">🔍</div></div>', "#ff4fb0")
+    items = "".join(f'<details class="c" style="--c:{TONE[x["l"]]}"><summary><span class="ico">{i}</span><span><b>{x["t"]}</b><span class="tag">{x["l"]}</span><br><small>{x["m"]}</small></span></summary><p>{escape(x["x"])}</p></details>'
+                    for x, i in zip(f["found"], [
+                        {"Automatic renewal": "🔄", "Early exit penalty": "⚠️", "Deposit deductions": "🔒", "Broad force majeure": "☁️"}.get(x["t"], "📌") for x in f["found"]]))
+    return top + '<div style="height:12px"></div>' + (items or card("No common fine-print patterns found. Still read the full contract."))
+
+DEAL_PAGES = {
+    "Your Deal, Decoded": ("🗒️", "A plain-language summary of what this agreement means for you.", decoded_body, 780),
+    "Financial Simulator": ("🧮", "Understand the full cost and try different scenarios.", simulator_body, 760),
+    "Fairness Check": ("📋", "See how balanced and reasonable the agreement is for both sides.", fairness_body, 760),
+    "Fine Print Detector": ("📄", "Find hidden, unusual or easily overlooked terms.", fineprint_body, 680),
+}
+
+def deal_page(user, name, tid):
+    icon, sub, body, height = DEAL_PAGES[name]
+    ui.html(cosmos_css())
+    ui.html(DECK_CSS)
+    title, pick = st.columns([2.4, 1])
+    title.markdown(f'<div class="deck head"><h3>{icon} {name}</h3><p>{sub}</p></div>', unsafe_allow_html=True)
+    mine = {d: n for d, n, _ in store.docs(user)}
+    info = store.review_info(user, tid) if tid else None
+    if mine:
+        ids = list(mine)
+        start = info[0] if info and info[0] in mine else ids[0]
+        doc = pick.selectbox("Contract", ids, index=ids.index(start), format_func=mine.get, key="deal_doc")
+        sections = store.sections(user, doc)
+        role = info[1] if info and info[0] == doc else pick.text_input("Your role in the contract", "Tenant", key=f"deal_role{doc}")
+    else:
+        sections, role = SAMPLE, "Tenant"
+        st.caption("Sample preview of a rental agreement. Upload a contract to see your own.")
+    components.html(DEAL_CSS + body(deal_facts(sections, role)), height=height, scrolling=True)
