@@ -32,7 +32,7 @@ from ui.theme import TOPBAR_CSS
 from ui.theme import VISUALS
 from ui.theme import WOW_CSS
 from ui.theme import WOW_JS
-from ui.effects import FX_CSS, FX_JS
+from ui.effects import FX_CSS, FX_JS, overview_portal
 import retriever as store
 import streamlit as st
 
@@ -125,4 +125,6 @@ def shell(graph, user):
     with st.container(key="fxlayer2"):
         html(FX_CSS)
         st.html(FX_JS, unsafe_allow_javascript=True)
+        if changed and tab == "Overview":  # portal animation on coming back
+            st.html(overview_portal(st.session_state["bursts"]), unsafe_allow_javascript=True)
     return past
