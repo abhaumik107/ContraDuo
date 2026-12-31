@@ -175,7 +175,7 @@ def neon(markup):
 def polish():
     side = 'section[data-testid="stSidebar"]'
     html(f"""<style>@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap');
-.nb,.nb *,{P} .st-key-fxlayer,{P} .fx,{P} .q-grid,{P} .comet,{P} .chrome{{display:none!important}}
+{P} .st-key-fxlayer,{P} .fx,{P} .q-grid,{P} .comet,{P} .chrome{{display:none!important}}
 {P}::before,{P}::after,{P} .stMain::before,{P} .stMain::after{{display:none!important}}
 .nb .h1{{line-height:1.08!important;filter:drop-shadow(0 0 12px #7b4dff)}}
 .nb .step{{background:linear-gradient(160deg,#3b1f8acc,#140d45cc)}}
