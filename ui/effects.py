@@ -500,24 +500,32 @@ INTRO_JS = """<script>
   const end = () => {
     if (ended) return;
     ended = true;
-    c.style.opacity = 0; c.style.scale = 1.08; c.style.pointerEvents = "none";
+    c.style.opacity = 0; c.style.scale = 1.25; c.style.pointerEvents = "none";
     setTimeout(() => c.remove(), 650);
     document.querySelectorAll('.banner,[class*="st-key-agent"],[class*="st-key-risk"],.kpi,.panel,.st-key-activity,.insight,.st-key-recent,.sysbox').forEach((el, i) =>
       el.animate([{opacity: 0, translate: "0 24px"}, {opacity: 1, translate: "0 0"}], {duration: 220, delay: Math.min(i, 14) * 32, fill: "backwards"}));
   };
   c.onclick = end;
-  setTimeout(end, 5200);
+  setTimeout(end, 6200);
   const t0 = performance.now();
   const frame = now => {
     const t = (now - t0) / 1000;
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.fillStyle = "#02040d"; g.fillRect(0, 0, W, H);
     // the room opens out from the core, then the camera pushes in
-    const zoom = 1 + .09 * clamp((t - 1.3) / 3.9), scale = (art.width ? Math.max(W / art.width, H / art.height) : 1) * zoom;
-    const w = art.width * scale, h = art.height * scale, left = (W - w) / 2, top = (H - h) / 2;
-    const cx = W / 2, cy = top + h * .383, open = clamp((t - 1.3) / 1.1);
+    const zoom = 1.06 + .5 * Math.pow(1 - clamp((t - 1.3) / 1.4), 3) + .12 * clamp((t - 2.4) / 3.6) + .5 * Math.pow(clamp((t - 5.6) / .9), 3), scale = (art.width ? Math.max(W / art.width, H / art.height) : 1) * zoom;
+    const shake = 16 * Math.max(0, 1 - Math.abs(t - 1.55) / .3);
+    const w = art.width * scale, h = art.height * scale;
+    const left = (W - w) / 2 + Math.sin(t * 1.1) * W * .012 + Math.sin(t * 70) * shake, top = (H - h) / 2 + Math.cos(t * .9) * H * .008 + Math.cos(t * 90) * shake;
+    const cx = left + w / 2, cy = top + h * .383, open = clamp((t - 1.3) / 1.1);
     if (open && art.width) {
       g.save(); g.beginPath(); g.arc(cx, cy, open * open * Math.hypot(W, H), 0, 7); g.clip();
-      g.drawImage(art, left, top, w, h); g.restore();
+      g.drawImage(art, left, top, w, h);
+      // one short glitch: slices jump sideways
+      if (t > 3.9 && t < 4.15) for (let i = 0; i < 7; i++) {
+        const sy = Math.random() * .92;
+        g.drawImage(art, 0, sy * art.height, art.width, art.height * .04, left + (Math.random() - .5) * 70, top + sy * h, w, h * .04);
+      }
+      g.restore();
       g.globalCompositeOperation = "lighter";
       // orbit rings with a travelling spark
       [[.19, .055, -.2, "#ff4fd8", 1.7], [.17, .075, .18, "#a97bff", -1.3], [.14, .04, .05, "#2ee6f0", 2.2]].forEach(([rx, ry, tilt, colour, speed]) => {
@@ -528,6 +536,25 @@ INTRO_JS = """<script>
         g.beginPath(); g.arc(Math.cos(a + 2.4) * w * rx, Math.sin(a + 2.4) * w * ry, 4, 0, 7); g.fill();
         g.restore();
       });
+      // lightning jumping from the orb
+      if (t > 2.2) for (let i = 0; i < 5; i++) {
+        const a = i * 1.26 + Math.floor(t * 9) * 2.4;
+        g.globalAlpha = .55; g.strokeStyle = "#d9ccff"; g.lineWidth = 1.5; g.shadowColor = "#a97bff"; g.shadowBlur = 12;
+        g.beginPath(); g.moveTo(cx + Math.cos(a) * w * .095, cy + Math.sin(a) * w * .095);
+        for (let j = 1; j <= 5; j++) {
+          const r = w * (.095 + j * .022), b = a + (Math.random() - .5) * .35;
+          g.lineTo(cx + Math.cos(b) * r, cy + Math.sin(b) * r);
+        }
+        g.stroke(); g.shadowBlur = 0;
+      }
+      // scan beam sweeping the room
+      const beam = (t * .55) % 1;
+      g.globalAlpha = .5; g.fillStyle = "#2ee6f0"; g.fillRect(0, beam * H, W, 2);
+      g.globalAlpha = .08; g.fillRect(0, beam * H - 40, W, 40);
+      // orb breathing light
+      const glow = g.createRadialGradient(cx, cy, 0, cx, cy, w * .2);
+      glow.addColorStop(0, "#c9a8ff"); glow.addColorStop(1, "transparent");
+      g.globalAlpha = .18 + .14 * Math.sin(t * 4); g.fillStyle = glow; g.fillRect(cx - w * .2, cy - w * .2, w * .4, w * .4);
       // rising light from the platform
       motes.forEach(([mx, my, v]) => {
         const rise = (my + t * v * .35) % 1;
@@ -547,6 +574,21 @@ INTRO_JS = """<script>
       }
       g.globalCompositeOperation = "source-over";
     }
+    // hyperspace streaks while the room opens and again on the way out
+    const warp = Math.max(1 - Math.abs(t - 1.65) / .65, clamp((t - 5.5) / .7));
+    g.globalCompositeOperation = "lighter";
+    if (warp > 0) motes.concat(motes).forEach(([mx, my, v], i) => {
+      const a = mx * 6.283 + i, r = ((my + t * v * 1.6) % 1) * Math.hypot(W, H) * .6, len = 40 + r * .35;
+      g.globalAlpha = warp * .8; g.strokeStyle = ["#2ee6f0", "#a97bff", "#ff4fd8", "#ffd57a"][i % 4]; g.lineWidth = 1 + v;
+      g.beginPath(); g.moveTo(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r); g.lineTo(W / 2 + Math.cos(a) * (r + len), H / 2 + Math.sin(a) * (r + len)); g.stroke();
+    });
+    [1.5, 1.7, 2.9].forEach(at => {
+      const k = (t - at) / .8;
+      if (k > 0 && k < 1) { g.globalAlpha = 1 - k; g.strokeStyle = "#e3d4ff"; g.lineWidth = 14 * (1 - k); g.beginPath(); g.arc(W / 2, H * .4, k * Math.max(W, H), 0, 7); g.stroke(); }
+    });
+    const flash = 1 - Math.abs(t - 1.5) / .25;
+    if (flash > 0) { g.globalAlpha = flash * .45; g.fillStyle = "#b9a0ff"; g.fillRect(0, 0, W, H); }
+    g.globalCompositeOperation = "source-over";
     // golden particles form the logo, then burst into the room
     const gather = 1 - Math.pow(1 - clamp(t / 1.1), 3), burst = clamp((t - 1.35) / .6);
     if (burst < 1) {
@@ -566,3 +608,59 @@ INTRO_JS = """<script>
 def intro():
     """Sent once, right after a sign-in."""
     return INTRO_JS.replace("__IMG__", INTRO_IMAGE)
+
+
+# Coming back to Overview: a quantum portal, 2.5 seconds, that opens onto the dashboard
+PORTAL_JS = """<script>/* __TURN__ */
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.getElementById("cf-portal")) return;
+  const c = document.createElement("canvas"), W = c.width = innerWidth, H = c.height = innerHeight, g = c.getContext("2d");
+  c.id = "cf-portal";
+  c.style.cssText = "position:fixed;inset:0;z-index:999999;cursor:pointer";
+  document.body.appendChild(c);
+  c.onclick = () => c.remove();
+  setTimeout(() => c.remove(), 2600);
+  const cx = W / 2, cy = H / 2, far = Math.hypot(W, H) / 2, colours = ["#2ee6f0", "#a97bff", "#ff4fd8", "#ffd57a"];
+  const hex = (r, turn) => { g.beginPath(); for (let i = 0; i <= 6; i++) { const a = turn + i * Math.PI / 3; g[i ? "lineTo" : "moveTo"](cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.stroke(); };
+  const t0 = performance.now();
+  const frame = now => {
+    const t = Math.max(0, now - t0) / 1000, open = Math.pow(Math.max(0, Math.min(1, (t - 1.25) / 1.15)), 2.2);
+    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
+    g.fillStyle = "#03061a"; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = "lighter";
+    // hexagon tunnel rushing at the viewer
+    for (let i = 0; i < 14; i++) {
+      const k = (i / 14 + t * .75) % 1;
+      g.globalAlpha = k * .85; g.strokeStyle = colours[i % 3]; g.lineWidth = 1 + k * 5;
+      hex(12 + Math.pow(k, 2.6) * far * 1.25, t * 1.4 + i * .22);
+    }
+    // swirling energy arms
+    for (let i = 0; i < 90; i++) {
+      const k = ((i * .137) + t * .9) % 1, a = i * 2.4 + t * 3 + k * 3, r = (1 - k) * far;
+      g.globalAlpha = k; g.fillStyle = colours[i % 4];
+      g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1 + k * 2.5, 0, 7); g.fill();
+    }
+    // the portal opens: cut a growing hole so the dashboard shows through
+    const size = Math.min(W, H) * .16, r = size * Math.min(1, t / .5) + open * far * 1.15;
+    g.globalCompositeOperation = "destination-out"; g.globalAlpha = Math.min(1, open * 8);
+    g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    g.globalCompositeOperation = "lighter"; g.shadowBlur = 30;
+    [0, 1, 2].forEach(i => {
+      const from = t * (i % 2 ? -5 : 4) + i * 2;
+      g.globalAlpha = 1 - open * .7; g.strokeStyle = g.shadowColor = colours[i]; g.lineWidth = 7 - i * 2;
+      g.beginPath(); g.arc(cx, cy, r * (1 + i * .13), from, from + 4.6); g.stroke();
+    });
+    g.shadowBlur = 0;
+    g.globalAlpha = Math.min(1, t / .3) * Math.max(0, 1 - open * 5);
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = `800 ${size * .34}px system-ui`; g.fillText("Overview", cx, cy);
+    if (c.isConnected) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
+</script>"""
+
+
+def overview_portal(turn):
+    """A new turn number makes Streamlit run the script again."""
+    return PORTAL_JS.replace("__TURN__", str(turn))
