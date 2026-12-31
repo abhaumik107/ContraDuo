@@ -751,10 +751,6 @@ WOW_JS = """<script>
     document.body.appendChild(el);
     return el;
   };
-  addEventListener("pointerdown", e => {
-    const ring = add("wow-ring", e.clientX, e.clientY);
-    setTimeout(() => ring.remove(), 1600);
-  }, {passive: true});
 })();
 </script>""".replace("__SLOW__", str(SLOW))
 
@@ -789,42 +785,19 @@ WOW_JS += """<script>
     parent.appendChild(el);
     return el;
   };
-  const sky = make("canvas", "wow-sky"), ctx = sky.getContext("2d"), bar = make("div", "wow-bar");
-  const resize = () => { sky.width = innerWidth; sky.height = innerHeight; };
-  resize();
-  addEventListener("resize", resize);
-  let bits = [], scroller = null;
-  const pick = () => themes[theme][Math.random() * 4 | 0];
-  const emit = (x, y, n, power, gravity) => {
-    if (!on || bits.length > 500) return;
-    for (let i = 0; i < n; i++) {
-      const t = Math.random() * 6.283, v = Math.random() * power;
-      bits.push({x, y, vx: Math.cos(t) * v, vy: Math.sin(t) * v, g: gravity, life: 1, c: pick()});
-    }
-  };
-  // small fireworks on buttons and tabs
+  const bar = make("div", "wow-bar");
+  let scroller = null;
+  // soft light ripple inside the pressed button or tab
   addEventListener("pointerdown", e => {
-    if (!e.target.closest("button,[role=tab]")) return;
-    emit(e.clientX, e.clientY, 16, 2.5, .04);
+    const b = on && e.target.closest("button,[role=tab]");
+    if (!b) return;
+    const r = b.getBoundingClientRect(), box = make("div", ""), light = make("i", "", box);
+    box.className = "wow-ripple";
+    box.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(b).borderRadius}`;
+    const size = 2.2 * Math.hypot(r.width, r.height);
+    light.style.cssText = `left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px;width:${size}px;height:${size}px`;
+    setTimeout(() => box.remove(), 2000);
   }, {passive: true});
-  // shooting stars
-  setInterval(() => {
-    if (on && !document.hidden) bits.push({x: Math.random() * innerWidth, y: 0, vx: 4, vy: 3, g: 0, life: 1.6, c: pick(), star: true});
-  }, 1400);
-  const draw = () => {
-    ctx.clearRect(0, 0, sky.width, sky.height);
-    bits = bits.filter(p => p.life > 0);
-    for (const p of bits) {
-      p.x += p.vx; p.y += p.vy; p.vy += p.g; p.life -= .009;
-      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
-      ctx.fillStyle = ctx.strokeStyle = p.c;
-      ctx.beginPath();
-      if (p.star) { ctx.lineWidth = 2; ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 18, p.y - p.vy * 18); ctx.stroke(); }
-      else { ctx.arc(p.x, p.y, 2.4, 0, 6.283); ctx.fill(); }
-    }
-    requestAnimationFrame(draw);
-  };
-  draw();
   // 3D tilt on cards
   const cards = ".kpi,.panel,.sysbox,.insight";
   let tilted = null;
@@ -925,6 +898,19 @@ WOW_CSS += f"""<style>
 {_O} .sysbox h4{{font-size:1rem!important}}
 {_O} .sysbox .sysrow.sysrow{{min-height:0!important;flex:1 1 0;padding-block:0!important}}
 }}
+</style>"""
+
+# no comets or meteor streaks (the first two come from ui/effects.py)
+WOW_CSS += """<style>.stApp .fx .comet,.stApp .fx b{display:none!important}</style>"""
+
+# calm border lights (seconds for one round, before the SLOW factor) and the click ripple
+WOW_CSS += """<style>
+.stApp.stApp.stApp .p::after{animation-duration:11s!important}
+.stApp.stApp.stApp .st-key-cr_below [data-testid="stExpander"]::before{animation-duration:11s!important}
+.stApp.stApp.stApp .stMain :is(.kpi,.panel,.sysbox,.insight,.st-key-activity,.st-key-recent,[data-testid="stExpander"],[data-testid="stForm"])::before{animation-duration:11s!important}
+.wow-ripple{position:fixed;overflow:hidden;pointer-events:none;z-index:999985}
+.wow-ripple i{position:absolute;border-radius:50%;background:radial-gradient(circle,#ffffff38,#8fb8ff24 45%,transparent 70%);animation:wowripple .5s ease-out forwards}
+@keyframes wowripple{from{scale:0}to{scale:1;opacity:0}}
 </style>"""
 
 # one <style> block: a second one on the same line makes Streamlit print the CSS as text
