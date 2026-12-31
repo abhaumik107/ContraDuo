@@ -57,11 +57,6 @@ STATIONS = (("Intelligence", "insights", ("Constellation", "Money map", "Complia
             ("Tools", "construction", (("Ask Your Contract", "Ask your contract"), "Safe share", "Export")))
 
 CONSOLE_CSS = """<style>
-/* Top hero banner readability & color distinction */
-html body .stApp.stApp.stApp .stMain :is(.hero,.hero-banner,.banner,.st-key-banner) :is(h1,h2,.hero-title,.banner-title){color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;text-shadow:0 2px 14px rgba(0,0,0,.92),0 0 18px rgba(46,230,240,.42)!important}
-html body .stApp.stApp.stApp .stMain :is(.hero,.hero-banner,.banner,.st-key-banner) :is(p,.subtitle,.hero-sub,.lead){color:#ffd27d!important;-webkit-text-fill-color:#ffd27d!important;text-shadow:0 1px 10px rgba(0,0,0,.92)!important}
-html body .stApp.stApp.stApp .stMain :is(.hero,.hero-banner,.banner,.st-key-banner) :is(.kicker,.eyebrow,.badge,.tag){color:#4ef2ff!important;-webkit-text-fill-color:#4ef2ff!important;background:rgba(7,20,43,.85)!important;border:1px solid #4ef2ff88!important;padding:2px 8px;border-radius:999px}
-
 html body .stApp.stApp.stApp .stMain :is(.panel,.st-key-activity) h4,html body .stApp.stApp.stApp .stMain :is(.section h4,.sysbox h4),.mctitle{background:linear-gradient(90deg,#ff9933,#ffc078 30%,#fff 55%,#a8f0b8)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent}
 /* bottom row: nothing is cut off, the radar takes only the space left */
 @media(min-width:901px){html body .stApp.stApp.stApp.stApp .stMain .panel{display:flex;flex-direction:column;overflow:hidden}
@@ -443,17 +438,16 @@ def nebula_overview(past=None, totals=None):
 
         # Main Hero / Portal banner
         box(12, 48, 825, 212,
-            f"<div class='hero-portal-bg'></div>"
-            f"<img src='{art('portal')}' style='position:relative;z-index:1;width:100%;height:100%;object-fit:cover;opacity:.62;border-radius:calc(12*var(--u))'>"
-            f"<div class='hero-ring r-cyan'></div><div class='hero-ring r-pink'></div><div class='hero-ring r-orange'></div>"
-            f"<div class='hero-scrim'></div>",
-            "c hero-portal", "overflow:hidden;border-color:#4fe3ff;box-shadow:0 0 calc(22*var(--u)) #2b7cff88,inset 0 0 calc(24*var(--u)) #ff3b9a33"),
-        t(34, 70, "<span class='hero-kicker'>CONTRACT INTELLIGENCE PLATFORM</span>", 10, "#4ef2ff", 800),
-        t(34, 91, "<span class='hero-title-main'>Understand</span>", 38, "#ffffff", 800),
-        t(34, 133, "<span class='hero-title-sub'>Your Contracts.</span>", 38, "#ff9d42", 800),
-        t(34, 179, "<span class='hero-copy'>Turn complex legal text into <b style='color:#58f0ff'>clear risks</b>, <b style='color:#ffbe4f'>financial impact</b></span>", 11.5, "#f4f7ff", 600),
-        t(34, 195, "<span class='hero-copy'>and <b style='color:#ff66b8'>actionable options</b>, with AI agents.</span>", 11.5, "#f4f7ff", 600),
-        box(34, 216, 240, 36, "☁ &nbsp;Analyse a Contract &nbsp;→", "pill hero-cta", "font-size:calc(13*var(--u));font-weight:700"),
+            f"<div class='portal-bloom'></div>"
+            f"<img class='portal-img' src='{art('portal')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(12*var(--u))'>"
+            f"<div class='portal-ring-outer'></div><div class='portal-ring-inner'></div><div class='portal-sheen'></div>",
+            "c portal-card", "overflow:hidden"),
+        t(34, 72, "CONTRACT INTELLIGENCE PLATFORM", 9.5, "#6fd8ff", 700),
+        t(34, 92, "Understand", 38, "#fff", 800),
+        t(34, 134, "Your Contracts.", 38, "#e6dcff", 800),
+        t(34, 180, "Turn complex legal text into clear risks, financial impact", 11.5, "#dcd8ff", 400),
+        t(34, 196, "and actionable options, with AI agents.", 11.5, "#dcd8ff", 400),
+        box(34, 216, 240, 36, "☁ &nbsp;Analyse a Contract &nbsp;→", "pill", "font-size:calc(13*var(--u));font-weight:700"),
 
         # Get Started card (top right)
         box(851, 48, 399, 212, f"<img src='{art('land')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;border-radius:calc(12*var(--u))'>", "c", "overflow:hidden"),
@@ -470,11 +464,12 @@ def nebula_overview(past=None, totals=None):
         t(28, 290, "📊", 26),
         t(66, 294, "Intelligence Snapshot", 14, "#fff", 700),
         t(66, 314, "Your contracts at a glance.", 9.5, "#b9b0ff"),
-        box(274, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>📄</span><div><b style='font-size:calc(18*var(--u));color:#4ef2ff'>{n_agreements}</b><div style='font-size:calc(9.5*var(--u));color:#b8f4ff'>Agreements</div></div></div>", "c snap-cyan", "border-color:#2ee6f0cc;background:linear-gradient(135deg,#0b2a4a,#100c3acc)"),
-        box(468, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>⚠️</span><div><b style='font-size:calc(18*var(--u));color:#ff6b7a'>{n_issues}</b><div style='font-size:calc(9.5*var(--u));color:#ffc7ce'>Total Issues</div></div></div>", "c snap-coral", "border-color:#ff6b7acc;background:linear-gradient(135deg,#47142a,#100c3acc)"),
-        box(662, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🛡️</span><div><b style='font-size:calc(18*var(--u));color:#2ef2b0'>{compliance}%</b><div style='font-size:calc(9.5*var(--u));color:#b9ffe7'>Compliance Score</div></div></div>", "c snap-emerald", "border-color:#2ef2b0cc;background:linear-gradient(135deg,#0b3b33,#100c3acc)"),
-        box(856, 286, 186, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🪙</span><div><b style='font-size:calc(18*var(--u));color:#ffd23f'>{exposure_str}</b><div style='font-size:calc(9.5*var(--u));color:#fff0b8'>Financial Exposure</div></div></div>", "c snap-gold", "border-color:#ffd23fcc;background:linear-gradient(135deg,#42300b,#100c3acc)"),
-        box(1056, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🤝</span><div><b style='font-size:calc(18*var(--u));color:#c87dff'>{offers}</b><div style='font-size:calc(9.5*var(--u));color:#ebd0ff'>Negotiation Offers</div></div></div>", "c snap-violet", "border-color:#c87dffcc;background:linear-gradient(135deg,#2e1252,#100c3acc)"),
+        box(274, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>📄</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{n_agreements}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Agreements</div></div></div>", "c"),
+        box(468, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>⚠️</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{n_issues}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Total Issues</div></div></div>", "c", "border-color:#ff4f8b88"),
+        box(662, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🛡️</span><div><b style='font-size:calc(18*var(--u))'>{compliance}%</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Compliance Score</div></div></div>", "c", "border-color:#2ef2b088"),
+        box(856, 286, 186, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🪙</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{exposure_str}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Financial Exposure</div></div></div>", "c", "border-color:#ffd23f88"),
+        box(1056, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🤝</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{offers}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Negotiation Offers</div></div></div>", "c", "border-color:#c45cff88"),
+
         # Row 2 left: AI Contract X-Ray
         box(12, 363, 449, 268, "", "c", "z-index:0"),
         t(26, 376, "🗂️ &nbsp;AI Contract X-Ray", 14, "#fff", 700),
@@ -483,7 +478,7 @@ def nebula_overview(past=None, totals=None):
         *xray_rows,
 
         # Row 2 center: Contract Universe
-        box(470, 363, 396, 268, f"<div class='univ-aura'></div><img src='{art('universe')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.36;border-radius:calc(12*var(--u))'>" + universe(), "c univ-panel", "overflow:hidden;border-color:#9d6bffcc"),
+        box(470, 363, 396, 268, f"<img src='{art('universe')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.32;border-radius:calc(12*var(--u))'>" + universe(), "c", "overflow:hidden"),
         t(486, 376, "🤖 &nbsp;Contract Universe", 14, "#fff", 700),
         t(486, 396, "A dynamic map of how your contract terms connect.", 9.5, "#c7bfff"),
 
@@ -548,8 +543,7 @@ def nebula_overview(past=None, totals=None):
 {P} .stMain .st-key-topbar{{position:absolute;top:8px;right:8px;width:110px!important;z-index:30}}
 .st-key-topbar [data-testid="stColumn"]:first-child{{display:none}}"""]
     for key, x, y, w, ht, *_ in hot:
-        css.append(color_css)
-    css.append(f"{P} .st-key-board .st-key-h{key}{{position:absolute!important;left:{x/12.6}%;top:{y/8.19}%;width:{w/12.6}%!important;height:{ht/8.19}%;z-index:5}}"
+        css.append(f"{P} .st-key-board .st-key-h{key}{{position:absolute!important;left:{x/12.6}%;top:{y/8.19}%;width:{w/12.6}%!important;height:{ht/8.19}%;z-index:5}}"
                    f"{P} .st-key-h{key} :is(div,button){{width:100%;height:100%;min-height:0!important}}"
                    f"{P} .st-key-h{key} button{{background:transparent!important;border:0!important;box-shadow:none!important;color:transparent!important}}"
                    f"{P} .st-key-h{key} button *{{opacity:0}}{P} .st-key-h{key} button:focus-visible{{outline:2px solid #fff!important}}")
