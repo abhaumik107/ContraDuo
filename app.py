@@ -9,7 +9,7 @@ import retriever as store
 import ui
 import ui.theme
 from agents.graph import build_graph
-from views import authentication, dashboard, new_contract, review as review_view, tools
+from views import authentication, new_contract, review as review_view, tools
 
 # show every date and time in IST (the server runs on UTC; Windows keeps its own clock)
 if hasattr(time, "tzset"):
@@ -61,7 +61,7 @@ if tid and not store.owns(user, tid):
 # drawn first, so Overview shows up without waiting for the other tabs
 with overview:
     if active_nav == t_overview:
-        dashboard.render(saved_reviews)
+        pass  # the Overview is drawn by ui.shell
 with new:
     tid = new_contract.render(graph, user, tid)
 with ask_tab:
