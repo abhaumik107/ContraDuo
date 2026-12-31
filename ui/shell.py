@@ -125,6 +125,5 @@ def shell(graph, user):
     with st.container(key="fxlayer2"):
         html(FX_CSS)
         st.html(FX_JS, unsafe_allow_javascript=True)
-        if changed and tab == "Overview":  # portal animation on coming back
-            st.html(overview_portal(st.session_state["bursts"]), unsafe_allow_javascript=True)
+        st.html(overview_portal(), unsafe_allow_javascript=True)
     return past
