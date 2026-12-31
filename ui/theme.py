@@ -751,20 +751,9 @@ WOW_JS = """<script>
     document.body.appendChild(el);
     return el;
   };
-  const glow = add("", 0, 0);
-  glow.id = "wow-glow";
-  glow.style.translate = "-999px -999px";
-  addEventListener("pointermove", e => glow.style.translate = e.clientX + "px " + e.clientY + "px", {passive: true});
   addEventListener("pointerdown", e => {
-    const bits = [add("wow-ring", e.clientX, e.clientY)];
-    for (let i = 0; i < 12; i++) {
-      const s = add("wow-spark", e.clientX, e.clientY), t = i * Math.PI / 6;
-      s.style.setProperty("--x", Math.cos(t) * 80 + "px");
-      s.style.setProperty("--y", Math.sin(t) * 80 + "px");
-      s.style.setProperty("--c", ["#00f6ff", "#ff2bd6", "#ffd57a"][i % 3]);
-      bits.push(s);
-    }
-    setTimeout(() => bits.forEach(b => b.remove()), 1600);
+    const ring = add("wow-ring", e.clientX, e.clientY);
+    setTimeout(() => ring.remove(), 1600);
   }, {passive: true});
 })();
 </script>""".replace("__SLOW__", str(SLOW))
@@ -813,11 +802,10 @@ WOW_JS += """<script>
       bits.push({x, y, vx: Math.cos(t) * v, vy: Math.sin(t) * v, g: gravity, life: 1, c: pick()});
     }
   };
-  // comet trail behind the mouse, fireworks on buttons and tabs
-  addEventListener("pointermove", e => emit(e.clientX, e.clientY, 2, .8, .01), {passive: true});
+  // small fireworks on buttons and tabs
   addEventListener("pointerdown", e => {
     if (!e.target.closest("button,[role=tab]")) return;
-    emit(e.clientX, e.clientY, 70, 4.5, .04);
+    emit(e.clientX, e.clientY, 16, 2.5, .04);
   }, {passive: true});
   // shooting stars
   setInterval(() => {
@@ -904,6 +892,39 @@ WOW_CSS += f"""<style>
  background:linear-gradient(#24104f,#24104f) padding-box,linear-gradient(90deg,#ff3df2,#19d3ff) border-box!important}}
 {_R} [data-testid="stSidebar"] :is([role="tab"][aria-selected="true"],[role="radiogroup"] label:has(input:checked),button[kind="primary"]) *{{color:#ffe14d!important;-webkit-text-fill-color:#ffe14d!important}}
 {_R} [data-testid="stSidebar"] [class*="status"]{{border-color:#6c4dff!important;background:#12103a!important}}
+</style>"""
+
+# ---- Shorter Overview boxes on laptop / desktop (change --h to make the bottom row taller or shorter) ----
+WOW_CSS += f"""<style>
+@media(min-width:1181px) and (min-height:500px){{
+{_O}{{--h:clamp(390px,62vh,440px);overflow-x:hidden!important}}
+{_O} [class*="st-key-risk"] [data-testid="stExpander"]{{min-height:0!important}}
+{_O} [class*="st-key-risk"] [data-testid="stExpander"] summary{{min-height:0!important;height:auto!important;padding-block:.7rem!important}}
+{_O} .kpis .kpi.kpi{{height:calc((var(--h) - 1.8rem)/4)!important;min-height:0!important;padding-block:.1rem!important}}
+{_O} .kpis .kpi b{{font-size:1.7rem!important;line-height:1.1!important}}
+{_O} .panel.panel{{height:var(--h)!important;overflow:hidden!important;display:flex;flex-direction:column;padding:.7rem!important}}
+{_O} .panel .radarbox{{flex:1 1 0!important;height:0!important;min-height:0!important}}
+{_O} .panel .zones{{flex:none}}
+{_O} .zones b{{font-size:1.7rem!important}}
+{_O} [data-testid="stColumn"]:is(:has(.st-key-activity),:has(.st-key-recent))>[data-testid="stVerticalBlock"]{{height:var(--h)!important;gap:.6rem!important}}
+{_O} .st-key-activity.st-key-activity{{flex:1 1 0!important;height:auto!important;overflow:hidden!important;padding:.6rem!important;gap:.4rem!important}}
+{_O} .st-key-activity img{{height:calc(var(--h) - 265px)!important}}
+{_O} .st-key-activity .empty.fill{{min-height:0!important}}
+{_O} .st-key-activity [data-testid="stElementContainer"]:has(h4){{flex:none!important;min-height:1.9rem!important}}
+{_O} .st-key-activity h4.h4{{line-height:1.6!important}}
+{_O} .st-key-activity [data-testid="stElementContainer"] h4{{line-height:1.6!important;overflow:visible!important}}
+{_O} .insight.insight{{height:150px!important;overflow:hidden!important;padding:.55rem .8rem!important}}
+{_O} .st-key-recent.st-key-recent{{min-height:0!important;height:185px!important;overflow:hidden!important;padding:.4rem!important}}
+{_O} .mc{{height:54px}}
+{_O} .mc .core,{_O} .mc u{{top:34px}}
+{_O} .mc u{{height:22px;margin-top:-11px}}
+{_O} .st-key-recent [class*="st-key-mcs"] button{{height:42px!important}}
+{_O} .st-key-recent [class*="st-key-mcf"]{{top:calc(.4rem + 100px)!important}}
+{_O} .st-key-recent [class*="st-key-mcf"] button{{height:28px!important}}
+{_O} .sysbox.sysbox{{height:calc(var(--h) - 185px - .6rem)!important;overflow:hidden!important;padding:.4rem .6rem!important;gap:.25rem!important}}
+{_O} .sysbox h4{{font-size:1rem!important}}
+{_O} .sysbox .sysrow.sysrow{{min-height:0!important;flex:1 1 0;padding-block:0!important}}
+}}
 </style>"""
 
 # one <style> block: a second one on the same line makes Streamlit print the CSS as text
