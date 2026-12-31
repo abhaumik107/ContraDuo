@@ -40,7 +40,6 @@ def phone_css(changed):
 
 
 st.markdown(phone_css(Path(ui.theme.__file__).stat().st_mtime), unsafe_allow_html=True)
-st.sidebar.caption(f"Build: {tools.BUILD}")  # shows which code the live app is running
 overview, new, review, sky_tab, money_tab, compliance_tab, ask_tab, safe_tab, perf_tab, export_tab, neg_tab, critic_tab = st.tabs(
     ui.TABS, key="nav", on_change="rerun")
 
