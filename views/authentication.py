@@ -3,6 +3,7 @@ import os
 import streamlit as st
 import retriever as store
 from ui import styles
+from ui.effects import intro
 
 COOKIE = "contraduo_session"
 
@@ -65,6 +66,7 @@ def require_user():
                         st.session_state["user"] = found
                         st.session_state["token"] = store.start_session(found)
                         st.session_state["remember"] = remember
+                        st.session_state["intro"] = True  # play the intro on the next run
                         screen.empty()  # take the form off the page before the dashboard loads
                         st.rerun()
                     st.error("Wrong username or password, or the account is locked for a few minutes.")
@@ -72,6 +74,8 @@ def require_user():
     return user
 
 def keep_signed_in():
+    if st.session_state.pop("intro", False):
+        st.html(intro(), unsafe_allow_javascript=True)
     if (token := st.session_state.get("token")) and st.context.cookies.get(COOKIE) != token:
         # without "Remember me" the cookie has no Max-Age, so it ends with the browser session
         age = f"; Max-Age={store.SESSION_DAYS * 86400}" if st.session_state.get("remember", True) else ""
