@@ -57,25 +57,98 @@ STATIONS = (("Intelligence", "insights", ("Constellation", "Money map", "Complia
             ("Tools", "construction", (("Ask Your Contract", "Ask your contract"), "Safe share", "Export")))
 
 CONSOLE_CSS = """<style>
-/* Hero banner readability & prominence (matching target layout) */
-html body .stApp.stApp.stApp .stMain :is(.portal-card,.hero,.hero-banner,.banner,.st-key-banner){position:relative;overflow:hidden}
-html body .stApp.stApp.stApp .stMain :is(.portal-card,.hero,.hero-banner,.banner,.st-key-banner)::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,10,32,.92) 0%,rgba(12,15,46,.76) 46%,rgba(18,22,62,.28) 100%);pointer-events:none;z-index:1}
-html body .stApp.stApp.stApp .stMain :is(.portal-card,.hero,.hero-banner,.banner,.st-key-banner) :is(h1,h2,.hero-title,.banner-title){position:relative;z-index:2;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:800!important;letter-spacing:-.02em;text-shadow:0 2px 16px rgba(0,0,0,.95),0 0 22px rgba(46,230,240,.35)!important}
-html body .stApp.stApp.stApp .stMain :is(.portal-card,.hero,.hero-banner,.banner,.st-key-banner) :is(p,.subtitle,.hero-sub,.lead){position:relative;z-index:2;color:#e6f4ff!important;-webkit-text-fill-color:#e6f4ff!important;text-shadow:0 1px 10px rgba(0,0,0,.95)!important}
-html body .stApp.stApp.stApp .stMain :is(.portal-card,.hero,.hero-banner,.banner,.st-key-banner) :is(.kicker,.eyebrow,.badge,.tag){position:relative;z-index:2;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;background:linear-gradient(90deg,#6e3aff,#a855f7)!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:999px;padding:2px 10px}
-/* KPI / Snapshot accent distinction */
-html body .stApp.stApp.stApp .stMain .kpi{border-color:rgba(130,190,255,.28)!important;background:linear-gradient(135deg,rgba(14,24,54,.92),rgba(24,16,52,.92))!important}
-html body .stApp.stApp.stApp .stMain .kpi b{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
-/* Ensure no conflict with shell.py's ALIVE_JS or nebula_overview */
-
-html body .stApp.stApp.stApp .stMain :is(.panel,.st-key-activity) h4,html body .stApp.stApp.stApp .stMain :is(.section h4,.sysbox h4),.mctitle{background:linear-gradient(90deg,#ff9933,#ffc078 30%,#fff 55%,#a8f0b8)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent}
+/* Hero banner prominence & legibility */
+html body .stApp.stApp.stApp .stMain :is([data-testid="stMarkdownContainer"]:has(h1,h2), .hero, .hero-banner, .banner, .portal-card) {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+}
+html body .stApp.stApp.stApp .stMain :is([data-testid="stMarkdownContainer"]:has(h1,h2), .hero, .hero-banner, .banner, .portal-card)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(7,10,30,0.92) 0%, rgba(16,14,48,0.72) 52%, rgba(20,24,64,0.22) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+html body .stApp.stApp.stApp .stMain :is(h1,h2,.hero-title,.banner-title) {
+  position: relative;
+  z-index: 2;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  text-shadow: 0 2px 18px rgba(4,7,24,0.96), 0 0 24px rgba(46,230,240,0.45) !important;
+}
+html body .stApp.stApp.stApp .stMain :is(.hero p,.hero-banner p,.banner p,.portal-card p,.subtitle,.lead) {
+  position: relative;
+  z-index: 2;
+  color: #eef7ff !important;
+  -webkit-text-fill-color: #eef7ff !important;
+  text-shadow: 0 1px 12px rgba(4,7,24,0.95) !important;
+}
+/* Vivid multi-color headings & Mission Control */
+html body .stApp.stApp.stApp .stMain :is(.panel,.st-key-activity) h4,
+html body .stApp.stApp.stApp .stMain :is(.section h4,.sysbox h4),
+.mctitle {
+  background: linear-gradient(90deg,#2ee6f0 0%,#a855f7 38%,#ff6ec7 72%,#ffd166 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+/* Colorful cards, KPIs & insights matched to ContraDuo neon-nebula palette */
+html body .stApp.stApp.stApp .stMain :is(.panel,.section,.sysbox,[data-testid="stMetric"]) {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(46,230,240,0.16), transparent 48%),
+    radial-gradient(circle at 92% 100%, rgba(168,85,247,0.18), transparent 52%),
+    linear-gradient(145deg, rgba(11,17,46,0.94), rgba(29,15,64,0.92)) !important;
+  border: 1px solid rgba(110,231,255,0.34) !important;
+  box-shadow: 0 10px 28px rgba(4,7,24,0.55), inset 0 0 18px rgba(124,58,237,0.14) !important;
+}
+html body .stApp.stApp.stApp .stMain .kpi {
+  background:
+    linear-gradient(135deg, rgba(14,24,58,0.95), rgba(34,16,68,0.92)) !important;
+  border: 1px solid color-mix(in srgb, var(--c, #2ee6f0) 58%, rgba(255,255,255,0.22)) !important;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--c, #2ee6f0) 24%, transparent) !important;
+}
+html body .stApp.stApp.stApp .stMain .kpi em {
+  color: var(--c, #2ee6f0) !important;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--c, #2ee6f0) 65%, transparent) !important;
+}
+html body .stApp.stApp.stApp .stMain .kpi b {
+  background: linear-gradient(90deg, #ffffff 0%, var(--c, #7ce8ff) 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html body .stApp.stApp.stApp .stMain .insight {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255,110,199,0.22), transparent 52%),
+    linear-gradient(135deg, rgba(15,20,54,0.95), rgba(45,18,78,0.92)) !important;
+  border: 1px solid rgba(244,114,182,0.42) !important;
+  box-shadow: 0 8px 24px rgba(168,85,247,0.2) !important;
+}
+html body .stApp.stApp.stApp .stMain .insight .tag {
+  color: #ffd166 !important;
+}
+html body .stApp.stApp.stApp .stMain :is([data-baseweb="select"] > div, .stSelectbox div[data-baseweb="select"] > div) {
+  background: linear-gradient(135deg, rgba(14,22,56,0.95), rgba(38,18,74,0.92)) !important;
+  border-color: rgba(46,230,240,0.45) !important;
+  color: #eef7ff !important;
+}
 /* bottom row: nothing is cut off, the radar takes only the space left */
-@media(min-width:901px){html body .stApp.stApp.stApp.stApp .stMain .panel{display:flex;flex-direction:column;overflow:hidden}
-html body .stApp.stApp.stApp.stApp .stMain .panel .radarbox{flex:1 1 0;height:0;min-height:0;width:100%;object-fit:contain}
-html body .stApp.stApp.stApp.stApp .stMain .panel .zones{flex:none}
-html body .stApp.stApp.stApp.stApp .stMain .sysbox{height:auto!important}}
-@media(max-width:1180px),(max-width:1366px) and (pointer:coarse){html body .stApp.stApp.stApp.stApp .stMain .panel{height:auto!important;overflow:visible}
-html body .stApp.stApp.stApp.stApp .stMain .panel .radarbox{height:auto;flex:none}}
+@media(min-width:901px){
+  html body .stApp.stApp.stApp.stApp .stMain .panel{display:flex;flex-direction:column;overflow:hidden}
+  html body .stApp.stApp.stApp.stApp .stMain .panel .radarbox{flex:1 1 0;height:0;min-height:0;width:100%;object-fit:contain}
+  html body .stApp.stApp.stApp.stApp .stMain .panel .zones{flex:none}
+  html body .stApp.stApp.stApp.stApp .stMain .sysbox{height:auto!important}
+}
+@media(max-width:1180px),(max-width:1366px) and (pointer:coarse){
+  html body .stApp.stApp.stApp.stApp .stMain .panel{height:auto!important;overflow:visible}
+  html body .stApp.stApp.stApp.stApp .stMain .panel .radarbox{height:auto;flex:none}
+}
 /* mission control */
 html body .stApp.stApp.stApp .stMain .st-key-recent{--e:#2ee6f0;position:relative;overflow:hidden!important;min-height:250px!important;padding:.55rem!important}
 .st-key-recent :is([data-testid="stElementContainer"],[data-testid="stVerticalBlock"],[data-testid="stColumn"],[data-testid="stHorizontalBlock"],[data-testid="stLayoutWrapper"]){position:static!important}
