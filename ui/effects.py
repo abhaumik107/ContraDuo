@@ -306,9 +306,9 @@ FX_CSS = """<style>
 .cf-hero i:first-child{border:0;background:radial-gradient(circle,transparent 45%,#2ee6f055 60%,#9d4dff44 66%,transparent 72%);transform:none}
 .cf-scan::before{width:14%;animation:cfsweep 7s linear infinite}
 /* B agents: reactor ring around each icon */
-[class*="st-key-agent"] [data-testid="stIconMaterial"]{position:relative;--a:#2ee6f0}
+[class*="st-key-agent"] [data-testid="stIconMaterial"]{--a:#2ee6f0;border-radius:50%;outline:2px dashed var(--a);outline-offset:3px;animation:cfring 3s ease-in-out infinite}
 .st-key-agent1 [data-testid="stIconMaterial"]{--a:#a97bff}.st-key-agent2 [data-testid="stIconMaterial"]{--a:#ff4fd8}.st-key-agent3 [data-testid="stIconMaterial"]{--a:#e8bd63}
-[class*="st-key-agent"] [data-testid="stIconMaterial"]::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid transparent;border-top-color:var(--a);border-bottom-color:var(--a);animation:cfspin 4s linear infinite}
+@keyframes cfring{50%{outline-offset:6px;box-shadow:0 0 12px var(--a)}}
 [class*="st-key-agent"] button:hover{box-shadow:0 0 18px #2ee6f088!important}
 /* flowing trails from hero to agents */
 .cf-trail{height:2px;background:repeating-linear-gradient(90deg,transparent 0 40px,#2ee6f0 40px 70px,transparent 70px 110px);opacity:.5;animation:cfdash 3s linear infinite}
@@ -342,7 +342,7 @@ FX_CSS = """<style>
 .cf-insight::before{animation:cfsweep 9s ease-in-out infinite}
 .insight .tag i{display:inline-block;animation:cfblink 2.4s ease-in-out infinite}@keyframes cfblink{50%{scale:1.35;text-shadow:0 0 10px #ffe2a1}}
 @media(max-width:900px){#cf-bg,.cf-hero,.cf-trail{display:none}}
-@media(prefers-reduced-motion:reduce){#cf-bg,.cf,.cf-trail,.cf-mat{display:none!important}.cf-ring{--p:100%;animation:none}.cf-flow,.insight .tag i,[class*="st-key-"] *::after,[class*="st-key-risk"]::before{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#cf-bg,.cf,.cf-trail,.cf-mat{display:none!important}.cf-ring{--p:100%;animation:none}.cf-flow,.insight .tag i,[class*="st-key-agent"] [data-testid="stIconMaterial"],[class*="st-key-risk"]::before{animation:none!important}}
 </style>"""
 
 FX_JS = """<script>
@@ -406,6 +406,8 @@ FX_CSS += """<style>
 @keyframes cfwire{to{background-position:0 60px}}
 @media(prefers-reduced-motion:reduce){.stApp .doc::after,.cf-bit{display:none}[class*="st-key-cl_"] summary,.journey .bar i,.cf-arc::after{animation:none!important}}
 </style>"""
+# join the two style blocks: text after </style> on the same line shows up on the page
+FX_CSS = FX_CSS.replace("</style><style>", "\n")
 
 # Constellation, Money map, Performance and Hybrid RAG are drawn in iframes, so their styles go inside each one
 FRAME_CSS = """
