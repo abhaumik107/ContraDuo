@@ -698,3 +698,213 @@ html body .stApp.stApp .stMain :is(.ticker,.section,.mcrumb){margin-top:0!import
 @media(prefers-reduced-motion:reduce){.stApp .holo::after,.stApp .globebox::after,.stApp .holo b::after,.stApp [role="tabpanel"]::after,.stApp [role="tabpanel"] .card,.stApp [role="tabpanel"] .card::after{animation:none!important}}
 </style>"""
 
+
+# ---- Extra effects + slow motion ----
+SLOW = 0.45  # speed of every animation and transition: 1 = normal, smaller = slower
+
+WOW_CSS = """<style>
+@property --wa{syntax:"<angle>";inherits:false;initial-value:0deg}
+.stApp .stMain :is(.kpi,.panel,.sysbox,.insight,.st-key-activity,.st-key-recent,[data-testid="stExpander"],[data-testid="stForm"]){position:relative}
+/* rainbow light running around every box border */
+.stApp.stApp .stMain :is(.kpi,.panel,.sysbox,.insight,.st-key-activity,.st-key-recent,[data-testid="stExpander"],[data-testid="stForm"])::before{
+ content:"";display:block;position:absolute;inset:-1px;padding:2px;border-radius:inherit;pointer-events:none;z-index:3;
+ background:conic-gradient(from var(--wa),transparent 0 8%,#00f6ff 18%,#8b6bff 25%,transparent 34% 56%,#ff2bd6 68%,#ffd57a 75%,transparent 84%);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+ animation:wowspin 3s linear infinite}
+@keyframes wowspin{to{--wa:360deg}}
+/* glow that follows the mouse */
+#wow-glow{position:fixed;left:0;top:0;width:420px;height:420px;margin:-210px;border-radius:50%;pointer-events:none;z-index:999980;
+ background:radial-gradient(circle,#35e6ff30,#9d4dff1c 40%,transparent 68%);mix-blend-mode:screen;transition:translate .35s ease-out}
+/* shockwave and sparks on click */
+.wow-ring,.wow-spark{position:fixed;pointer-events:none;z-index:999985;border-radius:50%}
+.wow-ring{width:20px;height:20px;margin:-10px;border:2px solid #00f6ff;box-shadow:0 0 18px #00f6ff,inset 0 0 12px #ff2bd6;animation:wowring .6s ease-out forwards}
+.wow-spark{width:6px;height:6px;margin:-3px;background:var(--c);box-shadow:0 0 10px 2px var(--c);animation:wowspark .55s ease-out forwards}
+@keyframes wowring{to{scale:9;opacity:0}}
+@keyframes wowspark{to{translate:var(--x) var(--y);scale:0;opacity:0}}
+@media(hover:none){#wow-glow{display:none}}
+@media(prefers-reduced-motion:reduce){.stApp.stApp .stMain *::before{animation:none!important}#wow-glow,.wow-ring,.wow-spark{display:none}}
+</style>"""
+
+WOW_JS = """<script>
+(() => {
+  if (window.__wow) return;
+  window.__wow = true;
+  const SPEED = __SLOW__;
+  // slow down every running animation and transition, also inside same-site frames
+  const slow = () => {
+    const docs = [document];
+    document.querySelectorAll("iframe").forEach(f => {
+      try { if (f.contentDocument) docs.push(f.contentDocument); } catch (e) {}
+    });
+    docs.forEach(d => d.getAnimations().forEach(a => {
+      if (a.playbackRate !== SPEED) a.playbackRate = SPEED;
+    }));
+    requestAnimationFrame(slow);
+  };
+  slow();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const add = (cls, x, y) => {
+    const el = document.createElement("div");
+    el.className = cls;
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    document.body.appendChild(el);
+    return el;
+  };
+  const glow = add("", 0, 0);
+  glow.id = "wow-glow";
+  glow.style.translate = "-999px -999px";
+  addEventListener("pointermove", e => glow.style.translate = e.clientX + "px " + e.clientY + "px", {passive: true});
+  addEventListener("pointerdown", e => {
+    const bits = [add("wow-ring", e.clientX, e.clientY)];
+    for (let i = 0; i < 12; i++) {
+      const s = add("wow-spark", e.clientX, e.clientY), t = i * Math.PI / 6;
+      s.style.setProperty("--x", Math.cos(t) * 80 + "px");
+      s.style.setProperty("--y", Math.sin(t) * 80 + "px");
+      s.style.setProperty("--c", ["#00f6ff", "#ff2bd6", "#ffd57a"][i % 3]);
+      bits.push(s);
+    }
+    setTimeout(() => bits.forEach(b => b.remove()), 1600);
+  }, {passive: true});
+})();
+</script>""".replace("__SLOW__", str(SLOW))
+
+# ---- More colour + features ----
+WOW_CSS += """<style>
+.stApp.stApp .stMain :is(.kpi,.panel,.sysbox,.insight,.st-key-activity,.st-key-recent,[data-testid="stExpander"],[data-testid="stForm"])::before{
+ background:conic-gradient(from var(--wa),var(--w1,#00f6ff),var(--w2,#8b6bff),var(--w3,#ff2bd6),var(--w4,#ffd57a),var(--w1,#00f6ff))}
+/* flowing colour on headings and buttons */
+.stApp .stMain :is(h1,h2,h3){background:linear-gradient(90deg,var(--w1,#00f6ff),var(--w2,#8b6bff),var(--w3,#ff2bd6),var(--w4,#ffd57a),var(--w1,#00f6ff)) 0 0/300% 100%;
+ -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:wowflow 5s linear infinite}
+@keyframes wowflow{to{background-position:300% 0}}
+.stApp .stMain :is(.stButton,.stDownloadButton,[data-testid="stFormSubmitButton"]) button:hover{animation:wowpulse 1.2s ease-in-out infinite alternate}
+@keyframes wowpulse{from{box-shadow:0 0 8px var(--w1,#00f6ff)}to{box-shadow:0 0 26px var(--w3,#ff2bd6),0 0 44px var(--w2,#8b6bff)}}
+#wow-sky{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:999970;mix-blend-mode:screen}
+#wow-bar{position:fixed;top:0;left:0;height:4px;width:0;z-index:999999;pointer-events:none;
+ background:linear-gradient(90deg,var(--w1,#00f6ff),var(--w2,#8b6bff),var(--w3,#ff2bd6),var(--w4,#ffd57a));box-shadow:0 0 14px var(--w3,#ff2bd6)}
+@media(prefers-reduced-motion:reduce){.stApp .stMain :is(h1,h2,h3,button){animation:none!important}#wow-sky{display:none}}
+</style>"""
+
+WOW_JS += """<script>
+(() => {
+  if (window.__wow2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  window.__wow2 = true;
+  const themes = [["#00f6ff","#8b6bff","#ff2bd6","#ffd57a"], ["#39ff88","#00e0c6","#b6ff3b","#00a2ff"],
+                  ["#ff5f1f","#ff2e63","#ffd300","#ff8ac6"], ["#4d7cff","#b44dff","#35e6ff","#f5f7ff"]];
+  const theme = 0, on = true;
+  const paint = () => themes[theme].forEach((c, i) => document.documentElement.style.setProperty("--w" + (i + 1), c));
+  paint();
+  const make = (tag, id, parent = document.body) => {
+    const el = document.createElement(tag);
+    el.id = id;
+    parent.appendChild(el);
+    return el;
+  };
+  const sky = make("canvas", "wow-sky"), ctx = sky.getContext("2d"), bar = make("div", "wow-bar");
+  const resize = () => { sky.width = innerWidth; sky.height = innerHeight; };
+  resize();
+  addEventListener("resize", resize);
+  let bits = [], scroller = null;
+  const pick = () => themes[theme][Math.random() * 4 | 0];
+  const emit = (x, y, n, power, gravity) => {
+    if (!on || bits.length > 500) return;
+    for (let i = 0; i < n; i++) {
+      const t = Math.random() * 6.283, v = Math.random() * power;
+      bits.push({x, y, vx: Math.cos(t) * v, vy: Math.sin(t) * v, g: gravity, life: 1, c: pick()});
+    }
+  };
+  // comet trail behind the mouse, fireworks on buttons and tabs
+  addEventListener("pointermove", e => emit(e.clientX, e.clientY, 2, .8, .01), {passive: true});
+  addEventListener("pointerdown", e => {
+    if (!e.target.closest("button,[role=tab]")) return;
+    emit(e.clientX, e.clientY, 70, 4.5, .04);
+  }, {passive: true});
+  // shooting stars
+  setInterval(() => {
+    if (on && !document.hidden) bits.push({x: Math.random() * innerWidth, y: 0, vx: 4, vy: 3, g: 0, life: 1.6, c: pick(), star: true});
+  }, 1400);
+  const draw = () => {
+    ctx.clearRect(0, 0, sky.width, sky.height);
+    bits = bits.filter(p => p.life > 0);
+    for (const p of bits) {
+      p.x += p.vx; p.y += p.vy; p.vy += p.g; p.life -= .009;
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+      ctx.fillStyle = ctx.strokeStyle = p.c;
+      ctx.beginPath();
+      if (p.star) { ctx.lineWidth = 2; ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 18, p.y - p.vy * 18); ctx.stroke(); }
+      else { ctx.arc(p.x, p.y, 2.4, 0, 6.283); ctx.fill(); }
+    }
+    requestAnimationFrame(draw);
+  };
+  draw();
+  // 3D tilt on cards
+  const cards = ".kpi,.panel,.sysbox,.insight";
+  let tilted = null;
+  const flat = () => { if (tilted) tilted.style.removeProperty("transform"); tilted = null; };
+  addEventListener("pointermove", e => {
+    const card = on && e.pointerType === "mouse" ? e.target.closest(cards) : null;
+    if (card !== tilted) flat();
+    if (!card) return;
+    tilted = card;
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    card.style.setProperty("transform", `perspective(800px) rotateX(${-y * 10}deg) rotateY(${x * 10}deg) scale(1.02)`, "important");
+  }, {passive: true});
+  // scroll progress bar
+  document.addEventListener("scroll", e => {
+    const s = e.target === document ? document.documentElement : e.target;
+    if (s.clientHeight < innerHeight * .6) return;
+    scroller = s;
+    bar.style.width = 100 * s.scrollTop / Math.max(1, s.scrollHeight - s.clientHeight) + "%";
+  }, true);
+})();
+</script>"""
+
+# ---- Overview colours (matched to the design picture, layout not touched) ----
+def _neon(where, colour):
+    return f"{where}{{--a:{colour};--w1:{colour};--w2:{colour};--w3:{colour};--w4:{colour}}}"
+
+_R = "html body .stApp.stApp.stApp.stApp.stApp"
+_O = _R + ":has(.st-key-banner) .stMain"  # Overview page only
+_CARD = ("border:1.5px solid var(--a)!important;border-radius:14px!important;clip-path:none!important;"
+         "background:linear-gradient(155deg,color-mix(in srgb,var(--a) 46%,#0a0c2a),#090b26 55%,color-mix(in srgb,var(--a) 34%,#0a0c2a))!important;"
+         "box-shadow:0 0 16px color-mix(in srgb,var(--a) 60%,transparent),inset 0 0 22px color-mix(in srgb,var(--a) 28%,transparent)!important")
+_colours = [(".st-key-agent0", "#1fe08f"), (".st-key-agent1", "#b44dff"), (".st-key-agent2", "#ffc21f"), (".st-key-agent3", "#19b8ff"),
+            (".st-key-risk0", "#ff2e74"), (".st-key-risk1", "#ffc21f"), (".st-key-risk2", "#a855ff"), (".st-key-risk3", "#1fe08f"),
+            (".kpi:nth-child(1)", "#19d3ff"), (".kpi:nth-child(2)", "#24f58a"), (".kpi:nth-child(3)", "#ff3da6"),
+            (".kpi:nth-child(4)", "#19d3ff"), (".kpi.spark", "#8b5cff"), (".panel", "#a23cff"), (".st-key-activity", "#8b5cff"),
+            (".insight", "#d63cff"), (".st-key-recent", "#8b5cff"), (".sysbox", "#c04cff")]
+WOW_CSS += "<style>" + "".join(_neon(f"{_O} {w}", c) for w, c in _colours) + f"""
+{_R} [data-testid="stApp"],{_R}:has(.st-key-banner),{_R}:has(.st-key-banner) [data-testid="stAppViewContainer"]{{
+ background-color:#070826!important;background-image:radial-gradient(ellipse at 85% 0,#3b1376aa,transparent 45%),radial-gradient(ellipse at 30% 100%,#10327faa,transparent 50%),radial-gradient(ellipse at 100% 90%,#5a107088,transparent 40%)!important}}
+{_O} :is(.kpi,.panel,.st-key-activity,.st-key-recent,.sysbox,.insight,[class*="st-key-agent"] button,[class*="st-key-risk"] [data-testid="stExpander"]){{{_CARD}}}
+{_O} [class*="st-key-risk"] [data-testid="stExpander"] :is(details,summary){{background:transparent!important;border:0!important}}
+{_O} .kpi b{{color:var(--a)!important;text-shadow:0 0 12px var(--a)!important}}
+{_O} .kpi em{{color:var(--a)!important;background:transparent!important;text-shadow:0 0 10px var(--a)}}
+{_O} [class*="st-key-agent"] [data-testid="stIconMaterial"]{{color:var(--a)!important;filter:drop-shadow(0 0 6px var(--a))}}
+{_O} :is(.panel h4,.st-key-activity h4,.sysbox h4,.section h4){{background:none!important;-webkit-text-fill-color:currentColor!important;animation:none!important;color:#fff!important}}
+{_O} :is(.panel,.st-key-activity) h4{{color:#ffe14d!important}}
+{_O} .risklabel{{color:#e9e6ff!important;background:none!important;-webkit-text-fill-color:currentColor!important}}
+{_O} .insight b{{color:#ffe14d!important}}
+{_O} .zones div:nth-child(1){{--c:#ff3d7f!important}}
+{_O} .zones div:nth-child(2){{--c:#ffd21f!important}}
+{_O} .zones div:nth-child(3){{--c:#24f58a!important}}
+{_O} .zones div{{border:1.5px solid var(--c)!important;background:color-mix(in srgb,var(--c) 24%,#0a0c2a)!important;box-shadow:0 0 12px color-mix(in srgb,var(--c) 55%,transparent)}}
+{_O} .sysrow{{background:#10123a!important;border:1px solid #6a5cff66!important;border-radius:12px}}
+{_O} .st-key-recent button{{border-color:#8b5cff!important;background:#140f3d!important}}
+/* sidebar */
+{_R} [data-testid="stSidebar"],{_R} [data-testid="stSidebarContent"]{{background:linear-gradient(180deg,#0b0a2e,#120c3c 55%,#0a1238)!important}}
+{_R} [data-testid="stSidebar"] [data-testid="stExpander"]{{border:1.5px solid #6c4dff!important;border-radius:12px!important;background:#12103a!important;box-shadow:0 0 12px #6c4dff55!important}}
+</style>"""
+
+WOW_CSS += f"""<style>
+{_O} .kpis .kpi.kpi b{{color:var(--a)!important;-webkit-text-fill-color:var(--a)!important}}
+{_R} [data-testid="stSidebar"] :is([role="tab"][aria-selected="true"],[role="radiogroup"] label:has(input:checked),button[kind="primary"]){{
+ border:2px solid transparent!important;border-radius:12px!important;box-shadow:0 0 16px #ff3df288!important;
+ background:linear-gradient(#24104f,#24104f) padding-box,linear-gradient(90deg,#ff3df2,#19d3ff) border-box!important}}
+{_R} [data-testid="stSidebar"] :is([role="tab"][aria-selected="true"],[role="radiogroup"] label:has(input:checked),button[kind="primary"]) *{{color:#ffe14d!important;-webkit-text-fill-color:#ffe14d!important}}
+{_R} [data-testid="stSidebar"] [class*="status"]{{border-color:#6c4dff!important;background:#12103a!important}}
+</style>"""
+
+# one <style> block: a second one on the same line makes Streamlit print the CSS as text
+WOW_CSS = WOW_CSS.replace("</style><style>", "\n")
