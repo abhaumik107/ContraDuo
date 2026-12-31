@@ -158,20 +158,37 @@ def theme():
 {P} [data-testid="stSidebar"] button[kind="primary"]{{border-color:#c96bff!important;background:linear-gradient(90deg,#6a2cffaa,#b13cff44)!important;box-shadow:0 0 14px #a24bff88!important}}
 {P} .nlogo{{font:800 1.5rem system-ui;color:#fff}} {P} .nlogo b{{color:#d56bff}}
 {P} .stMain .block-container{{max-width:1400px}}
-{P} .stMain [class*="st-key-neb"]{{border:1px solid #8a55ff77;border-radius:16px;background:#100c3acc;box-shadow:0 0 18px #6d36ff33;padding:.9rem}}
-{P} .stMain .st-key-nebhero{{background:linear-gradient(90deg,#090728 22%,transparent 60%),url({art('portal')}) right center/auto 100% no-repeat,#090728;padding:1.6rem}}
-{P} .nh1{{font:800 clamp(2rem,4vw,3.3rem)/1.05 system-ui;color:#fff}}
-{P} .nh1 span{{display:block;background:linear-gradient(90deg,#fff,#c45cff);-webkit-background-clip:text;color:transparent}}
-{P} .stMain .st-key-nebcta button{{background:linear-gradient(90deg,#7b2cff,#d13cff)!important;border:2px solid #ffb37a!important;border-radius:999px;box-shadow:0 0 22px #b13cff!important;min-height:3rem}}
-.ngrid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem}}
-.nstat{{border:1px solid var(--c);border-radius:12px;padding:.6rem .8rem;background:#0d0a32;color:#cfd0ff}}
-.nstat b{{display:block;font-size:1.6rem;color:#fff}}
-.nart{{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px}}
-.nrow{{display:flex;justify-content:space-between;gap:.5rem;border:1px solid #8a55ff44;border-radius:10px;padding:.45rem .6rem;margin-top:.4rem;color:#e8e8ff}}
-.nring{{width:170px;height:170px;margin:.5rem auto;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 24px #8a55ff88}}
-.nring b{{width:120px;height:120px;border-radius:50%;background:#100c3a;display:grid;place-items:center;font-size:2rem;color:#fff}}
 """
     html(f"<style>{css}</style>")
+
+ICONS = {"📄": ("#7fdcff", "M6 2h9l5 5v15H6zM15 2v5h5M9 12h8M9 16h8"), "🤖": ("#e08bff", "M5 8h14v12H5zM12 3v5M9 13h.1M15 13h.1M9 17h6M2 12v4M22 12v4"),
+         "📊": ("#2ef2b0", "M4 21V13h3v8zM10.5 21V8h3v13zM17 21V3h3v18z"), "⚠️": ("#ff5f93", "M12 3 22 20H2zM12 9v5M12 17h.1"),
+         "🛡️": ("#2ef2b0", "M12 2 20 5v7c0 5-4 8-8 10-4-2-8-5-8-10V5zM8 12l3 3 5-6"), "🪙": ("#ffd23f", "M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"),
+         "🤝": ("#e08bff", "M2 8l5-3 5 3 5-3 5 3v8l-6 4-9-6M12 8l-4 5 3 1 4-3 6 5"), "🚀": ("#ffc857", "M14 4c3-2 6-2 6-2s0 3-2 6l-7 8-5-5zM6 11l-3 1 3-5h5M13 18l-1 3 5-3v-5M5 16l-2 5 5-2"),
+         "🗂️": ("#c99bff", "M12 3 22 8 12 13 2 8zM2 13l10 5 10-5M2 18l10 4 10-4"), "✳️": ("#c99bff", "M12 3a9 9 0 1 0 .1 0M12 7v10M7 12h10"),
+         "🧠": ("#e08bff", "M9 4a4 4 0 0 0-4 6 4 4 0 0 0 1 7 3 3 0 0 0 6 1V6a3 3 0 0 0-3-2M15 4a4 4 0 0 1 4 6 4 4 0 0 1-1 7 3 3 0 0 1-6 1"), "☁": ("#ffffff", "M7 18a5 5 0 0 1 0-10 6 6 0 0 1 11 2 4 4 0 0 1 0 8zM12 17v-6M9 13l3-3 3 3")}
+
+def neon(markup):
+    """Swap emoji for glowing line icons that scale with the text around them."""
+    for emoji, (colour, path) in ICONS.items():
+        markup = markup.replace(emoji, f'<svg viewBox="0 0 24 24" style="width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:{colour};'
+                                f'stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 4px {colour})"><path d="{path}"/></svg>')
+    return markup
+
+def polish():
+    side = 'section[data-testid="stSidebar"]'
+    html(f"""<style>@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap');
+.nb,.nb *,{P} {side} :is(p,.nlogo){{font-family:Poppins,system-ui,sans-serif!important}}
+{P} .st-key-fxlayer,{P} .fx,{P} .q-grid,{P} .comet,{P} .chrome{{display:none!important}}
+{P}::before,{P}::after,{P} .stMain::before,{P} .stMain::after{{display:none!important}}
+{P} {side} [data-testid="stSidebarContent"]{{background:linear-gradient(#0b0930 62%,#0b093033),url({art('land')}) center bottom/auto 36% no-repeat,#0b0930!important}}
+{P} {side} .nlogo{{padding:0 0 1.2rem;line-height:1.6}}
+{P} {side} button{{min-height:2.6rem}} {P} {side} button p{{font-size:.95rem!important}}
+.nb .h1{{line-height:1.08!important;filter:drop-shadow(0 0 12px #7b4dff)}}
+.nb .step{{background:linear-gradient(160deg,#3b1f8acc,#140d45cc)}}
+{P} .stMain .st-key-topbar{{width:170px!important}}
+{P} .st-key-topbar [data-testid="stHorizontalBlock"]{{flex-direction:row!important;flex-wrap:nowrap!important;gap:.3rem}}
+{P} .st-key-topbar [data-testid="stColumn"]{{flex:1!important;min-width:0!important}}</style>""")
 
 def box(x, y, w, h, inner="", cls="c", style=""):
     """Place a block using the design's own pixel positions (main area is 1260 x 819)."""
@@ -191,7 +208,7 @@ def nebula_overview(past):
     P_, Y, G = "#ff4f8b", "#ffd23f", "#2ef2b0"
     h = [box(234, 0, 600, 295, "", "a", f"background:url({art('portal')}) center/cover;-webkit-mask:radial-gradient(closest-side,#000 70%,transparent)"),
          t(34, 8, "Overview", 19, weight=700), t(45, 50, "CONTRACT INTELLIGENCE PLATFORM", 10, "#4fd8ff", 700),
-         t(40, 68, "Understand<br><span class='g'>Your Contracts.</span>", 40, weight=800),
+         t(40, 68, "<div class='h1'>Understand<br><span class='g'>Your Contracts.</span></div>", 40, weight=800),
          t(42, 160, "Turn complex legal text into clear risks, financial<br>impact and actionable options, with AI agents.", 13.5),
          box(37, 210, 345, 48, "☁&nbsp; Analyse a Contract &nbsp;→", "pill big"),
          t(55, 270, "PDF / DOCX &nbsp;|&nbsp; AI Agents &nbsp;|&nbsp; Risks &nbsp;|&nbsp; Payments &nbsp;|&nbsp; Negotiation", 10, "#cfd0ff"),
@@ -276,7 +293,8 @@ def nebula_overview(past):
                    f"{P} .st-key-h{key} button *{{opacity:0}}{P} .st-key-h{key} button:focus-visible{{outline:2px solid #fff!important}}")
     html(f"<style>{''.join(css)}</style>")
     with st.container(key="board"):
-        html(f'<div class="nb">{"".join(h)}</div>')
+        polish()
+        html(neon(f'<div class="nb">{"".join(h)}</div>'))
         for key, x, y, w, ht, fn, arg in hot:
             with st.container(key=f"h{key}"):
                 st.button(key, key=key, on_click=fn, args=(arg,))
