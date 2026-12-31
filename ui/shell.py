@@ -32,23 +32,32 @@ from ui.theme import TOPBAR_CSS
 from ui.theme import VISUALS
 from ui.theme import WOW_CSS
 from ui.theme import WOW_JS
-from ui.effects import FX_CSS, FX_JS, overview_portal
+from ui.effects import FX_CSS, FX_JS, PORTAL_SECONDS, PORTAL_SKIP_JS, overview_portal
 import retriever as store
 import streamlit as st
+import time
 
 def shell(graph, user):
-    for css in (styles.CSS, EXTRA, DASH_CSS, styles.HOLO, LAYOUT, VISUALS, FINAL):
-        html(css)
-    html(backdrop())
     tab = st.session_state.get("nav", TABS[0])
     changed = st.session_state.get("seen_tab", tab) != tab
     st.session_state["seen_tab"] = tab
+    if changed:
+        st.session_state["bursts"] = st.session_state.get("bursts", 0) + 1
+        st.session_state["portal_at"] = time.time() if tab == "Overview" else 0
+    # the portal goes first, so the dashboard is never seen before it
+    with st.container(key="fxportal"):
+        # kept through any quick rerun, so it is not cut off half way
+        if tab == "Overview" and time.time() - st.session_state.get("portal_at", 0) < PORTAL_SECONDS:
+            html(overview_portal(st.session_state["bursts"]))
+            st.html(PORTAL_SKIP_JS, unsafe_allow_javascript=True)
+    for css in (styles.CSS, EXTRA, DASH_CSS, styles.HOLO, LAYOUT, VISUALS, FINAL):
+        html(css)
+    html(backdrop())
     with st.container(key="fxlayer"):
         html(SHOW_CSS)
         html(WOW_CSS)
         st.html(WOW_JS, unsafe_allow_javascript=True)
         if changed:
-            st.session_state["bursts"] = st.session_state.get("bursts", 0) + 1
             html(dissolve(st.session_state["bursts"]))
     past = reviews(graph, user)
     sidebar()
@@ -125,5 +134,4 @@ def shell(graph, user):
     with st.container(key="fxlayer2"):
         html(FX_CSS)
         st.html(FX_JS, unsafe_allow_javascript=True)
-        st.html(overview_portal(), unsafe_allow_javascript=True)
     return past
