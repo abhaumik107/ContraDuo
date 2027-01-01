@@ -160,6 +160,51 @@ requestAnimationFrame(frame);
 })();
 </script>"""
 
+# Every page opens at the top, Back returns to the previous page, and a few motion effects
+NAV_JS = r"""<script>
+(() => {
+if (window.__cdnav) return;
+window.__cdnav = true;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const tabs = () => [...document.querySelectorAll('.st-key-nav [data-testid="stTab"]')];
+let cur = null, want = null, until = 0;
+const toTop = () => { scrollTo(0, 0); document.querySelectorAll('.stMain, [data-testid="stAppViewContainer"]').forEach(e => e.scrollTop = 0); };
+const enter = () => calm || document.querySelector(".stMainBlockContainer")?.animate(
+  [{opacity: 0, transform: "translateY(24px) scale(.98)"}, {opacity: 1, transform: "none"}], {duration: 380, easing: "ease-out"});
+addEventListener("popstate", e => {
+  const name = e.state && e.state.cdnav, tab = tabs().find(t => t.textContent === name);
+  if (tab) { want = name; until = Date.now() + 6000; tab.click(); }
+});
+const seen = new WeakSet();
+const reveal = new IntersectionObserver(list => list.forEach(x => {
+  if (!x.isIntersecting) return;
+  reveal.unobserve(x.target);
+  x.target.animate([{opacity: 0, translate: "0 22px"}, {opacity: 1, translate: "0 0"}], {duration: 420, easing: "ease-out"});
+}));
+setInterval(() => {
+  if (!calm) document.querySelectorAll(".m-card").forEach(c => { if (!seen.has(c)) { seen.add(c); reveal.observe(c); } });
+  const name = tabs().find(t => t.getAttribute("aria-selected") === "true")?.textContent;
+  if (!name) return;
+  if (want && name !== want && Date.now() < until) return;
+  if (name !== cur) {
+    if (cur !== null) {
+      if (name !== want) history.pushState({...history.state, cdnav: name}, "");
+      toTop(); setTimeout(toTop, 400); enter();
+    }
+    cur = name; want = null;
+  }
+  if (history.state?.cdnav !== cur) history.replaceState({...history.state, cdnav: cur}, "");
+}, 200);
+addEventListener("pointerdown", e => {
+  if (calm || !e.target.closest("button")) return;
+  const dot = document.createElement("i");
+  dot.style.cssText = `position:fixed;left:${e.clientX - 20}px;top:${e.clientY - 20}px;width:40px;height:40px;border-radius:50%;border:2px solid #8ff8ff;box-shadow:0 0 16px #b13cff;pointer-events:none;z-index:999999`;
+  document.body.append(dot);
+  dot.animate([{transform: "scale(.3)", opacity: 1}, {transform: "scale(2.6)", opacity: 0}], {duration: 500, easing: "ease-out"}).onfinish = () => dot.remove();
+});
+})();
+</script>"""
+
 def shell(graph, user):
     for css in (styles.CSS, EXTRA, DASH_CSS, styles.HOLO, LAYOUT, VISUALS, FINAL):
         html(css)
@@ -168,6 +213,7 @@ def shell(graph, user):
         html(SHOW_CSS)
         html(WOW_CSS)
         st.html(WOW_JS, unsafe_allow_javascript=True)
+        st.html(NAV_JS, unsafe_allow_javascript=True)
     past = reviews(graph, user)
     sidebar()
     with st.container(key="topbar"):
