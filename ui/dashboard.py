@@ -534,10 +534,12 @@ def _premium_css():
     css = [
         # page: midnight navy, faint grid, soft light at the corners, calm centre
         f"{on},{on} [data-testid=\"stAppViewContainer\"]{{background-color:#080d1b!important;background-image:"
+        "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none' fill='none'%3E%3Cg stroke='%2322d3ee' stroke-opacity='.35'%3E%3Cpath d='M0 150C200 60 380 210 620 140S980 70 1200 130'/%3E%3Cpath d='M0 165C220 80 400 215 640 155S990 90 1200 150'/%3E%3C/g%3E%3Cg stroke='%23d946ef' stroke-opacity='.38'%3E%3Cpath d='M0 120C240 210 420 80 700 165S1040 190 1200 90'/%3E%3Cpath d='M0 135C250 220 430 100 710 178S1050 200 1200 108'/%3E%3C/g%3E%3C/svg%3E\"),"
         "linear-gradient(#7dd3fc09 1px,transparent 1px),linear-gradient(90deg,#7dd3fc09 1px,transparent 1px),"
         "radial-gradient(60% 45% at 0 0,#1d4ed833,transparent 70%),radial-gradient(50% 40% at 100% 0,#14b8a629,transparent 70%),"
         "radial-gradient(55% 45% at 100% 100%,#10b98121,transparent 70%),radial-gradient(55% 45% at 0 100%,#4f46e52b,transparent 70%)!important;"
-        "background-size:44px 44px,44px 44px,100% 100%,100% 100%,100% 100%,100% 100%!important;background-attachment:fixed!important}",
+        "background-repeat:no-repeat,repeat,repeat,no-repeat,no-repeat,no-repeat,no-repeat!important;background-position:bottom,0 0,0 0,0 0,0 0,0 0,0 0!important;"
+        "background-size:100% 200px,44px 44px,44px 44px,100% 100%,100% 100%,100% 100%,100% 100%!important;background-attachment:fixed!important}",
         # quieten the moving background layers; radar and universe keep their motion
         f"{on} :is(#wow-sky,.bgfx,.fx){{opacity:.18!important}}{on} :is(.bgfx,.fx),{on} :is(.bgfx,.fx) *,{on} .nb::before,{on} .nb::after{{animation:none!important}}",
         surface(n + ".portal-card", "#38d5ff", "#3b82f6", "#8b5cf6"),
@@ -567,6 +569,58 @@ def _premium_css():
     for name, colour in (("cyan", "#22d3ee"), ("pink", "#ff7a70"), ("teal", "#34d399"), ("gold", "#f5c451"), ("violet", "#a78bfa"), ("blue", "#4f9dff")):
         css.append(surface(f"{P} .stMain .m-card.m-card.k-{name}", colour, colour, "#2563eb"))
     return "".join(css)
+
+
+def _reference_css():
+    """Neon details on top of the base colours. Nothing here moves or resizes an existing panel."""
+    n, m = f"{P} .stMain .nb", f"{P} .stMain"
+    side = f'{P} [data-testid="stSidebar"]'
+    css = [
+        # glass panels with a two-colour neon edge
+        *(f"{n}>div.{name}{{border:1.5px solid transparent!important;background:linear-gradient(155deg,#0e1f3af2,#0a1020f5) padding-box,"
+          f"linear-gradient(135deg,{a},{a}33 45%,{b}) border-box!important;box-shadow:0 0 18px {a}33,0 0 26px {b}22,inset 0 0 28px {a}14!important}}"
+          for name, a, b in (("portal-card", "#22d3ee", "#d946ef"), ("start-panel", "#3b82f6", "#d946ef"), ("step1", "#22d3ee", "#3b82f6"),
+                             ("step2", "#d946ef", "#8b5cf6"), ("step3", "#fbbf24", "#f97316"), ("snap-strip", "#22d3ee", "#8b5cf6"),
+                             ("xray-panel", "#22d3ee", "#10b981"), ("universe-panel", "#3b82f6", "#a855f7"), ("riskbg", "#a855f7", "#ec4899"),
+                             ("insights-panel", "#8b5cf6", "#22d3ee"), ("recent-panel", "#14b8a6", "#3b82f6"))),
+        f"{n} .hero-title-accent{{background:linear-gradient(90deg,#5eead4,#38bdf8 45%,#e879f9)!important;-webkit-background-clip:text!important;"
+        "background-clip:text!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}",
+        f"{n} .portal-img{{filter:saturate(1.35) contrast(1.12) brightness(1.05)}}",
+        # contract map: glowing nodes on orbit rings
+        f"{n} .universe-panel .u-node{{filter:drop-shadow(0 0 7px #38bdf8aa)}}",
+        f"{n}>div.universe-panel::after{{content:'';position:absolute;inset:24% 12% 8%;border:1px dashed #38bdf855;border-radius:50%;"
+        "box-shadow:0 0 0 22px #8b5cf60d,0 0 30px #3b82f633 inset;pointer-events:none}",
+        # radar: magenta beam, brighter rings
+        f"{n} .radar-sweep{{background:conic-gradient(from 0deg,#ec4899cc,#a855f744 40deg,#22d3ee18 80deg,transparent 110deg)!important;opacity:.6!important}}",
+        f"{m} :is(.nb .rdr,.m-rdr){{filter:drop-shadow(0 0 8px #a855f7aa);border-radius:50%}}",
+        # sidebar keeps its layout and gains a lit edge
+        f"{side}{{background:linear-gradient(175deg,#0b1230,#070b18 55%,#160b33)!important;border-right:1px solid #8b5cf6aa!important;box-shadow:4px 0 22px #8b5cf640}}",
+        f"{side} button:hover{{box-shadow:0 0 14px #22d3ee88!important;border-color:#22d3ee!important}}",
+        # specialist agent shortcuts
+        f"{m} .st-key-agents{{margin:10px 12px 24px;width:calc(100% - 24px)!important;padding:14px;border-radius:16px;border:1.5px solid transparent;"
+        "background:linear-gradient(155deg,#0e1f3af2,#0a1020f5) padding-box,linear-gradient(90deg,#3b82f6,#d946ef,#22d3ee) border-box}",
+        f"{m} .st-key-agents p.ag{{margin:0;color:#dbeafe;font-size:13px}}{m} .st-key-agents p.ag b{{font-size:17px;color:#fff;display:block}}",
+    ]
+    for i, (_, _, _, colour) in enumerate(AGENTS):
+        css.append(f"{m} .st-key-agents .st-key-agent_tool{i} button{{width:100%;min-height:82px!important;height:100%;border:1px solid {colour}!important;border-radius:14px!important;"
+                   f"background:linear-gradient(145deg,{colour}33,#0b1222 75%)!important;box-shadow:0 0 12px {colour}44!important;color:#fff!important}}"
+                   f"{m} .st-key-agents .st-key-agent_tool{i} button [data-testid='stIconMaterial']{{color:{colour}!important;font-size:26px}}")
+    return "".join(css)
+
+
+# existing pages only: title, what it does, icon, colour
+AGENTS = (("Financial Simulator", "Try out money scenarios", "payments", "#22d3ee"),
+          ("Negotiation Agent", "Suggests counter-wording", "handshake", "#e879f9"),
+          ("Independent Critic", "A second check on advice", "balance", "#fbbf24"),
+          ("Fairness Check", "Is one side favoured?", "rule", "#34d399"),
+          ("Fine Print Detector", "Find easy-to-miss terms", "search", "#60a5fa"))
+
+
+def agent_shortcuts():
+    with st.container(key="agents"):
+        html('<p class="ag"><b>Specialist tools</b>New to contracts? Start with High-risk clauses: read those before you sign.</p>')
+        for i, (col, (tab, what, icon, _)) in enumerate(zip(st.columns(len(AGENTS)), AGENTS)):
+            col.button(f"**{tab}**  \n{what}", key=f"agent_tool{i}", icon=f":material/{icon}:", on_click=go, args=(tab,), width="stretch")
 
 
 def nebula_overview(past=None, totals=None):
@@ -872,6 +926,7 @@ def nebula_overview(past=None, totals=None):
 {B} .st-key-phonerecent button{{min-height:46px!important}}{B} .st-key-phonerecent button p{{font-size:13px!important}}
 }}""")
     css.append(_premium_css())  # last, so its colours win
+    css.append(_reference_css())
     html(f"<style>{''.join(css)}</style>")
     with st.container(key="board"):
         polish()
@@ -906,6 +961,7 @@ def nebula_overview(past=None, totals=None):
             st.button("Open clause review →", key="m_rev", on_click=go, args=("Clause review",))
             html(neon(phone_map))
             st.button("Open the contract map →", key="m_map", on_click=go, args=("Constellation",))
+    agent_shortcuts()
 
 
 def insights_section(past):
