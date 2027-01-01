@@ -874,3 +874,4 @@ def discover_page():
         with st.container(border=True):
             st.button(tab, key=f"disc_{tab}", icon=f":material/{icon}:", on_click=go, args=(tab,), width="stretch")
             st.caption(text)
+
