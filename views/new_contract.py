@@ -5,7 +5,7 @@ import streamlit as st
 import retriever as store
 import ui
 from long_samples import LEADS, LONG_SAMPLES, long_pdf
-from views.common import redirect, run
+from views.common import Job, busy, redirect, start, stream
 from views.samples import SAMPLES, sample_pdf
 
 NEW_CSS = """<style>
@@ -21,6 +21,9 @@ NEW_CSS = """<style>
 
 def remove_contracts(graph, user, doc_ids):
     """Delete this user's contracts with their reviews, chats, checkpoints and report files."""
+    if busy(user):
+        st.warning("A review is still running. Delete after it finishes.")
+        return
     for old_tid in store.reviews(user, 10000):
         values = graph.get_state({"configurable": {"thread_id": old_tid}}).values
         if values.get("doc_id") in doc_ids and values.get("docx"):
@@ -61,10 +64,10 @@ def render(graph, user, tid):
         role = st.selectbox("Your role", ["Vendor / Freelancer", "Client / Company", "Employee"])
         stance = st.radio("Stance", ["Balanced", "Strict / Protective"], horizontal=True)
         again = st.radio("If you reviewed this contract before", ["Open the saved review", "Start from scratch"])
-        start = st.button("Run Contract Review", key="nc_run", disabled=not (files or picked or sample), type="primary", width="stretch")
+        go = st.button("Run Contract Review", key="nc_run", disabled=not (files or picked or sample), type="primary", width="stretch")
         if not (files or picked or sample):
             st.caption("Add or choose a contract to start.")
-    if start:  # hand over to Clause review, which shows the animations and the pipeline
+    if go:  # hand over to Clause review, which shows the animations and the pipeline
         st.session_state["pending"] = (files, picked, sample, role, stance, again)
         st.session_state["goto"] = "Clause review"
         st.rerun()
@@ -89,41 +92,33 @@ def render(graph, user, tid):
 
 
 def run_pending(graph, user):
-    """Runs the review requested on New contract, inside the Clause review tab."""
+    """Starts the review requested on New contract, inside the Clause review tab."""
     if "pending" not in st.session_state:
-        return None
+        return
     files, picked, sample, role, stance, again = st.session_state.pop("pending")
-    tid = None
-    stage = st.empty()
     try:
         if files and sum(f.size for f in files) > 20 * 1024 * 1024:
             raise ValueError("Upload is over 20 MB. Compress or split it.")
-        with ui.working("Reading and indexing your contract…"):
-            progress = st.empty()  # the pipeline sits below the two visuals
-            ui.timeline({"ingest": "Running"}, {}, progress)
-            try:
-                with st.spinner("Reading and indexing the contract. The first run also loads the search model, which can take a few minutes…"):
-                    doc = store.ingest(user, *store.from_uploads(files)) if files else store.ingest(user, *sample) if sample else picked
-            finally:
-                progress.empty()
+        upload = store.from_uploads(files) if files else sample
     except Exception as e:
-        ui.timeline({"ingest": "Failed"}, {}, stage)
         st.error(str(e))
-        st.stop()
-    stage.empty()
-    found = store.find_review(user, doc, role, stance) if again == "Open the saved review" else None
-    if again == "Start from scratch":  # drop saved AI replies so the agents really run again; page scans are kept
-        store._run("delete from cache where owner=? and key not like 'ocr%'", (user,))
-    if found:
-        st.query_params["review"] = tid = found
-        redirect("Clause review", "Opened your saved review.")
-    else:
+        return
+
+    def work(job):
+        doc = store.ingest(user, *upload) if upload else picked
+        job.state["ingest"] = "Completed"
+        job.step()
+        found = store.find_review(user, doc, role, stance) if again == "Open the saved review" else None
+        if found:
+            job.tid, job.saved = found, True
+            return
+        if again == "Start from scratch":  # drop saved AI replies so the agents really run again; page scans are kept
+            store._run("delete from cache where owner=? and key not like 'ocr%'", (user,))
         tid = uuid.uuid4().hex
         store.add_review(tid, user, doc, role, stance)
-        st.query_params["review"] = tid
+        job.tid = tid
         name = next(n for d, n, _ in store.docs(user) if d == doc)
-        if run(graph, {"owner": user, "doc_id": doc, "name": name, "role": role, "stance": stance},
-               {"configurable": {"thread_id": tid}}):
-            redirect("Clause review", "Review ready. Approve or reject each clause.")
-        st.button("Go to Clause review to retry", on_click=ui.go, args=("Clause review",))
-    return tid
+        stream(graph, {"owner": user, "doc_id": doc, "name": name, "role": role, "stance": stance},
+               {"configurable": {"thread_id": tid}}, job)
+
+    start(user, Job(None, {"ingest": "Running"}, {}), work)
