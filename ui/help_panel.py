@@ -118,6 +118,23 @@ PHONE_CSS = """<style>@media(max-width:760px){
 @ [data-testid="stCaptionContainer"] p{font-size:.7rem!important}
 }</style>""".replace("@ ", 'html body [data-testid="stPopoverBody"]:has(.tour) ').replace("@{", 'html body [data-testid="stPopoverBody"]:has(.tour){')
 
+# The popover has no close button of its own: this one presses the ? button again
+CLOSE = """<style>.tour-x{position:absolute;right:0;top:-30px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+cursor:pointer;color:#fff;font:800 18px system-ui;background:#ff4f6d;border:2px solid #fff;box-shadow:0 0 12px #ff4f6d;z-index:9}</style>
+<div class="tour-x" role="button" tabindex="0" aria-label="Close">✕</div>"""
+CLOSE_JS = r"""<script>
+if (!window.__tourx) {
+  window.__tourx = true;
+  const shut = e => {
+    if (!e.target.closest?.(".tour-x") || (e.type === "keydown" && e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    document.querySelector('[data-testid="stPopover"] button[aria-expanded="true"]')?.click();
+  };
+  addEventListener("click", shut, true);
+  addEventListener("keydown", shut, true);
+}
+</script>"""
+
 def step_to(n):
     st.session_state["tour_step"] = n
 
@@ -150,6 +167,8 @@ def help_panel(helper):
         html(CSS)
         html(PHONE_CSS)
         st.markdown("#### 👋 Quick tour")
+        html(CLOSE)
+        st.html(CLOSE_JS, unsafe_allow_javascript=True)
         tour()
         with st.expander("How ContraDuo works"):
             html(GUIDE)
