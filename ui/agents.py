@@ -46,8 +46,10 @@ def orchestrate(status, times):
         else:
             live["last"] = node
             text = f"{name} paused, waiting for your decision"
-        live["log"].append(f"{datetime.now():%H:%M:%S} IST  {text}")
+        live["log"].append(f"{live.get('now') or datetime.now():%H:%M:%S} IST  {text}")
     live["seen"], live["times"] = dict(status), dict(times)
+    if not live.get("draw", True):
+        return
     states, cards = {}, ""
     for node, short, title, doing in AGENTS:
         raw = status.get(node)
@@ -62,12 +64,85 @@ def orchestrate(status, times):
     live["globe"].markdown(globe(states, flow, perf_counter() - live["start"]), unsafe_allow_html=True)
     live["slot"].markdown(f'<div class="orch">{cards}</div><ul class="orchlog" aria-live="polite">{log}</ul>', unsafe_allow_html=True)
 
+PATHS = {"ingest": "M2 0h14l8 8v26H2zM7 14h12M7 20h12M7 26h8", "extract": "M3 6a5 5 0 1010 0 5 5 0 10-10 0M3 28a5 5 0 1010 0 5 5 0 10-10 0M12 10l20 18M12 24L32 6",
+         "research": "M18 0l18 9-18 9L0 9zM0 18l18 9 18-9M0 27l18 9 18-9", "negotiate": "M0 10l9-6 9 5 9-5 9 6-4 14-9 9-5-3-5 3-9-9zM18 9l-7 9 5 3 6-5 9 9",
+         "critic": "M5 12h26v20H5zM18 12V4M15 4h6M11 20h1M24 20h1M13 26h10M0 18v8M36 18v8", "human": "M11 9a7 7 0 1014 0 7 7 0 10-14 0M4 34c1-18 27-18 28 0z",
+         "finalise": "M18 0l16 9v18l-16 9-16-9V9zM2 9l16 9 16-9M18 18v18"}
+SPOTS = ((88, 112), (244, 112), (400, 112), (556, 112), (478, 254), (322, 254), (166, 254))  # row 1 left to right, row 2 back
+
+def board(status, times):
+    """The pipeline as a two-row quest map, drawn from the real workflow status."""
+    def text(x, y, value, size, colour="#fff", anchor="middle"):
+        return f"<text x='{x}' y='{y}' font-size='{size}' font-weight='800' fill='{colour}' text-anchor='{anchor}'>{escape(value)}</text>"
+    def rail(k, colour, width, extra=""):
+        (px, py), (x, y) = SPOTS[k - 1], SPOTS[k]
+        d = f"M{px} {py}C640 {py} 640 {y} {x} {y}" if py != y else f"M{px} {py}L{x} {y}"
+        return f"<path d='{d}' fill='none' stroke='{colour}' stroke-width='{width}' stroke-linecap='round' {extra}/>"
+    cleared = sum(status.get(k) == "Completed" for k in STAGES)
+    body = ("<rect x='3' y='3' width='634' height='334' rx='24' fill='#050a22' stroke='url(#edge)' stroke-width='3'/>"
+            + text(26, 38, "AGENT QUEST", 18, "#7ff0ff", "start") + text(614, 38, f"{cleared}/{len(STAGES)} CLEARED", 15, "#ffd45c", "end")
+            + "<rect x='26' y='48' width='588' height='10' rx='5' fill='#1b2250'/>"
+            + (f"<rect x='26' y='48' width='{588 * cleared / len(STAGES):.0f}' height='10' rx='5' fill='url(#edge)'/>" if cleared else ""))
+    flow = "<animate attributeName='stroke-dashoffset' from='28' to='0' dur='1s' repeatCount='indefinite'/>"
+    for k, key in enumerate(STAGES):  # all rails first, so they run behind the badges
+        if not k:
+            continue
+        body += rail(k, "#2a3160", 10)
+        state = status.get(key, "Pending")
+        if state != "Pending":
+            body += rail(k, {"Completed": "#2ef2a0", "Running": "#38e8ff", "Failed": "#ff4d79"}.get(state, "#8a93c4"), 8)
+        if state == "Running":
+            body += rail(k, "#fff", 4, "stroke-dasharray='2 26'").replace("/>", f">{flow}</path>")
+    for k, (key, label) in enumerate(STAGES.items()):
+        x, y = SPOTS[k]
+        state = status.get(key, "Pending")
+        colour = {"Completed": "#2ef2a0", "Running": "#38e8ff", "Failed": "#ff4d79"}.get(state, "#8a93c4")
+        hexagon = f"M{x} {y - 37}l32 18.5v37L{x} {y + 37}l-32-18.5v-37z"
+        if state == "Running":
+            body += (f"<circle cx='{x}' cy='{y}' r='42' fill='none' stroke='{colour}' stroke-width='3'>"
+                     "<animate attributeName='r' values='40;50;40' dur='1.8s' repeatCount='indefinite'/>"
+                     "<animate attributeName='opacity' values='1;.2;1' dur='1.8s' repeatCount='indefinite'/></circle>")
+        body += (f"<path d='{hexagon}' fill='#0d1440'/><path d='{hexagon}' fill='{colour if state != 'Pending' else '#111a48'}' fill-opacity='{.25 if state != 'Pending' else 1}' "
+                 f"stroke='{colour}' stroke-width='3.5' stroke-linejoin='round' filter='url(#glow)'/><path d='{hexagon}' fill='#0d1440' fill-opacity='.55'/>"
+                 f"<path transform='translate({x - 13} {y - 13}) scale(.72)' d='{PATHS[key]}' fill='none' stroke='{'#fff' if state != 'Pending' else '#8a93c4'}' "
+                 "stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/>")
+        body += f"<circle cx='{x - 30}' cy='{y - 28}' r='11' fill='#050a22' stroke='{colour}' stroke-width='2'/>" + text(x - 30, y - 23.5, str(k + 1), 12)
+        if state in ("Completed", "Failed"):
+            mark = "M-5 0l3.5 3.5 7-7" if state == "Completed" else "M-4 -4l8 8M4 -4l-8 8"
+            body += (f"<circle cx='{x + 29}' cy='{y + 24}' r='11' fill='{colour}'/><path transform='translate({x + 29} {y + 24})' d='{mark}' "
+                     "fill='none' stroke='#04130c' stroke-width='3' stroke-linecap='round'/>")
+        word = {"Completed": "CLEARED", "Running": "IN PLAY", "Failed": "FAILED"}.get(state, "LOCKED")
+        body += text(x, y + 56, {"finalise": "Export"}.get(key, label), 15)
+        body += text(x, y + 73, word + (f" · {times[key]:.1f}s" if key in times else ""), 12, colour)
+    return ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 340' font-family='Segoe UI,Arial,sans-serif'><defs>"
+            "<linearGradient id='edge' gradientUnits='userSpaceOnUse' x1='0' x2='640'><stop stop-color='#2ef2a0'/><stop offset='.5' stop-color='#38e8ff'/><stop offset='1' stop-color='#d45bff'/></linearGradient>"
+            "<filter id='glow' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur stdDeviation='3' result='b'/><feMerge><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter>"
+            f"</defs>{body}</svg>")
+
 def timeline(status, times, slot=None):
     orchestrate(status, times)
-    cells = "".join(
-        f'<div class="step {status.get(k, "Pending")}"><em>{ICONS[k]}</em>{label}<br>{status.get(k, "Pending")}'
-        f'{f", {times[k]:.1f}s" if k in times else ""}</div>' for k, label in STAGES.items())
-    (slot or st).markdown(f'<div class="steps">{cells}</div>', unsafe_allow_html=True)
+    said = escape(", ".join(f"{label}: {status.get(k, 'Pending')}" for k, label in STAGES.items()))
+    (slot or st).markdown(f'<img alt="{said}" style="display:block;width:100%;max-width:760px;margin:.4rem auto" src="{_data(board(status, times))}">',
+                          unsafe_allow_html=True)
+
+def live_view(label, history):
+    """The working artwork and pipeline, rebuilt from the steps a background review has taken."""
+    st.markdown(STAGE_CSS, unsafe_allow_html=True)
+    board_slot = st.empty()  # the quest board comes first, so progress is visible without scrolling
+    left, right = st.columns(2)
+    live = st.session_state["orch"] = {"globe": right.empty(), "slot": st.empty(), "seen": None, "times": {}, "last": None,
+                                       "flow": (None, None), "log": [], "failed": False, "start": perf_counter()}
+    left.markdown(f'<div class="holo" role="status"><div style="background-image:url(data:image/svg+xml;base64,{materialize()})"></div>'
+                  f'<b>{escape(label)}</b></div>', unsafe_allow_html=True)
+    try:
+        for status, times, when in history:
+            live["now"] = when
+            live["draw"] = False
+            orchestrate(status, times)
+        live["draw"], live["start"] = True, perf_counter()
+        timeline(history[-1][0], history[-1][1], board_slot)
+    finally:
+        st.session_state.pop("orch", None)
 
 def _data(svg):
     return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
