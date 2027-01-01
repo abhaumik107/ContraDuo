@@ -279,6 +279,9 @@ def t(x, y, text, size=12, color="#fff", weight=400, cls="t"):
     return (f'<div class="t {cls}" style="left:{x/12.6}%;top:{y/8.19}%;font-size:calc({size}*var(--u));'
             f'color:{color};font-weight:{weight}">{text}</div>')
 
+def pick(name):
+    st.session_state["insight"] = name
+
 def node(x, y, colour, icon, label=""):
     text = f"<text x='{x}' y='{y - 25}' text-anchor='middle' fill='#dcd8ff' font-size='9'>{label}</text>" if label else ""
     return (f"<path d='M198 158L{x} {y}' stroke='{colour}' opacity='.7' stroke-dasharray='3 2'/>"
@@ -407,6 +410,8 @@ NEBULA_FX_CSS = """
 .nb .pill::after{content:"";position:absolute;left:14%;right:14%;bottom:2px;height:2px;background:linear-gradient(90deg,#2ee6f0,#fff,#ff4fd8);border-radius:999px}
 .nb .c{transition:border-color .22s,box-shadow .22s,transform .22s}
 .nb .c:hover{border-color:#d9a0ffcc;box-shadow:0 0 calc(18*var(--u)) #9d6bff77}
+.nb .insight-card{animation:pagefade .2s ease both;overflow:hidden}
+.nb .insight-card:hover::before{content:"";position:absolute;top:0;bottom:0;width:36%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:insightSweep .65s ease-out}
 @media(prefers-reduced-motion:reduce){.nb *,.nb::before,.nb::after{animation:none!important;transition:none!important}}
 """
 
@@ -469,10 +474,12 @@ OVERVIEW_COLOR_CSS = """
 .nb .xray-panel{background:radial-gradient(circle at 10% 100%,rgba(0,210,255,.16),transparent 48%),linear-gradient(145deg,rgba(8,29,65,.96),rgba(15,10,49,.96))!important;border-color:#43dfff99!important;box-shadow:0 0 17px #19c9ff20!important}
 .nb .universe-panel{background:radial-gradient(circle at 50% 48%,rgba(176,83,255,.23),transparent 48%),radial-gradient(circle at 88% 10%,rgba(255,180,65,.14),transparent 34%),linear-gradient(145deg,rgba(23,13,67,.96),rgba(8,22,55,.96))!important;border-color:#bb7affaa!important;box-shadow:0 0 18px #a34bff24!important}
 .nb .risk-panel{background:radial-gradient(circle at 45% 48%,rgba(0,218,255,.16),transparent 45%),radial-gradient(circle at 90% 90%,rgba(255,66,157,.16),transparent 42%),linear-gradient(145deg,rgba(13,18,61,.97),rgba(22,9,54,.97))!important;border-color:#e16affaa!important;box-shadow:0 0 18px #d64cff25!important}
+.nb .insights-panel{background:radial-gradient(circle at 0% 100%,rgba(255,82,167,.12),transparent 45%),radial-gradient(circle at 100% 0%,rgba(0,218,255,.12),transparent 42%),linear-gradient(145deg,rgba(12,18,55,.97),rgba(30,12,62,.97))!important;border-color:#d06cffaa!important}
 .nb .recent-panel{background:radial-gradient(circle at 100% 0%,rgba(255,188,68,.13),transparent 45%),linear-gradient(145deg,rgba(12,24,55,.97),rgba(20,13,52,.97))!important;border-color:#5fcfff99!important}
 .nb .xray-heading{color:#69eaff!important;text-shadow:0 0 10px #00cfff55!important}
 .nb .universe-heading{color:#d8a5ff!important;text-shadow:0 0 10px #b45cff55!important}
 .nb .risk-heading{color:#ff9bc8!important;text-shadow:0 0 10px #ff4f9f55!important}
+.nb .insights-heading{color:#ffd27a!important;text-shadow:0 0 10px #ffb43f44!important}
 .nb .recent-heading{color:#7de7ff!important;text-shadow:0 0 10px #00cfff44!important}
 .nb .c:hover{filter:brightness(1.08)}
 /* Colourful Overview: navy panels lit in blue, teal, violet and magenta; amber only as an accent. */
@@ -490,6 +497,7 @@ OVERVIEW_COLOR_CSS = """
 .nb>div.xray-panel{background:linear-gradient(145deg,#08446c,#0a2656 55%,#14154c)!important;border:1.5px solid #22d3ee!important;box-shadow:0 0 16px #22d3ee66,inset 0 0 24px #22d3ee22!important}
 .nb>div.universe-panel{background:linear-gradient(145deg,#15195c,#2a1270 55%,#3d1266)!important;border:1.5px solid #a770ff!important;box-shadow:0 0 16px #a770ff66,inset 0 0 24px #a770ff22!important}
 .nb>div.riskbg{background:linear-gradient(145deg,#2a1266,#4e1464 55%,#761c56)!important;border:1.5px solid #ff5fc8!important;box-shadow:0 0 16px #ff5fc866,inset 0 0 24px #ff5fc822!important}
+.nb>div.insights-panel{background:linear-gradient(145deg,#171458,#22125e 55%,#3a1266)!important;border:1.5px solid #b36bff!important;box-shadow:0 0 16px #b36bff66,inset 0 0 24px #b36bff22!important}
 .nb>div.recent-panel{background:linear-gradient(145deg,#0c3668,#1c1c66 55%,#44166e)!important;border:1.5px solid #5f9dff!important;box-shadow:0 0 16px #5f9dff66,inset 0 0 24px #5f9dff22!important}
 .nb>div.hero-cta{display:flex;align-items:center;justify-content:center;white-space:nowrap;background:#ffe14d!important;color:#0b0f33!important;border:3px solid #fff!important;border-radius:calc(14*var(--u))!important;box-shadow:0 6px 18px #000a,0 0 22px #ffe14dcc!important}
 .nb>div.hero-cta svg{stroke:#0b0f33!important;filter:none!important;margin-right:calc(4*var(--u))}
@@ -542,12 +550,14 @@ def nebula_overview(past=None, totals=None):
     exposure_str = f"${exposure:,.2f}M" if exposure else "$0.00M"
     offers = sum(len(v.get("offers", [])) for _, v, _ in past)
 
+    tab = st.session_state.get("insight", "Key Takeaways")
     snap_sig = f"{n_agreements}|{n_issues}|{compliance}|{exposure_str}|{offers}"
     countup_cls = " snap-countup" if st.session_state.get("_snap_sig") != snap_sig else ""
     st.session_state["_snap_sig"] = snap_sig
     cur_page = st.session_state.get("page", st.session_state.get("tab", "Overview"))
     page_anim_cls = " page-enter" if st.session_state.get("_last_page") != cur_page else ""
     st.session_state["_last_page"] = cur_page
+    tabs = (("Key Takeaways", 350, 112), ("Risk Trends", 464, 92), ("Clause Patterns", 558, 108), ("Recommendations", 668, 128))
 
     # Top 3 clauses for AI Contract X-Ray (with fallback preview items if no clauses are saved yet)
     ranked = sorted(clauses, key=lambda c: {"High": 0, "Medium": 1, "Low": 2}.get(c.get("level", "Low"), 3))[:3]
@@ -643,9 +653,26 @@ def nebula_overview(past=None, totals=None):
                                            (547, "Med", r_mid, mp, "#ffd23f", "#6b4a00"),
                                            (584, "Low", r_low, lp, "#2ef2b0", "#065a43"))],
 
+        # Row 3 left: Contract Insights Engine
+        box(12, 646, 825, 165, "", "c insights-panel"),
+        t(30, 657, "🧠", 30),
+        t(70, 656, "What you should know", 15, "#ffd27a", 700, "insights-heading"),
+        t(70, 677, "The main points and next steps.", 9.5),
+        box(347, 653, 452, 34),
+        t(808, 658, "»", 18, "#9d8bff"),
     ]
-    h += [box(12, 646, 1238, 165, "", "c recent-panel"), t(28, 655, "📄 &nbsp;Your reviewed contracts", 14, "#7de7ff", 700, "recent-heading"), t(1180, 658, "View All →", 11),
-          t(28, 674, "Open one to pick up where you left off.", 9.5, "#c7bfff")]
+    for name, x, w in tabs:
+        h.append(box(x, 656, w, 28, name, "pill" if name == tab else "ntab"))
+    for idx_c, (x, (col, ic, head, sub)) in enumerate(zip((26, 299, 572), insight_cards(tab, past, clauses))):
+        h += [
+            box(x, 699, 256, 100, "", "c insight-card", f"border-color:{col};background:linear-gradient(135deg,{col}30,#100c3acc)"),
+            t(x + 14, 718, ic, 32),
+            t(x + 62, 714, escape(head), 12, weight=700),
+            t(x + 62, 737, "<br>".join(map(escape, wrap(sub, 30)[:2])), 10.5),
+            box(x + 222, 766, 24, 24, "→", "pill"),
+        ]
+    h += [box(851, 646, 399, 165, "", "c recent-panel"), t(866, 655, "📄 &nbsp;Your reviewed contracts", 14, "#7de7ff", 700, "recent-heading"), t(1180, 658, "View All →", 11),
+          t(866, 674, "Open one to pick up where you left off.", 9.5, "#c7bfff")]
     latest = {}
     for row in sorted(past, key=lambda p: -p[2]):
         latest.setdefault(row[1].get("doc_id") or row[0], row)
@@ -656,13 +683,15 @@ def nebula_overview(past=None, totals=None):
         ("nebup", 868, 128, 112, 108, go, "New contract"),
         ("nebres", 1124, 128, 112, 108, go, "Clause review"),
         ("nebxr", 12, 363, 449, 268, go, "Clause review"),
+        *[(f"nebt{n}", x, 656, w, 28, pick, name) for n, (name, x, w) in enumerate(tabs)],
+        *[(f"nebc{n}", x, 699, 256, 100, go, "Clause review") for n, x in enumerate((26, 299, 572))],
         ("nebal", 1170, 652, 70, 28, go, "Clause review"),
     ]
     for n, (tid, v, made) in enumerate(recent):
         issues = sum(c.get("level") in ("High", "Medium") for c in v.get("clauses", []))
-        h.append(box(24, 690 + n * 39, 1214, 34, f"<span>📄 {escape(str(v.get('name', 'Unnamed'))[:30])}</span>"
+        h.append(box(862, 690 + n * 39, 376, 34, f"<span>📄 {escape(str(v.get('name', 'Unnamed'))[:30])}</span>"
                      f"<em style='color:{P_}'>{issues} issues</em><span>{ago(made)}</span>", "c line"))
-        hot.append((f"nebr{n}", 24, 690 + n * 39, 1214, 34, open_review, tid))
+        hot.append((f"nebr{n}", 862, 690 + n * 39, 376, 34, open_review, tid))
     css = [NEBULA_FX_CSS + RADAR_CSS + OVERVIEW_COLOR_CSS + f"""{P}:has(.st-key-banner):has(.nb),{P}:has(.st-key-banner):has(.nb) [data-testid="stAppViewContainer"]{{background:radial-gradient(ellipse at 10% 0,#0e7490aa,transparent 45%),radial-gradient(ellipse at 90% 5%,#be185daa,transparent 45%),radial-gradient(ellipse at 15% 100%,#047857aa,transparent 45%),radial-gradient(ellipse at 90% 95%,#c2410caa,transparent 45%),#12104a!important}}
 {P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
 {P} .st-key-board{{position:relative;container-type:inline-size;gap:0}}
@@ -801,7 +830,7 @@ def nebula_overview(past=None, totals=None):
         polish()
         html(neon(f'<div class="nb{page_anim_cls}">{"".join(h)}</div>'))
         with st.container(key="riskfilter"):
-            st.selectbox("Show risk for", [None, *contracts], key="risk_contract", label_visibility="collapsed", placeholder="All contracts",
+            st.selectbox("Show risk for", [None, *contracts], key="risk_contract", label_visibility="collapsed",
                          format_func=lambda d: labels[d] if d else "All contracts")
         for key, x, y, w, ht, fn, arg in hot:
             with st.container(key=f"h{key}"):
@@ -874,4 +903,3 @@ def discover_page():
         with st.container(border=True):
             st.button(tab, key=f"disc_{tab}", icon=f":material/{icon}:", on_click=go, args=(tab,), width="stretch")
             st.caption(text)
-
