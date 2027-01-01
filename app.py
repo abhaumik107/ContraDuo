@@ -8,6 +8,7 @@ import performance
 import retriever as store
 import ui
 import ui.theme
+from ui.dashboard import insights_section
 from agents.graph import build_graph
 from views import authentication, new_contract, review as review_view, tools
 
@@ -96,6 +97,7 @@ with critic_tab:
         tools.critic_page(s.get("clauses", []))
 with perf_tab:
     if active_nav == t_perf:
+        insights_section(saved_reviews)
         tools.performance_page(m, s.get("clauses", []), saved_reviews)
 if active_nav in (t_review, t_sky, t_export):
     review_view.render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab)
