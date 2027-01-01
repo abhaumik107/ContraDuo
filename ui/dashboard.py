@@ -365,7 +365,7 @@ def insight_cards(tab, past, clauses):
     return [
         (red, "⚠️", f"{high_count} High-risk clauses", "Prioritize redlines on uncapped terms."),
         (gold, "📊", f"{med_count} Medium-risk clauses", "Clarify timelines and acceptance triggers."),
-        (green, "🛡️", f"{total_reviews} Reviews indexed", "Ready for negotiation & export."),
+        (green, "🛡️", f"Contracts analysed: {len(analysed_contracts(past))}", "Ready for negotiation & export."),
     ]
 
 
@@ -504,20 +504,44 @@ OVERVIEW_COLOR_CSS = """
 @media(prefers-reduced-motion:reduce){.nb .portal-img{animation:none!important}}
 """
 
+def analysed_contracts(past):
+    """One entry per contract whose AI review finished: {doc id: (name, flagged clauses)}.
+
+    A clause is counted once per contract, however many times the contract was analysed.
+    `past` is newest first, so the newest run decides a clause's risk level.
+    """
+    found = {}
+    for tid, v, _ in past:
+        clauses = v.get("clauses") or []
+        # finished = every clause was scored and then checked by the critic
+        if not clauses or not all("level" in c and "approved" in c for c in clauses):
+            continue
+        name, seen = found.setdefault(v.get("doc_id") or tid, (v.get("name", "Unnamed"), {}))
+        for c in clauses:
+            seen.setdefault(c.get("section", c.get("text", c.get("id"))), c)
+    return {doc: (name, list(seen.values())) for doc, (name, seen) in found.items()}
+
 def nebula_overview(past=None, totals=None):
     """Full Nebula Overview canvas (1260 x 819) matching the target layout exactly."""
     past = past or []
-    clauses = [c for _, v, _ in past for c in v.get("clauses", []) if "level" in c]
+    contracts = analysed_contracts(past)
+    clauses = [c for _, found in contracts.values() for c in found]
     levels = [c["level"] for c in clauses]
     high = levels.count("High")
     mid = levels.count("Medium")
-    low = levels.count("Low")
-    total_risks = high + mid + low or 1
-    hp, mp, lp = round(100 * high / total_risks), round(100 * mid / total_risks), round(100 * low / total_risks)
+    # the risk card can show everything together or one contract at a time
+    if st.session_state.get("risk_contract") not in contracts:
+        st.session_state["risk_contract"] = None
+    chosen = st.session_state["risk_contract"]
+    risk_clauses = contracts[chosen][1] if chosen else clauses
+    n_contracts = 1 if chosen else len(contracts)
+    r_high, r_mid, r_low = (sum(c["level"] == x for c in risk_clauses) for x in ("High", "Medium", "Low"))
+    r_total = r_high + r_mid + r_low
+    hp, mp, lp = (round(100 * n / (r_total or 1)) for n in (r_high, r_mid, r_low))
     P_ = "#c45cff"
 
     # Stats for Intelligence Snapshot strip
-    n_agreements = len(past)
+    n_agreements = len(contracts)
     n_issues = high + mid
     compliance = max(0, 100 - round(100 * (high * 2 + mid) / (max(len(clauses), 1) * 2))) if clauses else 86
     exposure = sum(float(v.get("exposure", 0) or 0) for _, v, _ in past)
@@ -582,7 +606,7 @@ def nebula_overview(past=None, totals=None):
         box(851, 48, 399, 212, f"<img src='{art('land')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;border-radius:calc(12*var(--u))'>", "c start-panel", "overflow:hidden"),
         t(868, 66, "🚀 &nbsp;Get Started with ContraDuo", 14, "#fff", 700),
         t(868, 88, "Turn your agreement into actionable insights in three steps.", 9.5, "#dcd8ff"),
-        box(868, 128, 112, 108, "<i>📄</i><b>1. Upload</b>Your contract<br>(PDF / DOCX)", "c step step1"),
+        box(868, 128, 112, 108, "<i>📄</i><b>1. Upload</b>Your contract<br>(PDF or photos)", "c step step1"),
         t(984, 174, "→", 16, "#6fd8ff", 700),
         box(996, 128, 112, 108, "<i>🧠</i><b>2. Analyse</b>AI agents extract<br>risks and insights", "c step step2"),
         t(1112, 174, "→", 16, "#c45cff", 700),
@@ -591,9 +615,9 @@ def nebula_overview(past=None, totals=None):
         # Intelligence Snapshot horizontal strip
         box(12, 274, 1238, 76, "", "c snap-strip"),
         t(28, 290, "📊", 26),
-        t(66, 294, "Intelligence Snapshot", 14, "#fff", 700),
-        t(66, 314, "Your contracts at a glance.", 9.5, "#b9b0ff"),
-        box(274, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>📄</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{n_agreements}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Agreements</div></div></div>", "c snap-metric snap-agreements"),
+        t(66, 294, "Your contract at a glance", 14, "#fff", 700),
+        t(66, 314, "Key numbers from your reviews.", 9.5, "#b9b0ff"),
+        box(274, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>📄</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{n_agreements}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>{'Contract' if n_agreements == 1 else 'Contracts'} analysed</div></div></div>", "c snap-metric snap-agreements"),
         box(468, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>⚠️</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{n_issues}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Total Issues</div></div></div>", "c snap-metric snap-issues", "border-color:#ff4f8b88"),
         box(662, 286, 180, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🛡️</span><div><b style='font-size:calc(18*var(--u))'>{compliance}%</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Compliance Score</div></div></div>", "c snap-metric snap-compliance", "border-color:#2ef2b088"),
         box(856, 286, 186, 52, f"<div style='display:flex;align-items:center;gap:calc(10*var(--u));height:100%;padding:0 calc(12*var(--u))'><span style='font-size:calc(20*var(--u))'>🪙</span><div><b class='snap-val' style='font-size:calc(18*var(--u))'>{exposure_str}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Financial Exposure</div></div></div>", "c snap-metric snap-exposure", "border-color:#ffd23f88"),
@@ -601,34 +625,37 @@ def nebula_overview(past=None, totals=None):
 
         # Row 2 left: AI Contract X-Ray
         box(12, 363, 449, 268, "", "c xray-panel", "z-index:0"),
-        t(26, 376, "🗂️ &nbsp;AI Contract X-Ray", 14, "#69eaff", 700, "xray-heading"),
-        t(26, 396, "Clause-level view with risks, impact and action.", 9.5, "#c7bfff"),
+        t(26, 376, "🗂️ &nbsp;Important clauses in your contract", 14, "#69eaff", 700, "xray-heading"),
+        t(26, 396, "The riskiest parts, shown first." if clauses else "Examples only, until you review a contract.", 9.5, "#c7bfff"),
         box(24, 426, 142, 182, f"<img src='{art('xray')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(10*var(--u))'>", "c", "overflow:hidden;z-index:2"),
         *xray_rows,
 
         # Row 2 center: Contract Universe
         box(470, 363, 396, 268, f"<img src='{art('universe')}' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.32;border-radius:calc(12*var(--u))'>" + universe(), "c universe-panel", "overflow:hidden"),
-        t(486, 376, "🤖 &nbsp;Contract Universe", 14, "#d8a5ff", 700, "universe-heading"),
-        t(486, 396, "A dynamic map of how your contract terms connect.", 9.5, "#c7bfff"),
+        t(486, 376, "🤖 &nbsp;How your contract terms connect", 14, "#d8a5ff", 700, "universe-heading"),
+        t(486, 396, "Open the map to see which terms affect each other.", 9.5, "#c7bfff"),
 
         # Row 2 right: Risk Distribution
         box(876, 363, 374, 268, "", "c risk-panel riskbg"),
-        t(892, 376, "🛡️ &nbsp;Risk Distribution", 14, "#ff9bc8", 700, "risk-heading"),
-        t(892, 396, "Overall risk profile across your contracts.", 9.5, "#c7bfff"),
-        box(880, 414, 222, 214, radar(clauses), "rdr"),
-        box(1106, 434, 130, 54, f"<div style='text-align:center;padding-top:calc(6*var(--u))'><b style='font-size:calc(20*var(--u))'>{high + mid + low}</b><div style='font-size:calc(9.5*var(--u));color:#c7bfff'>Total Risks</div></div>", "c"),
+        t(892, 376, "🛡️ &nbsp;How risky is your agreement?", 14, "#ff9bc8", 700, "risk-heading"),
+        t(892, 396, "Flagged clauses, grouped by risk level.", 9.5, "#c7bfff"),
+        box(884, 446, 206, 182, radar(risk_clauses), "rdr"),
+        box(1098, 450, 70, 52, f"<div style='text-align:center;padding-top:calc(4*var(--u));line-height:1.15'>"
+            f"<b style='font-size:calc(19*var(--u))'>{n_contracts}</b><div style='font-size:calc(8.2*var(--u));color:#c7bfff'>{'Contract' if n_contracts == 1 else 'Contracts'}<br>analysed</div></div>", "c"),
+        box(1174, 450, 70, 52, f"<div style='text-align:center;padding-top:calc(4*var(--u));line-height:1.15'>"
+            f"<b style='font-size:calc(19*var(--u))'>{r_total}</b><div style='font-size:calc(8.2*var(--u));color:#c7bfff'>Flagged<br>clauses</div></div>", "c"),
         # large, solid legend pills so the three levels read at a glance
         *[box(1098, y, 146, 32, f"<span>● {name}</span><span>{n} ({pct}%)</span>", "c risk-key",
               f"background:{bg};border:2px solid {col};box-shadow:0 0 10px {col}aa")
-          for y, name, n, pct, col, bg in ((503, "High", high, hp, "#ff4f8b", "#8c1244"),
-                                           (541, "Med", mid, mp, "#ffd23f", "#6b4a00"),
-                                           (579, "Low", low, lp, "#2ef2b0", "#065a43"))],
+          for y, name, n, pct, col, bg in ((510, "High", r_high, hp, "#ff4f8b", "#8c1244"),
+                                           (547, "Med", r_mid, mp, "#ffd23f", "#6b4a00"),
+                                           (584, "Low", r_low, lp, "#2ef2b0", "#065a43"))],
 
         # Row 3 left: Contract Insights Engine
         box(12, 646, 825, 165, "", "c insights-panel"),
         t(30, 657, "🧠", 30),
-        t(70, 656, "Contract Insights Engine", 15, "#ffd27a", 700, "insights-heading"),
-        t(70, 677, "Key takeaways, risks and action recommendations.", 9.5),
+        t(70, 656, "What you should know", 15, "#ffd27a", 700, "insights-heading"),
+        t(70, 677, "The main points and next steps.", 9.5),
         box(347, 653, 452, 34),
         t(808, 658, "»", 18, "#9d8bff"),
     ]
@@ -642,8 +669,12 @@ def nebula_overview(past=None, totals=None):
             t(x + 62, 737, "<br>".join(map(escape, wrap(sub, 30)[:2])), 10.5),
             box(x + 222, 766, 24, 24, "→", "pill"),
         ]
-    h += [box(851, 646, 399, 165, "", "c recent-panel"), t(866, 655, "📄 &nbsp;Recent Agreements", 14, "#7de7ff", 700, "recent-heading"), t(1180, 658, "View All →", 11)]
-    recent = sorted(past, key=lambda p: -p[2])[:3]
+    h += [box(851, 646, 399, 165, "", "c recent-panel"), t(866, 655, "📄 &nbsp;Your reviewed contracts", 14, "#7de7ff", 700, "recent-heading"), t(1180, 658, "View All →", 11),
+          t(866, 674, "Open one to pick up where you left off.", 9.5, "#c7bfff")]
+    latest = {}
+    for row in sorted(past, key=lambda p: -p[2]):
+        latest.setdefault(row[1].get("doc_id") or row[0], row)
+    recent = list(latest.values())[:3]
     hot = [
         ("cta0", 521, 190, 300, 56, go, "New contract"),
         ("nebgo", 470, 363, 396, 268, go, "Constellation"),
@@ -656,9 +687,9 @@ def nebula_overview(past=None, totals=None):
     ]
     for n, (tid, v, made) in enumerate(recent):
         issues = sum(c.get("level") in ("High", "Medium") for c in v.get("clauses", []))
-        h.append(box(862, 684 + n * 40, 376, 34, f"<span>📄 {escape(str(v.get('name', 'Unnamed'))[:30])}</span>"
+        h.append(box(862, 690 + n * 39, 376, 34, f"<span>📄 {escape(str(v.get('name', 'Unnamed'))[:30])}</span>"
                      f"<em style='color:{P_}'>{issues} issues</em><span>{ago(made)}</span>", "c line"))
-        hot.append((f"nebr{n}", 862, 684 + n * 40, 376, 34, open_review, tid))
+        hot.append((f"nebr{n}", 862, 690 + n * 39, 376, 34, open_review, tid))
     css = [NEBULA_FX_CSS + RADAR_CSS + OVERVIEW_COLOR_CSS + f"""{P}:has(.st-key-banner):has(.nb),{P}:has(.st-key-banner):has(.nb) [data-testid="stAppViewContainer"]{{background:radial-gradient(ellipse at 10% 0,#0e7490aa,transparent 45%),radial-gradient(ellipse at 90% 5%,#be185daa,transparent 45%),radial-gradient(ellipse at 15% 100%,#047857aa,transparent 45%),radial-gradient(ellipse at 90% 95%,#c2410caa,transparent 45%),#12104a!important}}
 {P} .stMain .block-container{{padding:0!important;max-width:100%!important}}
 {P} .st-key-board{{position:relative;container-type:inline-size;gap:0}}
@@ -681,10 +712,21 @@ def nebula_overview(past=None, totals=None):
                    f"{P} .st-key-h{key} :is(div,button){{width:100%;height:100%;min-height:0!important}}"
                    f"{P} .st-key-h{key} button{{background:transparent!important;border:0!important;box-shadow:none!important;color:transparent!important}}"
                    f"{P} .st-key-h{key} button *{{opacity:0}}{P} .st-key-h{key} button:focus-visible{{outline:2px solid #fff!important}}")
+    f = f"{P} .st-key-board .st-key-riskfilter"
+    css.append(f"{f}{{position:absolute!important;left:{890/12.6}%;top:{413/8.19}%;width:{346/12.6}%!important;z-index:6;padding:0!important;gap:0!important}}{f}>div{{margin:0!important;padding:0!important}}"
+               f"{f} [data-baseweb=select]>div,{f} [role=group]{{min-height:0!important;height:calc(100cqw*30/1260)!important;"
+               f"background:#120b45!important;border:1px solid #ff9bc8!important;border-radius:calc(100cqw*9/1260)!important}}"
+               f"{f} :is([data-baseweb=select] *,input){{font-size:calc(100cqw*11/1260)!important;line-height:1.2!important}}")
+    names = [name for name, _ in contracts.values()]
+    labels = {doc: name if names.count(name) == 1 else f"{name} ({list(contracts).index(doc) + 1})"
+              for doc, (name, _) in contracts.items()}
     html(f"<style>{''.join(css)}</style>")
     with st.container(key="board"):
         polish()
         html(neon(f'<div class="nb{page_anim_cls}">{"".join(h)}</div>'))
+        with st.container(key="riskfilter"):
+            st.selectbox("Show risk for", [None, *contracts], key="risk_contract", label_visibility="collapsed",
+                         format_func=lambda d: labels[d] if d else "All contracts")
         for key, x, y, w, ht, fn, arg in hot:
             with st.container(key=f"h{key}"):
                 st.button(key, key=key, on_click=fn, args=(arg,))
