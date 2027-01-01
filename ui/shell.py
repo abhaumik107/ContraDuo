@@ -52,8 +52,9 @@ section[data-testid="stSidebar"]::after{content:"";position:absolute;left:12%;ri
 @keyframes alP{from{opacity:.35;transform:scale(.88)}to{opacity:.9;transform:scale(1.08)}}`;
 document.head.append(css);
 
-let mx = -1e4, my = -1e4;
+let mx = -1e4, my = -1e4, tab = null, last = null;
 addEventListener("mousemove", e => { mx = e.clientX; my = e.clientY; });
+const TABS = ["Key Takeaways", "Risk Trends", "Clause Patterns", "Recommendations"];
 const NS = "http://www.w3.org/2000/svg";
 const svg = (tag, at) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); return n; };
 
@@ -137,6 +138,19 @@ function frame(t) {
   if (r?.poly) { const max = Math.max(...r.n, 1);
     r.poly.setAttribute("points", r.n.map((n, i) => { const a = -Math.PI / 2 + i * 2.094, d = (18 + 60 * n / max) * (1 + .06 * Math.sin(s * 2 + i * 2));
       return `${Math.cos(a) * d},${Math.sin(a) * d}`; }).join(" ")); }
+  // insights: sliding underline, and cards fade in on a tab switch
+  const on = [...nb.querySelectorAll(":scope>.pill")].find(e => TABS.includes(e.textContent.trim()));
+  if (on) {
+    const b = box(on); let line = nb.querySelector(".al-line");
+    if (!line) { line = document.createElement("div"); line.className = "al-line"; nb.append(line);
+      if (last) { line.style.left = last[0] + "%"; line.style.width = last[1] + "%"; line.offsetWidth; } }
+    last = [b.x / W * 100, b.w / W * 100];
+    line.style.left = last[0] + "%"; line.style.width = last[1] + "%"; line.style.top = b.y + b.h + 2 * u + "px";
+    const name = on.textContent.trim();
+    if (tab && tab !== name) nb.querySelectorAll(".insight-card").forEach(c =>
+      c.animate([{opacity: 0}, {opacity: 1}], {duration: 200, id: "pagefade"}));
+    tab = name;
+  }
   // magnetic cards lean towards the cursor
   nb.querySelectorAll(":scope>.c").forEach(c => { if (c.offsetWidth > 300 * u) return;
     const x = mx - o.left - c.offsetLeft - c.offsetWidth / 2, y = my - o.top - c.offsetTop - c.offsetHeight / 2;
@@ -192,8 +206,9 @@ addEventListener("pointerdown", e => {
 </script>"""
 
 PHONE_NAV_CSS = """<style>
-.stApp .st-key-bottomnav{display:none!important}
+.stApp .st-key-bottomnav,.stApp [data-testid="stLayoutWrapper"]:has(>.st-key-bottomnav){display:none!important}
 @media(max-width:760px){
+.stApp.stApp [data-testid="stLayoutWrapper"]:has(>.st-key-bottomnav){display:flex!important}
 .stApp.stApp .st-key-bottomnav{display:flex!important;position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto!important;z-index:999;padding:6px;border-radius:20px;border:1px solid #8a55ffaa;background:#0b0d33f5;box-shadow:0 0 18px #6d36ff66}
 .stApp.stApp .st-key-bottomnav [data-testid="stHorizontalBlock"]{flex-direction:row!important;flex-wrap:nowrap!important;gap:2px!important}
 .stApp.stApp .st-key-bottomnav [data-testid="stColumn"]{flex:1 1 0!important;width:0!important;min-width:0!important}
@@ -210,7 +225,7 @@ PHONE_NAV_CSS = """<style>
 
 def bottom_nav(user, open_items):
     """Phone-only tab bar. The sidebar stays as it is."""
-    html(PHONE_NAV_CSS)
+    st.html(PHONE_NAV_CSS)
     current = st.session_state.get("nav") or TABS[0]
     with st.container(key="bottomnav"):
         cols = st.columns(5, gap="small")
