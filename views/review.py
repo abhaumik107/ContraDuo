@@ -6,7 +6,7 @@ import retriever as store
 import ui
 from analysis.constellation import ai_links, local_links
 from docx_exporter import export
-from views.common import redirect, run
+from views.common import run
 from views.tools import clause_dashboard, decision_console
 
 def never_started(graph, user, tid, config, review):
@@ -119,10 +119,7 @@ def render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab):
             st.info(f"You edited {edited} approved proposal(s). The critic will check them again before the report is made.")
         if not done and st.button("Final approval", type="primary", disabled=len(decisions) < len(clauses)):
             if run(graph, Command(resume=decisions), config):
-                if graph.get_state(config).values.get("docx"):
-                    st.session_state["celebrate"] = True
-                    redirect("Export", "Approved. Your report is ready to download.")
-                redirect("Clause review", "Your edited wording was re-checked. Read the critic's verdict and decide again.")
+                st.rerun()
     with sky_tab:
         title, action = st.columns([2, 1])
         links = local_links(clauses)
