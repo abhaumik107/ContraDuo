@@ -11,6 +11,7 @@ import ui.theme
 from ui.dashboard import discover_page, insights_section, library_page
 from agents.graph import build_graph
 from views import authentication, new_contract, review as review_view, tools
+from views.common import busy, settle, watch
 
 # show every date and time in IST (the server runs on UTC; Windows keeps its own clock)
 if hasattr(time, "tzset"):
@@ -30,6 +31,7 @@ if "goto" in st.session_state:
 if "notice" in st.session_state:
     st.toast(st.session_state.pop("notice"))
 
+settle(graph, user)  # a background review may have finished
 authentication.keep_signed_in()
 # Streamlit keeps the old sign-in form on screen, faded, until the new page finishes loading. Hide it.
 st.markdown("<style>.st-key-signin{display:none!important}</style>", unsafe_allow_html=True)
@@ -83,7 +85,8 @@ for name, tab in zip(t_deal, deal_tabs):
             tools.deal_page(user, name, tid)
 
 with review:
-    tid = new_contract.run_pending(graph, user) or tid
+    new_contract.run_pending(graph, user)
+    watch(user)
 
 config = {"configurable": {"thread_id": tid}}
 snap = graph.get_state(config) if tid else None
@@ -109,4 +112,9 @@ with perf_tab:
             insights_section(saved_reviews)
         tools.performance_page(m, s.get("clauses", []), saved_reviews)
 if active_nav in (t_review, t_sky, t_export):
-    review_view.render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab)
+    if busy(user):  # the half-built review is not shown until the agents finish
+        for tab in (sky_tab, export_tab):
+            with tab:
+                st.info("The review is still running. Follow it in Clause review.")
+    else:
+        review_view.render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab)
