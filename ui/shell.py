@@ -203,23 +203,32 @@ PHONE_NAV_CSS = """<style>
 .stApp.stApp .st-key-bottomnav button p{font-size:11px!important;white-space:nowrap}
 .stApp.stApp .st-key-bottomnav button [data-testid="stIconMaterial"]{font-size:22px!important;margin:0!important}
 .stApp.stApp .st-key-bottomnav [data-testid="stPopover"] button>div>div:last-child:not(:first-child){display:none!important}
-.stApp.stApp .stMain .block-container{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+.stApp.stApp.stApp.stApp .stMain .block-container.block-container{padding-bottom:calc(140px + env(safe-area-inset-bottom))!important}
 }
 </style>"""
 
 
-def bottom_nav(user):
+def bottom_nav(user, open_items):
     """Phone-only tab bar. The sidebar stays as it is."""
     html(PHONE_NAV_CSS)
     current = st.session_state.get("nav") or TABS[0]
     with st.container(key="bottomnav"):
         cols = st.columns(5, gap="small")
-        for col, (label, icon, tab) in zip(cols, (("Overview", "home", "Overview"), ("Contracts", "description", "Clause review"),
-                                                  ("Analyse", "auto_awesome", "New contract"), ("Insights", "bar_chart", "Performance"))):
+        for col, (label, icon, tab, also) in zip(cols, (
+                ("Home", "home", "Overview", ()), ("Library", "folder", "Library", ("Clause review",)),
+                ("Discover", "explore", "Discover", ("Your Deal, Decoded", "Fine Print Detector", "Fairness Check", "Financial Simulator")),
+                ("Insights", "bar_chart", "Performance", ()))):
             col.button(label, key=f"bn_{label}", icon=f":material/{icon}:", on_click=go, args=(tab,),
-                       type="primary" if current == tab else "secondary")
+                       type="primary" if current in (tab, *also) else "secondary")
         with cols[4].popover("Profile", icon=":material/person:"):
             st.write(f"Signed in as **{user}**")
+            st.markdown("**Notifications**")
+            if not open_items:
+                st.caption("Nothing waiting for you.")
+            for i, v in open_items[:8]:
+                st.button(v.get("name", "Unnamed"), key=f"bn_bell{i}", on_click=open_review, args=(i,))
+            with st.expander("Help"):
+                html(GUIDE)
             if st.button("Sign out", key="bn_signout"):
                 sign_out()
 
@@ -256,7 +265,7 @@ def shell(graph, user):
         if st.button("Sign out"):
             sign_out()
     help_panel(helper)
-    bottom_nav(user)
+    bottom_nav(user, open_items)
     # Streamlit's invisible header lies over the top of the page and was swallowing clicks
     html('<style>header[data-testid="stHeader"],header[data-testid="stHeader"] *{pointer-events:none!important}'
          'header [data-testid="stExpandSidebarButton"],header [data-testid="stExpandSidebarButton"] *{pointer-events:auto!important}</style>')
