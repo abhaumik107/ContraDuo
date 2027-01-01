@@ -218,9 +218,34 @@ PHONE_NAV_CSS = """<style>
 .stApp.stApp .st-key-bottomnav button p{font-size:11px!important;white-space:nowrap}
 .stApp.stApp .st-key-bottomnav button [data-testid="stIconMaterial"]{font-size:22px!important;margin:0!important}
 .stApp.stApp .st-key-bottomnav [data-testid="stPopover"] button>div>div:last-child:not(:first-child){display:none!important}
-.stApp.stApp.stApp.stApp .stMain .block-container.block-container{padding-bottom:calc(140px + env(safe-area-inset-bottom))!important}
+html body .stApp.stApp.stApp.stApp.stApp .stMain .block-container.block-container{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
 }
 </style>"""
+
+
+HIDE_CLOUD_JS = """<script>
+(() => {
+  // Streamlit Cloud draws its badge and the creator's avatar in the page around the app, so style that page too
+  const css = `[class*="viewerBadge"],[class*="profileContainer"],[class*="profilePreview"],[data-testid="appCreatorAvatar"],
+    a[href*="streamlit.io/cloud"],a[href*="share.streamlit.io/user/"]{display:none!important;visibility:hidden!important;pointer-events:none!important}`;
+  for (const w of [window, window.parent, window.top]) {
+    try {
+      const d = w.document;
+      if (d.getElementById("cd-nobadge")) continue;
+      const tag = d.createElement("style");
+      tag.id = "cd-nobadge";
+      tag.textContent = css;
+      d.head.append(tag);
+    } catch (e) {}  // a page from another site cannot be styled
+  }
+})();
+</script>"""
+
+
+def hide_cloud_badges():
+    with st.container(key="nobadge"):
+        st.html('<style>[data-testid="stLayoutWrapper"]:has(>.st-key-nobadge),.st-key-nobadge{display:none!important}</style>')
+        st.html(HIDE_CLOUD_JS, unsafe_allow_javascript=True)
 
 
 def bottom_nav(user, open_items):
