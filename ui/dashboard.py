@@ -525,7 +525,7 @@ def analysed_contracts(past):
 
 def _premium_css():
     """Colour-only layer for the Overview: dark base, one accent mix per section. No size or position rules."""
-    on = f"{P}:has(.st-key-banner):has(.nb):has(.st-key-board)"
+    on = f"{P}:has(.st-key-board):has(.nb)"
     n = f"{P} .stMain .nb>div"
     def surface(sel, border, a, b):
         return (f"{sel}{{background:radial-gradient(120% 90% at 0 0,{a}24,transparent 55%),radial-gradient(110% 90% at 100% 100%,{b}1f,transparent 55%),"
@@ -578,7 +578,7 @@ def _reference_css():
     css = [
         # glass panels with a two-colour neon edge
         *(f"{n}>div.{name}{{border:1.5px solid transparent!important;background:linear-gradient(155deg,#0e1f3af2,#0a1020f5) padding-box,"
-          f"linear-gradient(135deg,{a},{a}33 45%,{b}) border-box!important;box-shadow:0 0 18px {a}33,0 0 26px {b}22,inset 0 0 28px {a}14!important}}"
+          f"linear-gradient(135deg,{a},{a}33 45%,{b}) border-box!important;box-shadow:0 0 18px {a}66,0 0 30px {b}40,inset 0 0 28px {a}14!important}}"
           for name, a, b in (("portal-card", "#22d3ee", "#d946ef"), ("start-panel", "#3b82f6", "#d946ef"), ("step1", "#22d3ee", "#3b82f6"),
                              ("step2", "#d946ef", "#8b5cf6"), ("step3", "#fbbf24", "#f97316"), ("snap-strip", "#22d3ee", "#8b5cf6"),
                              ("xray-panel", "#22d3ee", "#10b981"), ("universe-panel", "#3b82f6", "#a855f7"), ("riskbg", "#a855f7", "#ec4899"),
@@ -605,6 +605,10 @@ def _reference_css():
         css.append(f"{m} .st-key-agents .st-key-agent_tool{i} button{{width:100%;min-height:82px!important;height:100%;border:1px solid {colour}!important;border-radius:14px!important;"
                    f"background:linear-gradient(145deg,{colour}33,#0b1222 75%)!important;box-shadow:0 0 12px {colour}44!important;color:#fff!important}}"
                    f"{m} .st-key-agents .st-key-agent_tool{i} button [data-testid='stIconMaterial']{{color:{colour}!important;font-size:26px}}")
+    # the page's headline button styles are too large for these small cards
+    css.append(f"{m} .st-key-agents [class*=st-key-agent_tool] button p{{font-size:12.5px!important;line-height:1.35!important;white-space:normal!important;text-align:left}}"
+               f"{m} .st-key-agents [class*=st-key-agent_tool] button p strong{{font-size:14px!important}}{m} .st-key-agents p.ag{{margin-bottom:8px}}"
+               f"{m} .st-key-agents [class*=st-key-agent_tool] button :is(div,span:has(>[data-testid=stIconMaterial])){{column-gap:10px!important}}")
     return "".join(css)
 
 
