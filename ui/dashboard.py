@@ -1,5 +1,6 @@
 """Overview cards."""
 import math
+import re
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
@@ -713,13 +714,82 @@ def nebula_overview(past=None, totals=None):
                    f"{P} .st-key-h{key} button{{background:transparent!important;border:0!important;box-shadow:none!important;color:transparent!important}}"
                    f"{P} .st-key-h{key} button *{{opacity:0}}{P} .st-key-h{key} button:focus-visible{{outline:2px solid #fff!important}}")
     f = f"{P} .st-key-board .st-key-riskfilter"
-    css.append(f"{f}{{position:absolute!important;left:{890/12.6}%;top:{413/8.19}%;width:{346/12.6}%!important;z-index:6;padding:0!important;gap:0!important}}{f}>div{{margin:0!important;padding:0!important}}"
+    css.append(f"{f}{{position:absolute!important;left:{890/12.6}%;top:{419/8.19}%;width:{346/12.6}%!important;z-index:6;padding:0!important;gap:0!important}}{f}>div{{margin:0!important;padding:0!important}}"
                f"{f} [data-baseweb=select]>div,{f} [role=group]{{min-height:0!important;height:calc(100cqw*30/1260)!important;"
                f"background:#120b45!important;border:1px solid #ff9bc8!important;border-radius:calc(100cqw*9/1260)!important}}"
                f"{f} :is([data-baseweb=select] *,input){{font-size:calc(100cqw*11/1260)!important;line-height:1.2!important}}")
     names = [name for name, _ in contracts.values()]
     labels = {doc: name if names.count(name) == 1 else f"{name} ({list(contracts).index(doc) + 1})"
               for doc, (name, _) in contracts.items()}
+    # readable text: lift every small size on the desktop canvas
+    def bigger(m):
+        n = float(m[2])
+        return m[0] if n >= 13 else f"{m[1]}{min(13, max(11, n * 1.2)):.1f}{m[3]}"
+    h = [re.sub(r"(font-size:calc\()([\d.]+)(\*var\(--u\)\))", bigger, x) for x in h]
+    css.append(""".nb>div{font-size:calc(13*var(--u))}.nb .step{font-size:calc(11*var(--u))}.nb .step b{font-size:calc(14*var(--u))}
+.nb .line{font-size:calc(12*var(--u))}.nb .univ-svg text{font-size:12px;font-weight:600}
+.nb>div.pill:not(.hero-cta),.nb>div.ntab{font-size:calc(11.5*var(--u))}""")
+    # phones get their own single-column layout instead of a shrunken canvas
+    B = f"{P} .stMain .st-key-board"
+    css.append(f"""{P} [class*="st-key-phone"]{{display:none!important}}
+@media(max-width:760px){{
+{P} [class*="st-key-phone"]{{display:flex!important}}
+{B}{{container-type:normal;display:flex;flex-direction:column;gap:12px;padding:64px 12px 32px}}
+{B} [data-testid="stElementContainer"]:has(.nb),{B} [class*="st-key-hneb"],{B} .st-key-hcta0{{display:none!important}}
+{B}>*:has(.st-key-phonetop),{B} .st-key-phonetop{{order:1}}
+{B}>*:has(.st-key-riskfilter),{B} .st-key-riskfilter{{order:2}}
+{B}>*:has(.st-key-phonerest),{B} .st-key-phonerest{{order:3}}
+{B} .st-key-riskfilter{{position:static!important;width:100%!important}}
+{B} .st-key-riskfilter [data-baseweb=select]>div,{B} .st-key-riskfilter [role=group]{{height:48px!important}}
+{B} .st-key-riskfilter :is([data-baseweb=select] *,input){{font-size:16px!important}}
+{B} [class*="st-key-phone"] :is([data-testid="stElementContainer"],[data-testid="stButton"]){{width:100%!important}}
+{B} [class*="st-key-phone"] button{{width:100%;min-height:52px!important;border-radius:14px!important;border:1px solid #8a55ff!important;background:#1b1260!important;color:#fff!important}}
+{B} [class*="st-key-phone"] button p{{font-size:16px!important;font-weight:600}}
+{B} [class*="st-key-phone"] button[kind=primary]{{background:#ffe14d!important;color:#0b0f33!important}}
+.m-card{{border:1px solid #8a55ffaa;border-radius:18px;padding:16px;margin-bottom:4px;background:linear-gradient(145deg,#1a1660,#2a0f52);color:#fff;font:15px/1.45 Poppins,system-ui}}
+.m-card h3{{font-size:19px!important;margin:0 0 10px!important;padding:0!important;color:#fff}}
+.m-hero{{min-height:210px;display:flex;flex-direction:column;justify-content:flex-end;background-size:cover;background-position:70% center}}
+.m-hero b{{font-size:34px;line-height:1.1}}
+.m-grid{{display:grid;grid-template-columns:1fr 1fr;gap:10px}}.m-grid .m-card b{{display:block;font-size:28px}}.m-grid i{{font-style:normal;font-size:24px}}
+.m-donut{{width:180px;height:180px;margin:4px auto 14px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 28px #b13cff88}}
+.m-donut div{{width:126px;height:126px;border-radius:50%;background:#1d1358;display:grid;place-content:center;text-align:center}}.m-donut b{{font-size:34px;line-height:1}}
+.m-row{{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;margin-top:8px;border-radius:12px;border-left:5px solid;background:#0d0a3acc}}
+.m-map svg{{width:100%;height:auto}}.m-map text{{font-size:14px}}
+}}""")
+    colours = {"High": "#ff4f8b", "Medium": "#ffd23f", "Low": "#2ef2b0"}
+    row = lambda col, left, right: f'<div class="m-row" style="border-color:{col}"><span>{left}</span><b style="color:{col}">{right}</b></div>'
+    a = 100 * r_high / (r_total or 1)
+    b = a + 100 * r_mid / (r_total or 1)
+    ring = (f"conic-gradient(#ff4f8b 0 {a}%,#ffd23f {a}% {b}%,#2ef2b0 {b}% 100%)" if r_total else "#3a2d80")
+    head = lambda title, sub: f"<h3>{title}</h3><small>{sub}</small>"
+    css.append(f"""@media(max-width:760px){{
+.m-card small{{display:block;font-size:13px;color:#d5ceff;margin-bottom:8px}}
+.m-step{{text-align:center}}.m-step i{{display:block;font:normal 30px system-ui}}.m-step b{{display:block;font-size:17px}}
+.m-rdr{{width:240px;height:240px;margin:0 auto 10px}}.m-rdr .sweep{{animation:rsp 4s linear infinite}}.m-rdr .spin{{animation:rsp 18s linear infinite}}
+.m-pic{{width:100%;height:150px;object-fit:cover;border-radius:12px}}
+}}""")
+    stats = (("📄", n_agreements, "Contracts analysed"), ("⚠️", n_issues, "Total Issues"), ("🛡️", f"{compliance}%", "Compliance Score"),
+             ("🪙", exposure_str, "Financial Exposure"), ("🤝", offers, "Negotiation Offers"))
+    phone_top = (f'<div class="m-card m-hero" style="background-image:linear-gradient(0deg,#070623ee,#07062344),url({art("portal")})">'
+                 '<small>CONTRACT INTELLIGENCE PLATFORM</small><b>Understand<br>Your Contracts.</b>'
+                 '<span>Turn complex legal text into clear risks, financial impact and actionable options, with AI agents.</span></div>')
+    phone_start = ('<div class="m-card">' + head("🚀 Get Started with ContraDuo", "Turn your agreement into actionable insights in three steps.") + "</div>")
+    steps = (("nebup", "📄", "1. Upload", "Your contract (PDF or photos)", "New contract"),
+             (None, "🧠", "2. Analyse", "AI agents extract risks and insights", None),
+             ("nebres", "📊", "3. Explore", "Review findings, trends and options", "Clause review"))
+    phone_stats = ('<div class="m-card">' + head("📊 Your contract at a glance", "Key numbers from your reviews.") + "</div>"
+                   '<div class="m-grid">' + "".join(f'<div class="m-card"><i>{i}</i><b>{v}</b>{n}</div>' for i, v, n in stats) + "</div>")
+    phone_clauses = ('<div class="m-card">' + head("🗂️ Important clauses in your contract",
+                     "The riskiest parts, shown first." if clauses else "Examples only, until you review a contract.")
+                     + f'<img class="m-pic" src="{art("xray")}">'
+                     + "".join(row(colours.get(c.get("level"), "#2ef2b0"),
+                                   f'{escape(str(c.get("clause", c.get("title", "Clause")))[:60])}<br>{escape(str(c.get("issue", c.get("summary", "Reviewed clause details.")))[:90])}',
+                                   c.get("level", "Low")) for c in ranked) + "</div>")
+    phone_map = ('<div class="m-card m-map">' + head("🤖 How your contract terms connect", "Open the map to see which terms affect each other.")
+                 + universe() + "</div>")
+    phone_risk = (f'<div class="m-card"><div class="m-rdr">{radar(risk_clauses)}</div>'
+                  f'<div class="m-grid"><div class="m-card"><b>{n_contracts}</b>Contracts analysed</div><div class="m-card"><b>{r_total}</b>Flagged clauses</div></div>'
+                  + "".join(row(colours[k], k, f"{n} ({pct}%)") for k, n, pct in (("High", r_high, hp), ("Medium", r_mid, mp), ("Low", r_low, lp))) + "</div>")
     html(f"<style>{''.join(css)}</style>")
     with st.container(key="board"):
         polish()
@@ -730,3 +800,30 @@ def nebula_overview(past=None, totals=None):
         for key, x, y, w, ht, fn, arg in hot:
             with st.container(key=f"h{key}"):
                 st.button(key, key=key, on_click=fn, args=(arg,))
+        with st.container(key="phonetop"):
+            html(neon(phone_top))
+            st.button("Analyse a Contract →", key="m_new", type="primary", on_click=go, args=("New contract",))
+            html(neon(phone_start))
+            for key, icon, title, text, page in steps:
+                html(neon(f'<div class="m-card m-step"><i>{icon}</i><b>{title}</b>{text}</div>'))
+                if page:
+                    st.button(f"{title[3:]} now →", key=f"m_{key}", on_click=go, args=(page,))
+            html(neon(phone_stats))
+            html(neon(phone_clauses))
+            st.button("Open clause review →", key="m_rev", on_click=go, args=("Clause review",))
+            html(neon(phone_map))
+            st.button("Open the contract map →", key="m_map", on_click=go, args=("Constellation",))
+            html(neon('<div class="m-card">' + head("🛡️ How risky is your agreement?", "Flagged clauses, grouped by risk level.") + "</div>"))
+        with st.container(key="phonerest"):
+            html(phone_risk)
+            html(neon('<div class="m-card">' + head("🧠 What you should know", "The main points and next steps.") + "</div>"))
+            for name, *_ in tabs:
+                st.button(name, key=f"m_t{name}", type="primary" if name == tab else "secondary", on_click=pick, args=(name,))
+            for n, (col, ic, title, sub) in enumerate(insight_cards(tab, past, clauses)):
+                html(neon(f'<div class="m-card" style="border-color:{col}"><h3>{ic} {escape(title)}</h3>{escape(sub)}</div>'))
+                st.button("See details →", key=f"m_c{n}", on_click=go, args=("Clause review",))
+            html(neon('<div class="m-card">' + head("📄 Your reviewed contracts", "Open one to pick up where you left off.") + "</div>"))
+            for n, (tid, v, made) in enumerate(recent):
+                issues = sum(c.get("level") in ("High", "Medium") for c in v.get("clauses", []))
+                st.button(f"{str(v.get('name', 'Unnamed'))[:30]} · {issues} issues · {ago(made)}", key=f"m_r{n}", on_click=open_review, args=(tid,))
+            st.button("View All →", key="m_all", on_click=go, args=("Clause review",))
