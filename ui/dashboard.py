@@ -773,23 +773,32 @@ def nebula_overview(past=None, totals=None):
     phone_top = (f'<div class="m-card m-hero" style="background-image:linear-gradient(0deg,#070623ee,#07062344),url({art("portal")})">'
                  '<small>CONTRACT INTELLIGENCE PLATFORM</small><b>Understand<br>Your Contracts.</b>'
                  '<span>Turn complex legal text into clear risks, financial impact and actionable options, with AI agents.</span></div>')
-    phone_start = ('<div class="m-card">' + head("🚀 Get Started with ContraDuo", "Turn your agreement into actionable insights in three steps.") + "</div>")
+    phone_start = ('<div class="m-card k-violet">' + head("🚀 Get Started with ContraDuo", "Turn your agreement into actionable insights in three steps.") + "</div>")
     steps = (("nebup", "📄", "1. Upload", "Your contract (PDF or photos)", "New contract"),
              (None, "🧠", "2. Analyse", "AI agents extract risks and insights", None),
              ("nebres", "📊", "3. Explore", "Review findings, trends and options", "Clause review"))
-    phone_stats = ('<div class="m-card">' + head("📊 Your contract at a glance", "Key numbers from your reviews.") + "</div>"
-                   '<div class="m-grid">' + "".join(f'<div class="m-card"><i>{i}</i><b>{v}</b>{n}</div>' for i, v, n in stats) + "</div>")
-    phone_clauses = ('<div class="m-card">' + head("🗂️ Important clauses in your contract",
+    phone_stats = ('<div class="m-card k-blue">' + head("📊 Your contract at a glance", "Key numbers from your reviews.") + "</div>"
+                   '<div class="m-grid">' + "".join(f'<div class="m-card {k}"><i>{i}</i><b>{v}</b>{n}</div>' for (i, v, n), k in zip(stats, ("k-blue", "k-pink", "k-teal", "k-gold", "k-violet"))) + "</div>")
+    phone_clauses = ('<div class="m-card k-cyan">' + head("🗂️ Important clauses in your contract",
                      "The riskiest parts, shown first." if clauses else "Examples only, until you review a contract.")
                      + f'<img class="m-pic" src="{art("xray")}">'
                      + "".join(row(colours.get(c.get("level"), "#2ef2b0"),
                                    f'{escape(str(c.get("clause", c.get("title", "Clause")))[:60])}<br>{escape(str(c.get("issue", c.get("summary", "Reviewed clause details.")))[:90])}',
                                    c.get("level", "Low")) for c in ranked) + "</div>")
-    phone_map = ('<div class="m-card m-map">' + head("🤖 How your contract terms connect", "Open the map to see which terms affect each other.")
+    phone_map = ('<div class="m-card m-map k-violet">' + head("🤖 How your contract terms connect", "Open the map to see which terms affect each other.")
                  + universe() + "</div>")
-    phone_risk = (f'<div class="m-card"><div class="m-rdr">{radar(risk_clauses)}</div>'
+    phone_risk = (f'<div class="m-card k-pink"><div class="m-rdr">{radar(risk_clauses)}</div>'
                   f'<div class="m-grid"><div class="m-card"><b>{n_contracts}</b>Contracts analysed</div><div class="m-card"><b>{r_total}</b>Flagged clauses</div></div>'
                   + "".join(row(colours[k], k, f"{n} ({pct}%)") for k, n, pct in (("High", r_high, hp), ("Medium", r_mid, mp), ("Low", r_low, lp))) + "</div>")
+    css.append(f"""@media(max-width:760px){{
+.k-blue{{--k:#3fa9ff;--g:#1553a8}}.k-pink{{--k:#ff4fa8;--g:#96195e}}.k-teal{{--k:#2ee6c8;--g:#0b6e6a}}.k-gold{{--k:#ffb84a;--g:#80521f}}
+.k-violet{{--k:#c77dff;--g:#5a2396}}.k-cyan{{--k:#22d3ee;--g:#08608c}}
+.m-card[class*="k-"]{{border:2px solid var(--k)!important;background:linear-gradient(145deg,var(--g),#1a1250 75%)!important;box-shadow:0 0 14px var(--k),inset 0 0 22px #ffffff14}}
+.m-hero{{border:2px solid #22d3ee;box-shadow:0 0 18px #22d3ee}}.m-row{{border:1.5px solid;border-left-width:6px}}
+{B} [class*="st-key-phone"] button{{border:2px solid #38c8ff!important;background:linear-gradient(90deg,#1c4fb8,#7a24b8)!important;box-shadow:0 0 12px #8a55ffcc!important}}
+{B} [class*="st-key-phone"] button[kind=primary]{{background:#ffe14d!important;border-color:#fff!important;box-shadow:0 0 18px #ffe14d!important}}
+}}
+.nb>div.c{{border-width:2px!important}}""")
     html(f"<style>{''.join(css)}</style>")
     with st.container(key="board"):
         polish()
@@ -805,7 +814,7 @@ def nebula_overview(past=None, totals=None):
             st.button("Analyse a Contract →", key="m_new", type="primary", on_click=go, args=("New contract",))
             html(neon(phone_start))
             for key, icon, title, text, page in steps:
-                html(neon(f'<div class="m-card m-step"><i>{icon}</i><b>{title}</b>{text}</div>'))
+                html(neon(f'<div class="m-card m-step {dict(nebup="k-cyan", nebres="k-gold").get(key, "k-violet")}"><i>{icon}</i><b>{title}</b>{text}</div>'))
                 if page:
                     st.button(f"{title[3:]} now →", key=f"m_{key}", on_click=go, args=(page,))
             html(neon(phone_stats))
@@ -813,16 +822,16 @@ def nebula_overview(past=None, totals=None):
             st.button("Open clause review →", key="m_rev", on_click=go, args=("Clause review",))
             html(neon(phone_map))
             st.button("Open the contract map →", key="m_map", on_click=go, args=("Constellation",))
-            html(neon('<div class="m-card">' + head("🛡️ How risky is your agreement?", "Flagged clauses, grouped by risk level.") + "</div>"))
+            html(neon('<div class="m-card k-pink">' + head("🛡️ How risky is your agreement?", "Flagged clauses, grouped by risk level.") + "</div>"))
         with st.container(key="phonerest"):
             html(phone_risk)
-            html(neon('<div class="m-card">' + head("🧠 What you should know", "The main points and next steps.") + "</div>"))
+            html(neon('<div class="m-card k-gold">' + head("🧠 What you should know", "The main points and next steps.") + "</div>"))
             for name, *_ in tabs:
                 st.button(name, key=f"m_t{name}", type="primary" if name == tab else "secondary", on_click=pick, args=(name,))
             for n, (col, ic, title, sub) in enumerate(insight_cards(tab, past, clauses)):
                 html(neon(f'<div class="m-card" style="border-color:{col}"><h3>{ic} {escape(title)}</h3>{escape(sub)}</div>'))
                 st.button("See details →", key=f"m_c{n}", on_click=go, args=("Clause review",))
-            html(neon('<div class="m-card">' + head("📄 Your reviewed contracts", "Open one to pick up where you left off.") + "</div>"))
+            html(neon('<div class="m-card k-blue">' + head("📄 Your reviewed contracts", "Open one to pick up where you left off.") + "</div>"))
             for n, (tid, v, made) in enumerate(recent):
                 issues = sum(c.get("level") in ("High", "Medium") for c in v.get("clauses", []))
                 st.button(f"{str(v.get('name', 'Unnamed'))[:30]} · {issues} issues · {ago(made)}", key=f"m_r{n}", on_click=open_review, args=(tid,))
