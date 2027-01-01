@@ -52,9 +52,8 @@ section[data-testid="stSidebar"]::after{content:"";position:absolute;left:12%;ri
 @keyframes alP{from{opacity:.35;transform:scale(.88)}to{opacity:.9;transform:scale(1.08)}}`;
 document.head.append(css);
 
-let mx = -1e4, my = -1e4, tab = null, last = null;
+let mx = -1e4, my = -1e4;
 addEventListener("mousemove", e => { mx = e.clientX; my = e.clientY; });
-const TABS = ["Key Takeaways", "Risk Trends", "Clause Patterns", "Recommendations"];
 const NS = "http://www.w3.org/2000/svg";
 const svg = (tag, at) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); return n; };
 
@@ -138,19 +137,6 @@ function frame(t) {
   if (r?.poly) { const max = Math.max(...r.n, 1);
     r.poly.setAttribute("points", r.n.map((n, i) => { const a = -Math.PI / 2 + i * 2.094, d = (18 + 60 * n / max) * (1 + .06 * Math.sin(s * 2 + i * 2));
       return `${Math.cos(a) * d},${Math.sin(a) * d}`; }).join(" ")); }
-  // insights: sliding underline, and cards fade in on a tab switch
-  const on = [...nb.querySelectorAll(":scope>.pill")].find(e => TABS.includes(e.textContent.trim()));
-  if (on) {
-    const b = box(on); let line = nb.querySelector(".al-line");
-    if (!line) { line = document.createElement("div"); line.className = "al-line"; nb.append(line);
-      if (last) { line.style.left = last[0] + "%"; line.style.width = last[1] + "%"; line.offsetWidth; } }
-    last = [b.x / W * 100, b.w / W * 100];
-    line.style.left = last[0] + "%"; line.style.width = last[1] + "%"; line.style.top = b.y + b.h + 2 * u + "px";
-    const name = on.textContent.trim();
-    if (tab && tab !== name) nb.querySelectorAll(".insight-card").forEach(c =>
-      c.animate([{opacity: 0}, {opacity: 1}], {duration: 200, id: "pagefade"}));
-    tab = name;
-  }
   // magnetic cards lean towards the cursor
   nb.querySelectorAll(":scope>.c").forEach(c => { if (c.offsetWidth > 300 * u) return;
     const x = mx - o.left - c.offsetLeft - c.offsetWidth / 2, y = my - o.top - c.offsetTop - c.offsetHeight / 2;
@@ -205,6 +191,47 @@ addEventListener("pointerdown", e => {
 })();
 </script>"""
 
+PHONE_NAV_CSS = """<style>
+.stApp .st-key-bottomnav{display:none!important}
+@media(max-width:760px){
+.stApp.stApp .st-key-bottomnav{display:flex!important;position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto!important;z-index:999;padding:6px;border-radius:20px;border:1px solid #8a55ffaa;background:#0b0d33f5;box-shadow:0 0 18px #6d36ff66}
+.stApp.stApp .st-key-bottomnav [data-testid="stHorizontalBlock"]{flex-direction:row!important;flex-wrap:nowrap!important;gap:2px!important}
+.stApp.stApp .st-key-bottomnav [data-testid="stColumn"]{flex:1 1 0!important;width:0!important;min-width:0!important}
+.stApp.stApp.stApp .st-key-bottomnav button{width:100%!important;min-height:52px!important;padding:4px 0!important;border:0!important;border-radius:14px!important;background:transparent!important;box-shadow:none!important;color:#fff!important}
+.stApp.stApp.stApp .st-key-bottomnav button[kind=primary]{background:linear-gradient(180deg,#6b2aa8,#3a1a72)!important;color:#eaa6ff!important}
+.stApp.stApp .st-key-bottomnav button,.stApp.stApp .st-key-bottomnav button *:has([data-testid="stIconMaterial"]){flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important}
+.stApp.stApp .st-key-bottomnav button p{font-size:11px!important;white-space:nowrap}
+.stApp.stApp .st-key-bottomnav button [data-testid="stIconMaterial"]{font-size:22px!important;margin:0!important}
+.stApp.stApp .st-key-bottomnav [data-testid="stPopover"] button>div>div:last-child:not(:first-child){display:none!important}
+.stApp.stApp .stMain .block-container{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+}
+</style>"""
+
+
+def bottom_nav(user):
+    """Phone-only tab bar. The sidebar stays as it is."""
+    html(PHONE_NAV_CSS)
+    current = st.session_state.get("nav") or TABS[0]
+    with st.container(key="bottomnav"):
+        cols = st.columns(5, gap="small")
+        for col, (label, icon, tab) in zip(cols, (("Overview", "home", "Overview"), ("Contracts", "description", "Clause review"),
+                                                  ("Analyse", "auto_awesome", "New contract"), ("Insights", "bar_chart", "Performance"))):
+            col.button(label, key=f"bn_{label}", icon=f":material/{icon}:", on_click=go, args=(tab,),
+                       type="primary" if current == tab else "secondary")
+        with cols[4].popover("Profile", icon=":material/person:"):
+            st.write(f"Signed in as **{user}**")
+            if st.button("Sign out", key="bn_signout"):
+                sign_out()
+
+
+def sign_out():
+    if token := st.session_state.get("token"):
+        store.end_session(token)  # the old cookie stops working
+    st.session_state.clear()
+    st.query_params.clear()
+    st.rerun()
+
+
 def shell(graph, user):
     for css in (styles.CSS, EXTRA, DASH_CSS, styles.HOLO, LAYOUT, VISUALS, FINAL):
         html(css)
@@ -227,12 +254,9 @@ def shell(graph, user):
     with me.popover(user[:2].upper()):
         st.write(f"Signed in as **{user}**")
         if st.button("Sign out"):
-            if token := st.session_state.get("token"):
-                store.end_session(token)  # the old cookie stops working
-            st.session_state.clear()
-            st.query_params.clear()
-            st.rerun()
+            sign_out()
     help_panel(helper)
+    bottom_nav(user)
     # Streamlit's invisible header lies over the top of the page and was swallowing clicks
     html('<style>header[data-testid="stHeader"],header[data-testid="stHeader"] *{pointer-events:none!important}'
          'header [data-testid="stExpandSidebarButton"],header [data-testid="stExpandSidebarButton"] *{pointer-events:auto!important}</style>')
