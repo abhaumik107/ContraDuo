@@ -791,6 +791,13 @@ def nebula_overview(past=None, totals=None):
                   f'<div class="m-grid"><div class="m-card"><b>{n_contracts}</b>Contracts analysed</div><div class="m-card"><b>{r_total}</b>Flagged clauses</div></div>'
                   + "".join(row(colours[k], k, f"{n} ({pct}%)") for k, n, pct in (("High", r_high, hp), ("Medium", r_mid, mp), ("Low", r_low, lp))) + "</div>")
     css.append(f"""@media(max-width:760px){{
+.m-tap{{position:relative;padding-right:58px!important}}.m-tap>span{{position:absolute;right:14px;bottom:14px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#0b0f33;font:800 20px system-ui}}
+{B} [class*="st-key-phonecard"]{{position:relative;gap:0}}
+{B} [class*="st-key-phonecard"] [data-testid="stElementContainer"]:has([data-testid="stButton"]){{position:absolute!important;inset:0;z-index:3}}
+{B} [class*="st-key-phonecard"] [data-testid="stElementContainer"]:has([data-testid="stButton"]) *{{height:100%}}
+{B} [class*="st-key-phonecard"] button{{opacity:0}}
+}}""")
+    css.append(f"""@media(max-width:760px){{
 .k-blue{{--k:#3fa9ff;--g:#1553a8}}.k-pink{{--k:#ff4fa8;--g:#96195e}}.k-teal{{--k:#2ee6c8;--g:#0b6e6a}}.k-gold{{--k:#ffb84a;--g:#80521f}}
 .k-violet{{--k:#c77dff;--g:#5a2396}}.k-cyan{{--k:#22d3ee;--g:#08608c}}
 .m-card[class*="k-"]{{border:2px solid var(--k)!important;background:linear-gradient(145deg,var(--g),#1a1250 75%)!important;box-shadow:0 0 14px var(--k),inset 0 0 22px #ffffff14}}
@@ -829,8 +836,10 @@ def nebula_overview(past=None, totals=None):
             for name, *_ in tabs:
                 st.button(name, key=f"m_t{name}", type="primary" if name == tab else "secondary", on_click=pick, args=(name,))
             for n, (col, ic, title, sub) in enumerate(insight_cards(tab, past, clauses)):
-                html(neon(f'<div class="m-card" style="border-color:{col}"><h3>{ic} {escape(title)}</h3>{escape(sub)}</div>'))
-                st.button("See details →", key=f"m_c{n}", on_click=go, args=("Clause review",))
+                with st.container(key=f"phonecard{n}"):
+                    html(neon(f'<div class="m-card m-tap" style="border:2px solid {col};box-shadow:0 0 14px {col};background:linear-gradient(135deg,{col}40,#140f45)">'
+                              f'<h3>{ic} {escape(title)}</h3>{escape(sub)}<span style="background:{col}">→</span></div>'))
+                    st.button("See details", key=f"m_c{n}", on_click=go, args=("Clause review",))
             html(neon('<div class="m-card k-blue">' + head("📄 Your reviewed contracts", "Open one to pick up where you left off.") + "</div>"))
             for n, (tid, v, made) in enumerate(recent):
                 issues = sum(c.get("level") in ("High", "Medium") for c in v.get("clauses", []))
