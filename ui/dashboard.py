@@ -523,6 +523,52 @@ def analysed_contracts(past):
             seen.setdefault(c.get("section", c.get("text", c.get("id"))), c)
     return {doc: (name, list(seen.values())) for doc, (name, seen) in found.items()}
 
+def _premium_css():
+    """Colour-only layer for the Overview: dark base, one accent mix per section. No size or position rules."""
+    on = f"{P}:has(.st-key-banner):has(.nb):has(.st-key-board)"
+    n = f"{P} .stMain .nb>div"
+    def surface(sel, border, a, b):
+        return (f"{sel}{{background:radial-gradient(120% 90% at 0 0,{a}24,transparent 55%),radial-gradient(110% 90% at 100% 100%,{b}1f,transparent 55%),"
+                f"linear-gradient(155deg,#10243ae6,#101827ee 55%,#0b1222f2)!important;border:1px solid {border}99!important;"
+                f"box-shadow:0 0 14px {border}2e,0 10px 24px #02061466,inset 0 1px 0 #ffffff12!important}}")
+    css = [
+        # page: midnight navy, faint grid, soft light at the corners, calm centre
+        f"{on},{on} [data-testid=\"stAppViewContainer\"]{{background-color:#080d1b!important;background-image:"
+        "linear-gradient(#7dd3fc09 1px,transparent 1px),linear-gradient(90deg,#7dd3fc09 1px,transparent 1px),"
+        "radial-gradient(60% 45% at 0 0,#1d4ed833,transparent 70%),radial-gradient(50% 40% at 100% 0,#14b8a629,transparent 70%),"
+        "radial-gradient(55% 45% at 100% 100%,#10b98121,transparent 70%),radial-gradient(55% 45% at 0 100%,#4f46e52b,transparent 70%)!important;"
+        "background-size:44px 44px,44px 44px,100% 100%,100% 100%,100% 100%,100% 100%!important;background-attachment:fixed!important}",
+        # quieten the moving background layers; radar and universe keep their motion
+        f"{on} :is(#wow-sky,.bgfx,.fx){{opacity:.18!important}}{on} :is(.bgfx,.fx),{on} :is(.bgfx,.fx) *,{on} .nb::before,{on} .nb::after{{animation:none!important}}",
+        surface(n + ".portal-card", "#38d5ff", "#3b82f6", "#8b5cf6"),
+        surface(n + ".start-panel", "#5b8cff", "#8b5cf6", "#10b981"),
+        surface(n + ".step1", "#4f9dff", "#3b82f6", "#22d3ee"),
+        surface(n + ".step2", "#9b87f5", "#8b5cf6", "#6366f1"),
+        surface(n + ".step3", "#34d399", "#10b981", "#14b8a6"),
+        surface(n + ".snap-strip", "#3b82f6", "#06b6d4", "#6366f1"),
+        surface(n + ".snap-agreements", "#22d3ee", "#22d3ee", "#2563eb"),
+        surface(n + ".snap-issues", "#ff7a70", "#ff6b6b", "#be3a5a"),
+        surface(n + ".snap-compliance", "#34d399", "#10b981", "#0d9488"),
+        surface(n + ".snap-exposure", "#f5c451", "#eab308", "#b45309"),
+        surface(n + ".snap-offers", "#a78bfa", "#8b5cf6", "#4f46e5"),
+        surface(n + ".xray-panel", "#38bdf8", "#2563eb", "#22d3ee"),
+        surface(n + ".universe-panel", "#5eead4", "#22d3ee", "#8b5cf6")
+        + f"{n}.universe-panel{{box-shadow:0 0 16px #22d3ee29,0 0 30px #10b9811f,inset 0 -40px 60px #eab30812!important}}",
+        surface(n + ".riskbg", "#6366f1", "#4338ca", "#22d3ee"),
+        surface(n + ".insights-panel", "#a78bfa", "#8b5cf6", "#eab308"),
+        surface(n + ".recent-panel", "#2dd4bf", "#14b8a6", "#2563eb"),
+        f"{P} .stMain .nb .radar-sweep{{background:conic-gradient(from 0deg,#22d3ee88,#22d3ee1a 55deg,transparent 90deg)!important}}",
+        # phone layout: same identities on its own cards
+        surface(f"{P} .stMain .m-card.m-card:not(.m-hero)", "#3b82f6", "#2563eb", "#14b8a6"),
+        f"{P} .stMain .m-card.m-hero{{border-color:#38d5ffaa!important;box-shadow:0 0 16px #3b82f640,0 0 30px #8b5cf626!important}}",
+        surface(f"{P} .stMain .st-key-phonehow", "#5b8cff", "#8b5cf6", "#10b981"),
+        surface(f"{P} .stMain .st-key-phonerecent", "#2dd4bf", "#14b8a6", "#2563eb"),
+    ]
+    for name, colour in (("cyan", "#22d3ee"), ("pink", "#ff7a70"), ("teal", "#34d399"), ("gold", "#f5c451"), ("violet", "#a78bfa"), ("blue", "#4f9dff")):
+        css.append(surface(f"{P} .stMain .m-card.m-card.k-{name}", colour, colour, "#2563eb"))
+    return "".join(css)
+
+
 def nebula_overview(past=None, totals=None):
     """Full Nebula Overview canvas (1260 x 819) matching the target layout exactly."""
     past = past or []
@@ -825,6 +871,7 @@ def nebula_overview(past=None, totals=None):
 .m-risk+.m-grid{{margin-top:8px}}.m-risk+.m-grid .m-card{{padding:8px;font-size:12px}}.m-risk+.m-grid .m-card b{{font-size:20px}}
 {B} .st-key-phonerecent button{{min-height:46px!important}}{B} .st-key-phonerecent button p{{font-size:13px!important}}
 }}""")
+    css.append(_premium_css())  # last, so its colours win
     html(f"<style>{''.join(css)}</style>")
     with st.container(key="board"):
         polish()
