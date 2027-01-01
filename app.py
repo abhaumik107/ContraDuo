@@ -103,7 +103,10 @@ with critic_tab:
         tools.critic_page(s.get("clauses", []))
 with perf_tab:
     if active_nav == t_perf:
-        insights_section(saved_reviews)
+        # phone only: laptops keep the Performance page as it was
+        st.html('<style>@media(min-width:761px){.st-key-phoneinsights,[data-testid="stLayoutWrapper"]:has(>.st-key-phoneinsights){display:none!important}}</style>')
+        with st.container(key="phoneinsights"):
+            insights_section(saved_reviews)
         tools.performance_page(m, s.get("clauses", []), saved_reviews)
 if active_nav in (t_review, t_sky, t_export):
     review_view.render(graph, user, tid, config, snap, s, m, review, sky_tab, export_tab)
