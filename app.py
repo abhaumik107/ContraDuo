@@ -8,7 +8,7 @@ import performance
 import retriever as store
 import ui
 import ui.theme
-from ui.dashboard import insights_section
+from ui.dashboard import discover_page, insights_section, library_page
 from agents.graph import build_graph
 from views import authentication, new_contract, review as review_view, tools
 
@@ -41,7 +41,7 @@ def phone_css(changed):
 
 
 st.markdown(phone_css(Path(ui.theme.__file__).stat().st_mtime), unsafe_allow_html=True)
-overview, new, review, sky_tab, money_tab, compliance_tab, ask_tab, safe_tab, perf_tab, export_tab, neg_tab, critic_tab, *deal_tabs = st.tabs(
+overview, new, review, sky_tab, money_tab, compliance_tab, ask_tab, safe_tab, perf_tab, export_tab, neg_tab, critic_tab, library_tab, discover_tab, *deal_tabs = st.tabs(
     ui.TABS, key="nav", on_change="rerun")
 
 # Ensure nav is always a valid tab label, defaulting to Overview
@@ -51,7 +51,7 @@ if active_nav not in ui.TABS:
     st.session_state["nav"] = active_nav
 
 (t_overview, t_new, t_review, t_sky, t_money, t_compliance,
- t_ask, t_safe, t_perf, t_export, t_neg, t_critic, *t_deal) = ui.TABS
+ t_ask, t_safe, t_perf, t_export, t_neg, t_critic, t_library, t_discover, *t_deal) = ui.TABS
 
 # review id in the URL lets a refresh reopen it, but only for its owner
 tid = st.query_params.get("review")
@@ -89,6 +89,12 @@ config = {"configurable": {"thread_id": tid}}
 snap = graph.get_state(config) if tid else None
 s = snap.values if snap else {}
 m = performance.summary(s.get("perf", []))
+with library_tab:
+    if active_nav == t_library:
+        library_page(user, saved_reviews)
+with discover_tab:
+    if active_nav == t_discover:
+        discover_page()
 with neg_tab:
     if active_nav == t_neg:
         tools.negotiation_page(s.get("clauses", []))
