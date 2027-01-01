@@ -8,6 +8,7 @@ import performance
 import retriever as store
 import ui
 import ui.theme
+from ui.shell import hide_cloud_badges
 from ui.dashboard import discover_page, insights_section, library_page
 from agents.graph import build_graph
 from views import authentication, new_contract, review as review_view, tools
@@ -19,6 +20,7 @@ if hasattr(time, "tzset"):
     time.tzset()
 
 st.set_page_config("ContraDuo", "⚖️", layout="wide", initial_sidebar_state="expanded")
+hide_cloud_badges()
 graph = st.cache_resource(build_graph)()
 # lighter tiranga bands for the ContraDuo name, on the sign-in page too
 st.markdown("<style>html body .stApp .tri.tri.tri,html body .stApp .tri.tri.tri span{background:linear-gradient(90deg,"
