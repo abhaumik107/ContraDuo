@@ -609,13 +609,15 @@ def _reference_css():
     css.append(f"{m} .st-key-agents [class*=st-key-agent_tool] button p{{font-size:12.5px!important;line-height:1.35!important;white-space:normal!important;text-align:left}}"
                f"{m} .st-key-agents [class*=st-key-agent_tool] button p strong{{font-size:14px!important}}{m} .st-key-agents p.ag{{margin-bottom:8px}}"
                f"{m} .st-key-agents [class*=st-key-agent_tool] button :is(div,span:has(>[data-testid=stIconMaterial])){{column-gap:10px!important}}")
+    # phones already list these tools under Discover
+    css.append(f'@media(max-width:760px){{{m} .st-key-agents,{m} [data-testid="stLayoutWrapper"]:has(>.st-key-agents){{display:none!important}}}}')
     return "".join(css)
 
 
 # existing pages only: title, what it does, icon, colour
 AGENTS = (("Financial Simulator", "Try out money scenarios", "payments", "#22d3ee"),
-          ("Negotiation Agent", "Suggests counter-wording", "handshake", "#e879f9"),
-          ("Independent Critic", "A second check on advice", "balance", "#fbbf24"),
+          ("Your Deal, Decoded", "Your deal in plain words", "description", "#e879f9"),
+          ("Live it before you sign", "See what happens if life changes", "timeline", "#fbbf24"),
           ("Fairness Check", "Is one side favoured?", "rule", "#34d399"),
           ("Fine Print Detector", "Find easy-to-miss terms", "search", "#60a5fa"))
 
@@ -624,7 +626,7 @@ def agent_shortcuts():
     with st.container(key="agents"):
         html('<p class="ag"><b>Specialist tools</b>New to contracts? Start with High-risk clauses: read those before you sign.</p>')
         for i, (col, (tab, what, icon, _)) in enumerate(zip(st.columns(len(AGENTS)), AGENTS)):
-            col.button(f"**{tab}**  \n{what}", key=f"agent_tool{i}", icon=f":material/{icon}:", on_click=go, args=(tab,), width="stretch")
+            col.button(f"**{tab}**  \n{what}", key=f"agent_tool{i}", icon=f":material/{icon}:", on_click=_open_live if tab.startswith("Live") else go, args=() if tab.startswith("Live") else (tab,), width="stretch")
 
 
 def nebula_overview(past=None, totals=None):
@@ -1001,12 +1003,91 @@ def library_page(user, past):
                           on_click=open_review, args=(tid,), width="stretch")
 
 
-def discover_page():
-    st.subheader("Discover")
-    for tab, icon, text in (("Your Deal, Decoded", "description", "Understand what you are agreeing to."),
-                            ("Fine Print Detector", "search", "Find terms that are easy to miss."),
-                            ("Fairness Check", "balance", "See whether the terms favour one side."),
-                            ("Financial Simulator", "payments", "Explore what the deal could cost you.")):
-        with st.container(border=True):
-            st.button(tab, key=f"disc_{tab}", icon=f":material/{icon}:", on_click=go, args=(tab,), width="stretch")
-            st.caption(text)
+EVENTS = {"The whole deal": r".", "I want to leave early": r"terminat|notice period|lock.?in|cancel|resign|vacat",
+          "I lose my job": r"terminat|resign|salary|bond|repay|non.?compet|restrain|severance",
+          "A payment is late": r"late|delay|overdue|interest|penalt|invoice|payment"}
+_UNITS = {"hour": 1 / 24, "day": 1, "week": 7, "month": 30, "year": 365}
+_WORDS = dict(zip("one two three four five six seven eight nine ten eleven twelve".split(), range(1, 13)))
+_PERIOD = re.compile(r"\b(\d+|" + "|".join(_WORDS) + r")\)?[\s-]+(?:\(\d+\)\s*)?(?:business |working |calendar )?(hour|day|week|month|year)s?\b", re.I)
+_MONEY = re.compile(r"(?:Rs\.?|INR|₹|\$)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:lakh|crore|million))?|\b\d+(?:\.\d+)?\s?(?:percent\b|%)", re.I)
+
+
+def life_moments(clauses, event):
+    """Clauses that mention this event, shortest stated period first. Only what the text says, no guesses."""
+    out = []
+    for c in clauses:
+        text = str(c.get("text", ""))
+        if re.search(EVENTS[event], text, re.I):
+            periods = [(int(_WORDS.get(n.lower(), n)) * _UNITS[u.lower()], m) for m in _PERIOD.finditer(text) for n, u in [m.groups()]]
+            first = min(periods, key=lambda x: x[0], default=None)
+            out.append((first[0] if first else math.inf, first[1].group(0).replace(")", "") if first else "No period stated",
+                        list(dict.fromkeys(_MONEY.findall(text))), c.get("level", ""), text))
+    return sorted(out, key=lambda x: x[0])
+
+
+def _open_live():
+    st.session_state["live"] = True
+    go("Discover")
+
+
+def live_page(past):
+    st.button("Back to Discover", icon=":material/arrow_back:", on_click=st.session_state.pop, args=("live", None))
+    st.subheader("Live it before you sign")
+    found = {tid: v for tid, v, _ in past if v.get("clauses")}
+    if not found:
+        st.info("Review a contract first. Its clauses will appear here.")
+        st.button("Review a contract", on_click=go, args=("New contract",), type="primary")
+        return
+    tid = st.selectbox("Contract", list(found), format_func=lambda t: found[t].get("name", "Unnamed"), key="live_contract")
+    event = st.radio("What happens?", list(EVENTS), horizontal=True, key="live_event")
+    moments = life_moments(found[tid]["clauses"], event)
+    if not moments:
+        st.warning("No clause mentioning this was found. That does not mean you are protected, so ask the other side.")
+        return
+    st.caption("Clauses are matched by keywords and ordered by the shortest period each one states. "
+               "Periods can start at different moments, so read the clause. This is not legal advice.")
+    colours = {"High": "#ff6b6b", "Medium": "#fbbf24", "Low": "#34d399"}
+    rows = []
+    for _, when, money, level, text in moments:
+        c = colours.get(level, "#38bdf8")
+        chips = "".join(f"<i>{escape(x)}</i>" for x in money)
+        rows.append(f"<li style='--c:{c}'><b>{escape(when)}</b>{f'<em>{escape(level)} risk</em>' if level else ''}{chips}<p>{escape(text)}</p></li>")
+    st.html("<style>.tl{list-style:none;margin:0 0 0 8px;padding:0;border-left:2px solid #38bdf866;font:14px/1.55 system-ui;color:#dbeafe}"
+            ".tl li{position:relative;margin:0 0 14px 20px;padding:12px 14px;border-radius:14px;background:#0f1d33;border:1px solid var(--c);box-shadow:0 0 12px #0006}"
+            ".tl li::before{content:'';position:absolute;left:-28px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}"
+            ".tl b{font-size:17px;color:#fff;margin-right:10px}.tl em,.tl i{display:inline-block;font-style:normal;font-size:12px;margin-right:6px;padding:1px 8px;border-radius:99px;border:1px solid var(--c)}"
+            ".tl p{margin:8px 0 0;overflow-wrap:anywhere}</style><ul class='tl'>" + "".join(rows) + "</ul>")
+
+
+def discover_page(past=()):
+    if st.session_state.get("live"):
+        return live_page(past)
+    m = f"{P} .stMain"
+    cards = (("Your Deal, Decoded", "description", "Understand what you are agreeing to.", "#e879f9"),
+             ("Fine Print Detector", "search", "Find terms that are easy to miss.", "#38bdf8"),
+             ("Fairness Check", "balance", "See whether the terms favour one side.", "#34d399"),
+             ("Financial Simulator", "payments", "Explore what the deal could cost you.", "#fbbf24"))
+    css = [f"{m} .disc-hero{{padding:22px 20px;border-radius:20px;border:1.5px solid transparent;color:#dbeafe;font-size:14px;margin-bottom:6px;"
+           "background:linear-gradient(135deg,#0e2a4a,#0a1020 60%,#1c1240) padding-box,linear-gradient(120deg,#22d3ee,#8b5cf6,#ec4899) border-box;box-shadow:0 0 22px #3b82f640}"
+           f"{m} .disc-hero b{{display:block;font-size:28px;color:#fff;line-height:1.2;margin-bottom:6px}}"]
+    for i, (_, _, _, c) in enumerate(cards):
+        k = f"{m} .st-key-disc_card{i} button"
+        css.append(f"{k}{{width:100%;min-height:118px!important;justify-content:flex-start!important;padding:16px!important;border-radius:18px!important;"
+                   f"border:1px solid {c}aa!important;background:radial-gradient(circle at 0 0,{c}40,transparent 55%),linear-gradient(145deg,#10243a,#0a1020)!important;"
+                   f"box-shadow:0 0 16px {c}33!important;color:#fff!important;transition:transform .15s,box-shadow .15s}}"
+                   f"{k}:hover{{transform:translateY(-3px);box-shadow:0 0 24px {c}88!important}}"
+                   f"{k} p{{text-align:left;white-space:normal!important;font-size:13px!important;line-height:1.5!important;color:#cbd5f5!important}}"
+                   f"{k} p strong{{font-size:18px!important;color:#fff!important}}"
+                   f"{k} [data-testid='stIconMaterial']{{font-size:34px!important;color:{c}!important;margin-right:12px}}")
+    html(f"<style>{''.join(css)}</style>")
+    html('<div class="disc-hero"><b>Discover</b>Four ways to get to know your agreement. Pick what you want to find out.</div>')
+    with st.container(key="disc_live"):
+        st.button("**Live it before you sign**  \nPick a life event and see which clauses kick in.", key="disc_live_open",
+                  icon=":material/timeline:", on_click=_open_live, type="primary", width="stretch")
+    html(f"<style>{m} .st-key-disc_live button{{min-height:130px!important;border-radius:20px!important;border:2px solid #22d3ee!important;color:#fff!important;"
+         "background:linear-gradient(110deg,#0e4d6e,#2b2478 55%,#6d1f63)!important;box-shadow:0 0 26px #22d3ee66!important}"
+         f"{m} .st-key-disc_live button p{{white-space:normal!important;color:#fff!important}}{m} .st-key-disc_live button p strong{{font-size:22px!important}}</style>")
+    cols = st.columns(2)
+    for i, (tab, icon, text, _) in enumerate(cards):
+        with cols[i % 2], st.container(key=f"disc_card{i}"):
+            st.button(f"**{tab}**  \n{text}", key=f"disc_{tab}", icon=f":material/{icon}:", on_click=go, args=(tab,), width="stretch")
