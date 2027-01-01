@@ -230,7 +230,7 @@ def bottom_nav(user, open_items):
     with st.container(key="bottomnav"):
         cols = st.columns(5, gap="small")
         for col, (label, icon, tab, also) in zip(cols, (
-                ("Home", "home", "Overview", ()), ("Library", "folder", "Library", ("Clause review",)),
+                ("Home", "home", "Overview", ()), ("Library", "folder", "Library", ()),
                 ("Discover", "explore", "Discover", ("Your Deal, Decoded", "Fine Print Detector", "Fairness Check", "Financial Simulator")),
                 ("Insights", "bar_chart", "Performance", ()))):
             col.button(label, key=f"bn_{label}", icon=f":material/{icon}:", on_click=go, args=(tab,),
