@@ -734,8 +734,10 @@ def nebula_overview(past=None, totals=None):
     css.append(f"""{P} [class*="st-key-phone"]{{display:none!important}}
 @media(max-width:760px){{
 {P} [class*="st-key-phone"]{{display:flex!important}}
-{B}{{container-type:normal;display:flex;flex-direction:column;gap:12px;padding:64px 12px 32px}}
+{B}{{container-type:normal;display:flex;flex-direction:column;gap:12px;padding:56px 12px 32px}}
 {B} [data-testid="stElementContainer"]:has(.nb),{B} [class*="st-key-hneb"],{B} .st-key-hcta0{{display:none!important}}
+{B}>*{{order:4}}
+{B}>*:has(.nb),{B}>*:has([class*="st-key-hneb"]),{B}>*:has(.st-key-hcta0){{display:none!important}}
 {B}>*:has(.st-key-phonetop),{B} .st-key-phonetop{{order:1}}
 {B}>*:has(.st-key-riskfilter),{B} .st-key-riskfilter{{order:2}}
 {B}>*:has(.st-key-phonerest),{B} .st-key-phonerest{{order:3}}
