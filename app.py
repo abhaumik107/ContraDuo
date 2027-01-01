@@ -99,7 +99,7 @@ with library_tab:
         library_page(user, saved_reviews)
 with discover_tab:
     if active_nav == t_discover:
-        discover_page()
+        discover_page(saved_reviews)
 with neg_tab:
     if active_nav == t_neg:
         tools.negotiation_page(s.get("clauses", []))
