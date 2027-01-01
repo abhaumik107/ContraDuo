@@ -28,10 +28,10 @@ def badge(text, color="#f7f4ec"):
 # ---- Dashboard shell and overview: display only ----
 TABS = ["Overview", "New contract", "Clause review", "Constellation", "Money map",
         "Compliance", "Ask your contract", "Safe share", "Performance", "Export",
-        "Negotiation Agent", "Independent Critic",
+        "Negotiation Agent", "Independent Critic", "Library", "Discover",
         "Your Deal, Decoded", "Financial Simulator", "Fairness Check", "Fine Print Detector"]
 
-NAV_ICONS = dict(zip(TABS, ["home", "description", "fact_check", "hub", "payments", "rule", "chat", "shield", "monitoring", "download", "handshake", "balance",
+NAV_ICONS = dict(zip(TABS, ["home", "description", "fact_check", "hub", "payments", "rule", "chat", "shield", "monitoring", "download", "handshake", "balance", "folder", "explore",
                            "description", "payments", "balance", "search"]))
 
 def go(tab):
