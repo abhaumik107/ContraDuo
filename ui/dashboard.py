@@ -1,3 +1,4 @@
+import retriever as store
 """Overview cards."""
 import math
 import re
@@ -832,11 +833,44 @@ def nebula_overview(past=None, totals=None):
 
 
 def insights_section(past):
-    """Takeaways, trends, patterns and recommendations, shown on the Insights page."""
+    """Portfolio risk, exposure, takeaways, trends and recommendations, shown on the Insights page."""
     clauses = [c for _, found in analysed_contracts(past).values() for c in found]
+    st.subheader("Portfolio risk")
+    st.markdown(risk_radar([c["level"] for c in clauses], len(past)), unsafe_allow_html=True)
+    exposure = sum(float(v.get("exposure", 0) or 0) for _, v, _ in past)
+    st.metric("Financial exposure", f"${exposure:,.2f}M")
     html("<style>.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;color:#fff}"
          ".ins>div{border:1.5px solid;border-radius:14px;padding:12px 14px;background:#140f45}.ins b{display:block}.ins span{font-size:13px;color:#d5ceff}</style>")
     for name in ("Key Takeaways", "Risk Trends", "Clause Patterns", "Recommendations"):
         st.subheader(name)
         html('<div class="ins">' + "".join(f'<div style="border-color:{col}"><b>{ic} {escape(title)}</b><span>{escape(sub)}</span></div>'
                                            for col, ic, title, sub in insight_cards(name, past, clauses)) + "</div>")
+
+
+def library_page(user, past):
+    st.subheader("Library")
+    st.button("Analyse a Contract →", key="lib_new", type="primary", on_click=go, args=("New contract",), width="stretch")
+    docs = store.docs(user)
+    if not docs:
+        st.info("No contracts yet. Analyse one and it will appear here.")
+    for doc, name, _ in docs:
+        with st.container(border=True):
+            st.markdown(f"**📄 {name}**")
+            history = [(tid, v, made) for tid, v, made in past if v.get("doc_id") == doc]
+            if not history:
+                st.caption("No saved review yet.")
+            for tid, v, made in history:
+                issues = sum(c.get("level") in ("High", "Medium") for c in v.get("clauses", []))
+                st.button(f"Open review · {issues} issues · {ago(made)}", key=f"lib_{tid}",
+                          on_click=open_review, args=(tid,), width="stretch")
+
+
+def discover_page():
+    st.subheader("Discover")
+    for tab, icon, text in (("Your Deal, Decoded", "description", "Understand what you are agreeing to."),
+                            ("Fine Print Detector", "search", "Find terms that are easy to miss."),
+                            ("Fairness Check", "balance", "See whether the terms favour one side."),
+                            ("Financial Simulator", "payments", "Explore what the deal could cost you.")):
+        with st.container(border=True):
+            st.button(tab, key=f"disc_{tab}", icon=f":material/{icon}:", on_click=go, args=(tab,), width="stretch")
+            st.caption(text)
