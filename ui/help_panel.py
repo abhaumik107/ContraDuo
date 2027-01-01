@@ -90,6 +90,34 @@ CSS = """<style>
 @ .steps p{margin:0;font-size:1.05rem!important;line-height:1.4}
 </style>""".replace("@", '[data-testid="stPopoverBody"]:has(.tour)')
 
+# Phones: the same content, sized so the whole tour fits on one screen
+PHONE_CSS = """<style>@media(max-width:760px){
+@{height:auto!important;max-height:92dvh!important;padding:.6rem!important}
+@ [data-testid="stVerticalBlock"]{gap:.35rem!important}
+@ [data-testid="stVerticalBlock"]>*{flex-shrink:0!important;height:auto!important}
+@ [data-testid="stMarkdownContainer"]{margin-bottom:0!important}
+@ h4{font-size:1.05rem!important;padding:0!important}
+@ button{min-height:2.1rem!important;padding:.15rem .4rem!important}
+@ button p{font-size:.85rem!important}
+@ .st-key-tour_section button{min-height:1.7rem!important}
+@ .st-key-tour_section button p{font-size:.75rem!important}
+@ .tour{padding:.5rem .6rem!important}
+@ .tour .ic{width:2.4rem;height:2.4rem;font-size:1.3rem;border-width:2px}
+@ .tour small{margin-top:.2rem;font-size:.7rem}
+@ .tour h4{font-size:1.15rem!important}
+@ .tour p{font-size:.85rem!important;line-height:1.3}
+@ .tour ul{margin:.35rem 0!important}
+@ .tour li{margin:.2rem 0!important;padding:.25rem .45rem;gap:.45rem;font-size:.8rem!important;line-height:1.25}
+@ .tour li b{width:1.25rem;height:1.25rem;font-size:.7rem}
+@ .tour .tip{padding-top:.3rem;font-size:.75rem;line-height:1.3}
+@ [data-testid="stHorizontalBlock"]{flex-direction:row!important;flex-wrap:nowrap!important;gap:.35rem!important}
+@ [data-testid="stColumn"]{min-width:0!important;width:auto!important;flex:1 1 0!important}
+@ [data-testid="stColumn"] button p{white-space:normal!important;overflow:visible!important;line-height:1.15;font-size:.75rem!important}
+@ summary{padding:.3rem .6rem!important}
+@ summary p{font-size:.85rem!important}
+@ [data-testid="stCaptionContainer"] p{font-size:.7rem!important}
+}</style>""".replace("@ ", 'html body [data-testid="stPopoverBody"]:has(.tour) ').replace("@{", 'html body [data-testid="stPopoverBody"]:has(.tour){')
+
 def step_to(n):
     st.session_state["tour_step"] = n
 
@@ -120,6 +148,7 @@ def tour():
 def help_panel(helper):
     with helper.popover("?", help="Help"):
         html(CSS)
+        html(PHONE_CSS)
         st.markdown("#### 👋 Quick tour")
         tour()
         with st.expander("How ContraDuo works"):
