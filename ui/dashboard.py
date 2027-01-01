@@ -563,7 +563,6 @@ def _premium_css():
         # phone layout: same identities on its own cards
         surface(f"{P} .stMain .m-card.m-card:not(.m-hero)", "#3b82f6", "#2563eb", "#14b8a6"),
         f"{P} .stMain .m-card.m-hero{{border-color:#38d5ffaa!important;box-shadow:0 0 16px #3b82f640,0 0 30px #8b5cf626!important}}",
-        surface(f"{P} .stMain .st-key-phonehow", "#5b8cff", "#8b5cf6", "#10b981"),
         surface(f"{P} .stMain .st-key-phonerecent", "#2dd4bf", "#14b8a6", "#2563eb"),
     ]
     for name, colour in (("cyan", "#22d3ee"), ("pink", "#ff7a70"), ("teal", "#34d399"), ("gold", "#f5c451"), ("violet", "#a78bfa"), ("blue", "#4f9dff")):
@@ -882,12 +881,13 @@ def nebula_overview(past=None, totals=None):
     phone_top = (f'<div class="m-brand">∞ Contra<b>Duo</b></div><div class="m-card m-hero" style="background-image:linear-gradient(90deg,#0b0b3af2 35%,#0b0b3a33),url({art("portal")})">'
                  '<small>AI CONTRACT INTELLIGENCE</small><b>Your contracts,<br><em>made simple.</em></b>'
                  '<span>Understand what you’re signing, spot risks and take the right action.</span></div>')
-    phone_start = '<div class="m-title">🎯 How It Works</div>'
+    phone_start = ('<div class="m-title">🚀 Get Started with ContraDuo</div>'
+                   '<div class="m-sub">Turn your agreement into actionable insights in three steps.</div>')
     steps = (("nebup", "📄", "1. Upload", "Your contract (PDF or photos)", "New contract"),
              (None, "🧠", "2. Analyse", "AI agents extract risks and insights", None),
              ("nebres", "📊", "3. Explore", "Review findings, trends and options", "Clause review"))
-    phone_stats = ('<div class="m-title">📊 Your contract at a glance</div>'
-                   '<div class="m-grid m-four">' + "".join(f'<div class="m-card {k}"><i>{i}</i><div><b>{v}</b>{n}</div></div>' for (i, v, n), k in zip(stats, ("k-blue", "k-pink", "k-teal", "k-gold", "k-violet"))) + "</div>")
+    phone_stats = ('<div class="m-glance"><div class="m-title">📊 Your contract at a glance</div>'
+                   '<div class="m-grid m-four">' + "".join(f'<div class="m-card {k}"><i>{i}</i><div><b>{v}</b>{n}</div></div>' for (i, v, n), k in zip(stats, ("k-blue", "k-pink", "k-teal", "k-gold", "k-violet"))) + "</div></div>")
     phone_clauses = ('<div class="m-card k-cyan">' + head("🗂️ Important clauses in your contract",
                      "The riskiest parts, shown first." if clauses else "Examples only, until you review a contract.")
                      + f'<img class="m-pic" src="{art("xray")}">'
@@ -918,7 +918,7 @@ def nebula_overview(past=None, totals=None):
 .nb>div.c{{border-width:2px!important}}""")
     css.append(f"""@media(max-width:760px){{
 {B}{{gap:10px;padding:56px 10px 12px}}
-.m-brand{{position:absolute;top:-43px;left:0;right:0;text-align:center;font:700 20px Poppins,system-ui;color:#fff;pointer-events:none}}.m-brand b{{color:#e45cff}}
+.m-brand{{position:absolute;top:-64px;left:50px;right:172px;white-space:nowrap;text-align:center;font:700 clamp(15px,4.8vw,20px)/30px Poppins,system-ui;color:#fff;pointer-events:none}}.m-brand b{{color:#e45cff}}
 .m-hero{{min-height:190px;justify-content:center;gap:8px}}.m-hero b{{font-size:27px}}.m-hero em{{font-style:normal;color:#dda0ff}}.m-hero span{{max-width:68%;font-size:13px}}.m-hero small{{font-size:10px;color:#6fe6ff;margin:0}}
 {B} .st-key-m_new button{{border-radius:99px!important;border:1.5px solid #d9a0ff!important;background:linear-gradient(90deg,#5b3cf0,#c22fd6)!important;color:#fff!important}}
 .m-note{{padding:2px 0 6px;text-align:center;font:12px Poppins,system-ui;color:#d5ceff}}.m-title{{font:700 16px Poppins,system-ui;color:#fff}}
@@ -931,6 +931,39 @@ def nebula_overview(past=None, totals=None):
 .m-risk+.m-grid{{margin-top:8px}}.m-risk+.m-grid .m-card{{padding:8px;font-size:12px}}.m-risk+.m-grid .m-card b{{font-size:20px}}
 {B} .st-key-phonerecent button{{min-height:46px!important}}{B} .st-key-phonerecent button p{{font-size:13px!important}}
 }}""")
+    how = f"{P} .stMain .st-key-phonehow"
+    holo = [f"{how}{{position:relative;overflow:hidden;padding:14px 10px!important;border:1.5px solid transparent!important;border-radius:20px!important;"
+            f"background:linear-gradient(165deg,#0b1430d9,#160c3ae6) padding-box,url('{art('land')}') center/cover padding-box,"
+            "linear-gradient(120deg,#22d3ee,#8b5cf6,#d946ef) border-box!important;box-shadow:0 0 22px #8b5cf666,inset 0 0 30px #22d3ee1f!important}"
+            f"{how} .m-title{{font-size:17px}}{how} .m-sub{{white-space:normal;overflow-wrap:anywhere;font:11px/1.4 Poppins,system-ui;color:#dcd8ff;margin:4px 0 2px}}"
+            f"{how} [data-testid=stHorizontalBlock]{{gap:14px!important;align-items:stretch}}"
+            "@keyframes holoscan{from{transform:translateY(-100%)}to{transform:translateY(340%)}}@keyframes holofloat{50%{transform:translateY(-4px)}}"]
+    for n, c, base in ((1, "#22d3ee", "#0d4f7c"), (2, "#d946ef", "#4c1d85"), (3, "#fbbf24", "#6b431c")):
+        k = f"{how} .st-key-phonecardhow{n}"
+        holo.append(f"{k}{{height:auto!important;min-height:168px!important;flex:none!important;border:1.5px solid {c};border-radius:14px;background:linear-gradient(165deg,{base}f2,#0b1030f2);box-shadow:0 0 14px {c}88,inset 0 0 18px {c}33}}"
+                    f"{k}::before{{content:'';position:absolute;left:0;right:0;top:0;height:30%;pointer-events:none;background:linear-gradient(transparent,{c}38,transparent);animation:holoscan 3.2s linear {n * .5}s infinite}}"
+                    f"{k}{{overflow:hidden}}{k} .m-how{{padding:12px 4px 10px}}{k} .m-how i{{height:34px;margin-bottom:6px;filter:drop-shadow(0 0 8px {c});animation:holofloat 3s ease-in-out {n * .3}s infinite}}"
+                    f"{k} .m-how b{{margin-bottom:3px;text-shadow:0 0 8px {c}}}")
+        if n < 3:  # arrow to the next step
+            holo.append(f"{how} [data-testid=stColumn]:nth-child({n}){{position:relative}}{how} [data-testid=stColumn]:nth-child({n})::after{{content:'→';position:absolute;right:-13px;top:42%;color:{c};font:700 14px system-ui;text-shadow:0 0 8px {c}}}")
+    holo.append(f"@media(prefers-reduced-motion:reduce){{{how} *,{how} *::before{{animation:none!important}}}}")
+    g = f"{P} .stMain .m-glance"
+    holo += [f"{g}{{padding:14px 10px;border-radius:20px;border:1.5px solid transparent;background:linear-gradient(#ffffff0a 1px,transparent 1px) 0 0/18px 18px padding-box,"
+             "linear-gradient(90deg,#ffffff0a 1px,transparent 1px) 0 0/18px 18px padding-box,linear-gradient(160deg,#08142c,#150a33 60%,#062a2a) padding-box,"
+             "linear-gradient(120deg,#22d3ee,#a855f7,#ec4899,#fbbf24,#34d399) border-box;box-shadow:0 0 24px #22d3ee44,0 0 36px #ec489933}"
+             f"{g} .m-title{{font-size:17px;margin-bottom:12px;text-shadow:0 0 10px #22d3ee}}{g} .m-grid{{gap:10px}}"]
+    for n, (k, a, b) in enumerate((("blue", "#00e5ff", "#7c3aed"), ("pink", "#ff2d75", "#ff9f1c"), ("teal", "#00ffa3", "#0077ff"),
+                                   ("gold", "#ffe600", "#ff3dac"), ("violet", "#c04dff", "#00f0ff"))):
+        c = f"{g} .m-grid .m-card.m-card.k-{k}"
+        holo.append(f"{c}{{position:relative;overflow:hidden;min-height:82px;margin:0;border:2px solid transparent!important;border-radius:16px!important;"
+                    f"background:linear-gradient(135deg,{a}40,#0a1024 45%,#0a1024 62%,{b}45) padding-box,linear-gradient(135deg,#0a1024,#0a1024) padding-box,"
+                    f"linear-gradient(135deg,{a},{b}) border-box!important;box-shadow:-4px 0 16px {a}66,4px 0 16px {b}66!important}}"
+                    f"{c} b{{font-size:24px!important;color:#fff;text-shadow:0 0 12px {a}}}{c} i{{filter:drop-shadow(0 0 8px {a})}}"
+                    f"{c}::after{{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,#ffffff26 50%,transparent 60%);"
+                    f"transform:translateX(-100%);animation:holosweep 4s ease-in-out {n * .35}s infinite}}")
+    holo.append("@keyframes holosweep{55%,100%{transform:translateX(100%)}}"
+                f"@media(prefers-reduced-motion:reduce){{{g} .m-card::after{{animation:none!important}}}}")
+    css.append("@media(max-width:760px){" + "".join(holo) + "}")
     css.append(_premium_css())  # last, so its colours win
     css.append(_reference_css())
     html(f"<style>{''.join(css)}</style>")
@@ -948,10 +981,10 @@ def nebula_overview(past=None, totals=None):
             st.button("Analyse a Contract →" if n_agreements else "Review My First Contract →", key="m_new", type="primary", on_click=go, args=("New contract",))
             html('<div class="m-note">Upload a PDF or contract photos</div>')
             with st.container(key="phonehow"):
-                html(phone_start)
+                html(neon(phone_start))
                 for col, (key, icon, title, text, page) in zip(st.columns(3), steps):
                     with col, st.container(key=f"phonecardhow{title[0]}"):
-                        html(f'<div class="m-how"><i>{icon}</i><b>{title}</b>{text}</div>')
+                        html(neon(f'<div class="m-how"><i>{icon}</i><b>{title}</b>{text}</div>'))
                         if page:
                             st.button(f"{title[3:]} now", key=f"m_{key}", on_click=go, args=(page,))
             html(neon(phone_stats))
