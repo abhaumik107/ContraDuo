@@ -1,0 +1,72 @@
+name: Keep app awake
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"   # every 6 hours
+  workflow_dispatch:          # lets you run it by hand
+
+permissions:
+  contents: read
+  actions: write              # used to stop GitHub switching the schedule off
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install playwright && playwright install --with-deps chromium
+
+      - run: |
+          python - <<'PY'
+          """Visit the deployed app in a real browser so Streamlit Cloud counts it as traffic.
+
+          A plain curl/ping is not enough: Streamlit only registers a session when a browser runs the page.
+          """
+          import os
+          import sys
+          import time
+
+          from playwright.sync_api import sync_playwright
+
+          URL = os.environ.get("APP_URL", "").strip()
+          if not URL:
+              sys.exit("APP_URL is empty. Set it in this file.")
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page()
+              page.goto(URL, wait_until="domcontentloaded", timeout=120_000)
+
+              wake = page.get_by_role("button", name="get this app back up")
+              # Streamlit Cloud shows the app inside an iframe; locally it is the page itself
+              app = page.frame_locator('iframe[title="streamlitApp"]').locator('[data-testid="stApp"]').or_(
+                  page.locator('[data-testid="stApp"]'))
+
+              deadline = time.time() + 600  # a cold start can take a few minutes
+              while time.time() < deadline:
+                  if wake.is_visible():
+                      print("App was asleep, pressing the wake button")
+                      wake.click()
+                  elif app.first.is_visible():
+                      page.wait_for_timeout(30_000)  # stay long enough for the visit to register
+                      print("App is awake")
+                      break
+                  page.wait_for_timeout(5_000)
+              else:
+                  page.screenshot(path="failure.png")
+                  sys.exit("The app did not load within 10 minutes")
+
+              browser.close()
+          PY
+        env:
+          APP_URL: https://contraduo.streamlit.app/
+
+      # GitHub disables schedules in public repos after 60 days without activity
+      - if: always()
+        run: gh workflow enable keep-awake.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
