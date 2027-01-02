@@ -702,7 +702,7 @@ def nebula_overview(past=None, totals=None):
             f"<img class='portal-img' src='{art('portal')}' style='width:100%;height:100%;object-fit:cover;border-radius:calc(12*var(--u))'>"
             f"<div class='portal-ring-outer'></div><div class='portal-ring-inner'></div>",
             "c portal-card", "overflow:hidden"),
-        box(22, 61, 505, 178, "", "hero-copy", "pointer-events:none"),
+        box(22, 61, 385, 178, "", "hero-copy", "pointer-events:none"),
         t(34, 72, "CONTRACT INTELLIGENCE PLATFORM", 9.5, "#6fd8ff", 700, "hero-eyebrow"),
         t(34, 91, "Understand", 42, "#fff", 800, "hero-title"),
         t(34, 135, "<span class='hero-title-accent'>Your Contracts.</span>", 42, "#fff", 800, "hero-title"),
