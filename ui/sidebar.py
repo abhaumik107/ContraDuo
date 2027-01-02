@@ -123,6 +123,11 @@ TOGGLE_CSS = f"""{_CLOSE}{{display:block!important;visibility:visible!important;
 {BAR}[data-collapsed="true"]{{width:0!important;min-width:0!important;max-width:0!important}}
 @keyframes togglow{{from{{filter:drop-shadow(0 0 3px #3ef2ffaa)}}to{{filter:drop-shadow(0 0 7px #3ef2ff) drop-shadow(0 0 12px #9d4dffaa)}}}}
 """
+# phones: a taller hexagon with bold white arrows
+_ARROWS = _svg("<path d='M15 16l8 8-8 8M25 16l8 8-8 8' fill='none' stroke='black' stroke-width='4.5' stroke-linecap='square'/>")
+TOGGLE_CSS += f"""@media(max-width:760px){{{_OPEN}{{width:46px!important;height:50px!important;min-width:46px!important;min-height:50px!important}}
+{_OPEN}::after{{background:#fff;-webkit-mask:{_ARROWS} center/100% no-repeat;mask:{_ARROWS} center/100% no-repeat}}}}
+"""
 # one stylesheet: a second <style> tag on the same line would show up on the page as text
 CSS = CSS.replace("</style>", TOGGLE_CSS + "</style>")
 
