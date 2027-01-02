@@ -66,7 +66,7 @@ def _phone_css():
 .nc-top b{{position:relative;z-index:1;display:block;white-space:nowrap;font-size:{u(45)};line-height:1.35}}.nc-top em{{font-style:normal;color:#e879f9;text-shadow:0 0 12px #d946ef}}
 .nc-top span{{position:relative;z-index:1;display:block;max-width:{u(580)};font-size:max(10px,{u(24)});line-height:1.45;color:#e4deff}}
 .nc-top::before{{content:'';position:absolute;left:{u(100)};bottom:0;width:{u(150)};height:3px;border-radius:3px;background:linear-gradient(90deg,#38bdf8,#fde68a,#e879f9,transparent);box-shadow:0 0 10px #d946ef;animation:ncpulse 2.5s ease-in-out infinite}}
-{both}{{position:relative;isolation:isolate;gap:8px!important;padding:2px {u(24)} 8px!important;background:none!important;box-shadow:none!important;border-style:solid!important;border-color:transparent!important;border-width:34px 14px 18px 14px!important;border-radius:0!important;
+{both}{{position:relative;isolation:isolate;gap:8px!important;padding:2px {u(24)} 8px!important;background:none!important;box-shadow:none!important;border-style:solid!important;border-color:transparent!important;border-width:34px 7px 18px 7px!important;border-radius:0!important;
 border-image:{_frame()} 34 150 22 150 fill / 34px 150px 22px 150px stretch!important}}
 {both}>*{{position:relative;z-index:1}}
 {both} h4,{both} [data-testid=stElementContainer]:has(h4){{display:none!important}}
@@ -131,7 +131,7 @@ def _backdrop_css():
 {p}{{background:radial-gradient(60% 30% at 85% 6%,#3b1685aa,transparent),radial-gradient(70% 35% at 0 55%,#1b1a6e66,transparent),#07051f!important}}
 {p} :is(#wow-sky,.bgfx,.fx,.fxlayer,.st-key-fxlayer),{p}::before,{p}::after,{p} [data-testid=stAppViewContainer]::before,{p} [data-testid=stAppViewContainer]::after{{display:none!important}}
 {p} .stMain .block-container::before{{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(1.5px 1.5px at 30px 40px,#fff9,transparent),radial-gradient(1.5px 1.5px at 110px 130px,#e879f9cc,transparent),radial-gradient(1px 1px at 190px 70px,#6fe6ff,transparent);background-size:230px 190px;animation:ncstars 5s ease-in-out infinite alternate}}
-{p} .stMain .block-container::after{{content:'';display:block;flex:none;height:calc(150*var(--u) + 30px);margin:-14px -12px 0;background:url({LAND_ART}) center bottom/100% auto no-repeat;mix-blend-mode:lighten;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 80%,transparent)}}
+{p} .stMain .block-container::after{{content:'';display:block;flex:none;height:calc(150*var(--u) + 30px);margin:-14px -3px 0;background:url({LAND_ART}) center bottom/100% auto no-repeat;mix-blend-mode:lighten;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 80%,transparent)}}
 @keyframes ncstars{{from{{opacity:.25}}to{{opacity:.8}}}}
 }}</style>"""
 
