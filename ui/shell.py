@@ -219,6 +219,34 @@ PHONE_NAV_CSS = """<style>
 .stApp.stApp .st-key-bottomnav button [data-testid="stIconMaterial"]{font-size:22px!important;margin:0!important}
 .stApp.stApp .st-key-bottomnav [data-testid="stPopover"] button>div>div:last-child:not(:first-child){display:none!important}
 html body .stApp.stApp.stApp.stApp.stApp .stMain .block-container.block-container{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
+/* neon dock: gold active tab, raised round Discover button */
+.stApp.stApp.stApp .st-key-bottomnav button{padding:4px 0!important}
+.stApp.stApp.stApp .st-key-bottomnav [data-testid="stPopover"] button [aria-hidden="true"]:has([data-testid="stIconMaterial"]):last-child:not(:first-child){display:none!important}
+.stApp.stApp.stApp .st-key-bottomnav button p{overflow:visible!important;text-overflow:clip!important}
+.stApp.stApp.stApp .st-key-bottomnav [data-testid="stHorizontalBlock"]{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:end!important;gap:0!important}
+.stApp.stApp.stApp .st-key-bottomnav [data-testid="stColumn"]{width:100%!important}
+.stApp.stApp.stApp .st-key-bottomnav [data-testid="stColumn"] :is([data-testid="stVerticalBlock"],[data-testid="stLayoutWrapper"],[data-testid="stElementContainer"],[data-testid="stButton"],[data-testid="stPopover"]){width:100%!important}
+.stApp.stApp.stApp .st-key-bottomnav [data-testid="stColumn"] div:has(>button),.stApp.stApp.stApp .st-key-bottomnav [data-testid="stColumn"] div:has(>div>button){display:flex!important;justify-content:center!important;width:100%!important}
+.stApp.stApp.stApp .st-key-bottomnav [data-testid="stColumn"]:not(:nth-child(3)) button{width:calc(100% - 6px)!important;max-width:66px!important;min-width:0!important;margin:0 auto!important}
+.stApp.stApp.stApp .st-key-bottomnav{overflow:visible!important;border:1.5px solid transparent;border-radius:26px;background:linear-gradient(180deg,#1b0f4df7,#0b0830fa) padding-box,linear-gradient(90deg,#ffb52e,#a855f7 25%,#22d3ee 50%,#d946ef 75%,#7c3aed) border-box;box-shadow:0 0 20px #8b5cf6aa,inset 0 0 18px #7c3aed55}
+.stApp.stApp.stApp .st-key-bottomnav :is([data-testid="stHorizontalBlock"],[data-testid="stColumn"],[data-testid="stVerticalBlock"],[data-testid="stElementContainer"]){overflow:visible!important}
+.stApp.stApp.stApp .st-key-bottomnav button[kind=primary]{background:linear-gradient(180deg,#5a3410cc,#2a1640cc)!important;color:#ffd23f!important;box-shadow:inset 0 0 0 1.5px #ffb52e,0 0 14px #ffb52e99!important;min-width:60px!important}
+.stApp.stApp.stApp .st-key-bottomnav button[kind=primary] *{color:#ffd23f!important}
+.stApp.stApp.stApp .st-key-bottomnav .st-key-bn_Discover button{width:74px!important;height:74px!important;min-height:74px!important;margin:-28px auto -2px!important;display:flex!important;border-radius:50%!important;border:2px solid #e879f9!important;background:radial-gradient(circle at 50% 35%,#4c1d95,#150a3d 72%)!important;box-shadow:0 0 0 4px #7c3aed55,0 0 22px #d946ef,inset 0 0 16px #a855f7!important}
+.stApp.stApp.stApp .st-key-bottomnav .st-key-bn_Discover button[kind=primary]{border-color:#ffd23f!important}
+.stApp.stApp.stApp .st-key-bottomnav .st-key-bn_Discover [data-testid="stIconMaterial"]{font-size:28px!important}
+/* sci-fi hud dock */
+.stApp.stApp.stApp.stApp .st-key-bottomnav{left:6px;right:6px;padding:8px 6px 10px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 376 78' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop stop-color='%23ff4fd8'/%3E%3Cstop offset='.3' stop-color='%237c3aed'/%3E%3Cstop offset='.5' stop-color='%2322d3ee'/%3E%3Cstop offset='.7' stop-color='%237c3aed'/%3E%3Cstop offset='1' stop-color='%23ff4fd8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M22 6H354L372 24V50L354 68H250L240 74H136L126 68H22L4 50V24Z' fill='%230c0833' fill-opacity='.96' stroke='url(%23g)' stroke-width='7' stroke-opacity='.25'/%3E%3Cpath d='M22 6H354L372 24V50L354 68H250L240 74H136L126 68H22L4 50V24Z' fill='none' stroke='url(%23g)' stroke-width='2'/%3E%3Cpath d='M30 11H110M266 11H346M150 70H226' stroke='%23e879f9' stroke-width='2'/%3E%3Cpath d='M76 18V56M300 18V56' stroke='%237c3aed' stroke-opacity='.6'/%3E%3C/svg%3E") center/100% 100% no-repeat!important;filter:drop-shadow(0 0 9px #a855f7aa)}
+.stApp.stApp.stApp.stApp .st-key-bottomnav button[kind=primary]{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 66 56' preserveAspectRatio='none'%3E%3Cpath d='M14 2H52L64 16V42L52 54H14L2 42V16Z' fill='%234a2a10' fill-opacity='.85' stroke='%23ffb52e' stroke-width='2'/%3E%3Cpath d='M20 51H46' stroke='%23ffe27a' stroke-width='3'/%3E%3C/svg%3E") center/100% 100% no-repeat!important;box-shadow:none!important;border-radius:0!important;filter:drop-shadow(0 0 6px #ffb52e)}
+.stApp.stApp.stApp.stApp .st-key-bottomnav button [data-testid="stIconMaterial"]{filter:drop-shadow(0 0 5px currentColor);transition:transform .2s}
+.stApp.stApp.stApp.stApp .st-key-bottomnav button[kind=primary] [data-testid="stIconMaterial"]{animation:hudbob 1.8s ease-in-out infinite}
+.stApp.stApp.stApp.stApp .st-key-bottomnav button:active{transform:scale(.9)}
+.stApp.stApp.stApp.stApp .st-key-bottomnav .st-key-bn_Discover button{position:relative;isolation:isolate;border:0!important;background:radial-gradient(circle,#3b1580 0,#12083a 70%)!important;border-radius:50%!important;box-shadow:0 0 22px #d946ef,inset 0 0 18px #a855f7!important;filter:none}
+.stApp.stApp.stApp.stApp .st-key-bn_Discover button::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#ff4fd8,#7c3aed,#22d3ee,transparent 55%,#ff4fd8 70%,transparent 85%,#ff4fd8);-webkit-mask:radial-gradient(closest-side,transparent 84%,#000 86%);mask:radial-gradient(closest-side,transparent 84%,#000 86%);animation:hudspin 3.5s linear infinite}
+.stApp.stApp.stApp.stApp .st-key-bn_Discover button::after{content:"";position:absolute;inset:3px;border-radius:50%;border:1.5px solid #f0abfc;pointer-events:none;animation:hudpulse 2s ease-in-out infinite}
+.stApp.stApp.stApp.stApp .st-key-bn_Discover [data-testid="stIconMaterial"]{font-size:0!important;width:30px;height:30px;background:#fff;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1C13 8 16 11 23 12C16 13 13 16 12 23C11 16 8 13 1 12C8 11 11 8 12 1Z' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1C13 8 16 11 23 12C16 13 13 16 12 23C11 16 8 13 1 12C8 11 11 8 12 1Z' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center/contain no-repeat}
+@keyframes hudspin{to{rotate:360deg}}@keyframes hudpulse{50%{opacity:.25}}@keyframes hudbob{50%{translate:0 -3px}}
+@media(prefers-reduced-motion:reduce){.stApp .st-key-bottomnav *,.stApp .st-key-bottomnav *::before,.stApp .st-key-bottomnav *::after{animation:none!important}}
 }
 </style>"""
 
@@ -256,7 +284,7 @@ def bottom_nav(user, open_items):
         cols = st.columns(5, gap="small")
         for col, (label, icon, tab, also) in zip(cols, (
                 ("Home", "home", "Overview", ()), ("Library", "folder", "Library", ()),
-                ("Discover", "explore", "Discover", ("Your Deal, Decoded", "Fine Print Detector", "Fairness Check", "Financial Simulator")),
+                ("Discover", "auto_awesome", "Discover", ("Your Deal, Decoded", "Fine Print Detector", "Fairness Check", "Financial Simulator")),
                 ("Insights", "bar_chart", "Performance", ()))):
             col.button(label, key=f"bn_{label}", icon=f":material/{icon}:", on_click=go, args=(tab,),
                        type="primary" if current in (tab, *also) else "secondary")
