@@ -247,8 +247,40 @@ html body .stApp.stApp.stApp.stApp.stApp .stMain .block-container.block-containe
 .stApp.stApp.stApp.stApp .st-key-bn_Discover [data-testid="stIconMaterial"]{font-size:0!important;width:30px;height:30px;background:#fff;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1C13 8 16 11 23 12C16 13 13 16 12 23C11 16 8 13 1 12C8 11 11 8 12 1Z' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1C13 8 16 11 23 12C16 13 13 16 12 23C11 16 8 13 1 12C8 11 11 8 12 1Z' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center/contain no-repeat}
 @keyframes hudspin{to{rotate:360deg}}@keyframes hudpulse{50%{opacity:.25}}@keyframes hudbob{50%{translate:0 -3px}}
 @media(prefers-reduced-motion:reduce){.stApp .st-key-bottomnav *,.stApp .st-key-bottomnav *::before,.stApp .st-key-bottomnav *::after{animation:none!important}}
+/* the menu stays put: above every effect layer and never faded while the page reloads */
+html body .stApp.stApp.stApp.stApp.stApp .st-key-bottomnav{z-index:1000002!important;visibility:visible!important}
+html body .stApp :is([data-testid="stElementContainer"],[data-testid="stLayoutWrapper"],[data-testid="stVerticalBlock"])[data-stale="true"]{opacity:1!important;transition:none!important}
+/* one calm night sky behind everything; only the artwork shows */
+html body .stApp.stApp.stApp.stApp.stApp,html body .stApp.stApp.stApp.stApp.stApp :is([data-testid="stAppViewContainer"],.stMain){background:#07051f!important}
+html body .stApp.stApp.stApp.stApp.stApp :is(#wow-sky,#wow-glow,#cf-bg,.bgfx,.fx),html body .stApp.stApp.stApp.stApp.stApp::before,html body .stApp.stApp.stApp.stApp.stApp::after,html body .stApp.stApp.stApp.stApp.stApp [data-testid="stAppViewContainer"]::before{display:none!important}
+/* full width */
+html body .stApp.stApp.stApp.stApp.stApp .stMain .block-container.block-container{padding-left:3px!important;padding-right:3px!important}
+/* warp transition drawn over the page, under the menu */
+.cd-warp{position:fixed;inset:0 0 calc(92px + env(safe-area-inset-bottom)) 0;z-index:1000001;pointer-events:none;overflow:hidden;background:repeating-linear-gradient(0deg,#22d3ee14 0 1px,transparent 1px 5px),radial-gradient(circle,#3b0f7a88,#07051fcc 70%);animation:cdfade .65s ease-out forwards}
+.cd-warp::before{content:"";position:absolute;left:50%;top:45%;width:40px;height:40px;margin:-20px;border-radius:50%;border:2px solid #6fe6ff;box-shadow:0 0 24px #d946ef,inset 0 0 14px #22d3ee;animation:cdring .65s cubic-bezier(.2,.7,.3,1) forwards}
+.cd-warp::after{content:"";position:absolute;left:0;right:0;top:-12%;height:12%;background:linear-gradient(transparent,#22d3ee66,#fff,#e879f988,transparent);animation:cdscan .55s linear forwards}
+@keyframes cdfade{0%{opacity:0}20%{opacity:1}100%{opacity:0}}@keyframes cdring{to{transform:scale(22);opacity:0}}@keyframes cdscan{to{top:105%}}
+@media(prefers-reduced-motion:reduce){.cd-warp{display:none}}
 }
 </style>"""
+
+
+WARP_JS = """<script>
+(() => {
+  if (window.__cdwarp) return;
+  window.__cdwarp = true;
+  addEventListener("click", e => {
+    if (innerWidth > 760 || !e.target.closest) return;
+    // taps that change page: menu tabs (not Profile) and the Overview's buttons
+    const b = e.target.closest(".st-key-bottomnav button, .st-key-phonetop button, .st-key-phonerest button");
+    if (!b || b.closest('[data-testid="stPopover"]')) return;
+    const w = document.createElement("div");
+    w.className = "cd-warp";
+    (document.querySelector(".stApp") || document.body).append(w);
+    setTimeout(() => w.remove(), 700);
+  }, true);
+})();
+</script>"""
 
 
 HIDE_CLOUD_JS = """<script>
@@ -279,6 +311,7 @@ def hide_cloud_badges():
 def bottom_nav(user, open_items):
     """Phone-only tab bar. The sidebar stays as it is."""
     st.html(PHONE_NAV_CSS)
+    st.html(WARP_JS, unsafe_allow_javascript=True)
     current = st.session_state.get("nav") or TABS[0]
     with st.container(key="bottomnav"):
         cols = st.columns(5, gap="small")
