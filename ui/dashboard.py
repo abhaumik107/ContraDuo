@@ -975,6 +975,7 @@ def nebula_overview(past=None, totals=None):
     css.append(_reference_css())
     css.append(_phone_hero_css())
     css.append(_phone_explore_css())
+    css.append(_phone_fit_css())
     html(f"<style>{''.join(css)}</style>")
     with st.container(key="board"):
         polish()
@@ -1180,6 +1181,19 @@ background:linear-gradient(135deg,#1d1160,#14093c) padding-box,linear-gradient(1
         if n < 3:
             css += f"{how} [data-testid=stColumn]:nth-child({n})::after{{content:'»'!important;font-size:19px!important;right:-12px!important}}"
     return "@media(max-width:760px){" + css + "}"
+
+
+def _phone_fit_css():
+    """Pull the phone Overview up under the top bar and stretch its panels across the screen."""
+    b = f"{P} .stMain .st-key-board.st-key-board"
+    return f"""@media(max-width:760px){{
+{b}{{padding:31px 0 8px!important;gap:6px!important}}
+{b} .m-brand{{top:-39px}}
+{b} [class*="st-key-phone"]:not([class*="phonecard"]):not(.st-key-phonesample){{width:100%!important}}
+{b} :is(.st-key-phonetop,.st-key-phonerest){{gap:6px}}
+{b} :is(.st-key-phonepanel,.st-key-phonehow,.st-key-phonerecent,.m-glance,.m-card,.mx){{border-radius:16px!important}}
+{b} .m-how{{font-size:11px}}
+}}"""
 
 
 def _explore_card():
